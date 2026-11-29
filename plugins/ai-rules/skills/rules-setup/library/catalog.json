@@ -14,8 +14,16 @@
       "title": "Work habits and tools"
     },
     {
+      "id": "checks",
+      "title": "Checks and performance"
+    },
+    {
+      "id": "t3-agents",
+      "title": "T3 Code models, reviews and CI"
+    },
+    {
       "id": "t3",
-      "title": "T3 Code"
+      "title": "T3 Code threads"
     }
   ],
   "sections": [
@@ -29,13 +37,19 @@
         "## Code ownership"
       ],
       "requires": [],
-      "current": "1.0.0",
+      "current": "1.1.0",
       "versions": [
         {
           "version": "1.0.0",
           "date": "2026-11-11",
           "changes": "First release.",
           "sha256": "37b25e4c57753b1927587d2c400eefaf6f695d06c9213351f61c330eac0a0892"
+        },
+        {
+          "version": "1.1.0",
+          "date": "2026-11-29",
+          "changes": "The repo's knowledge base counts as one of its rules. With Reply format installed, a problem outside the task goes under FINDINGS or RISKS until you cite it.",
+          "sha256": "3935b9c40e342d7848df44060c0b06380306813aac4e8b3abc96971e559c6986"
         }
       ],
       "modules": [
@@ -98,6 +112,14 @@
           "kind": "text",
           "default": "WCAG 2.2 level AA",
           "prompt": "Which accessibility standard should Claude hold UI code to? Leave it empty for none."
+        },
+        {
+          "id": "reply-format",
+          "title": "Reply format markers",
+          "kind": "yes-no",
+          "default": "detect",
+          "prompt": "Is the Reply format section installed in this file?",
+          "since": "1.1.0"
         }
       ]
     },
@@ -109,13 +131,19 @@
       "heading": "## Public and private repos",
       "aliases": [],
       "requires": [],
-      "current": "1.0.0",
+      "current": "1.1.0",
       "versions": [
         {
           "version": "1.0.0",
           "date": "2026-11-13",
           "changes": "First release.",
           "sha256": "ec5c1598b36016e8ff765e5d7b8e8f2511921ed646489f48f72d6e5ec52c1885"
+        },
+        {
+          "version": "1.1.0",
+          "date": "2026-11-29",
+          "changes": "With Reply format installed, the visibility question, the publish check and a leaked detail use the reply's 💬, ⚫️, 💡 and 🛑 markers.",
+          "sha256": "8645bcb77c27e1ae15bc584023d41b27dcec07609f476f9707c5f15ce9b753ec"
         }
       ],
       "modules": [],
@@ -126,6 +154,14 @@
           "kind": "text",
           "default": "",
           "prompt": "Which of your names should never appear in a public repo, such as server names, deploy tools and private repos? Leave it empty to rely on the general rules."
+        },
+        {
+          "id": "reply-format",
+          "title": "Reply format markers",
+          "kind": "yes-no",
+          "default": "detect",
+          "prompt": "Is the Reply format section installed in this file?",
+          "since": "1.1.0"
         }
       ]
     },
@@ -139,7 +175,7 @@
       "requires": [
         "reply-format"
       ],
-      "current": "1.1.0",
+      "current": "1.2.0",
       "versions": [
         {
           "version": "1.0.0",
@@ -152,6 +188,12 @@
           "date": "2026-11-14",
           "changes": "An approved plan, phase or task approves the steps it names, such as a merge, a phase commit or a staging deploy, so Claude does them without asking. Claude decides easy-to-undo choices itself and tells you. After a blocked action, Claude doesn't ask again for a yes you already gave.",
           "sha256": "ae3a00e06d2e897041d27b1c84c42538671dc48c26991011a69097764b3acca9"
+        },
+        {
+          "version": "1.2.0",
+          "date": "2026-11-29",
+          "changes": "Claude commits, pushes, opens PRs and deploys to staging in private repos without asking. A plan Claude writes covers every step through the release with one yes, and a reply that changes a plan approves it. After a blocked action, Claude finishes the other steps and asks one yes that names the action, even if an earlier yes named it.",
+          "sha256": "38f540aabe3f388d626b552055f6e0c77df13ab335b9f418814f5a5a1d61f323"
         }
       ],
       "modules": [],
@@ -173,7 +215,7 @@
       "heading": "## Reply format",
       "aliases": [],
       "requires": [],
-      "current": "1.2.0",
+      "current": "1.3.0",
       "versions": [
         {
           "version": "1.0.0",
@@ -192,6 +234,12 @@
           "date": "2026-11-14",
           "changes": "ACTIONS NEEDED repeats an unchanged item as one line instead of in full, leaves out a step that blocks nothing and has no due point, and Claude closes items it can check itself without a \"done\" reply.",
           "sha256": "28afc0c6939bb094039af80a919498465b2a943b7b883f2c92cb3d89097466c9"
+        },
+        {
+          "version": "1.3.0",
+          "date": "2026-11-29",
+          "changes": "Claude schedules a check-in for a ⏳ step without asking, and offers it only when its run would do an ask-first step, such as a delete or a production deploy.",
+          "sha256": "144ee46b995af7130dacaeefb87d4996c3434acde4849cfc40e575574062af45"
         }
       ],
       "modules": [
@@ -503,14 +551,83 @@
       ]
     },
     {
+      "id": "local-checks",
+      "title": "Local checks first",
+      "group": "checks",
+      "summary": "Claude runs the repo's checks on your machine before each push, doesn't push only to start CI, and keeps new workflows off private repos unless you ask",
+      "heading": "## Local checks first",
+      "aliases": [],
+      "requires": [],
+      "current": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-11-29",
+          "changes": "First release.",
+          "sha256": "7032b600561e5407763567a8ff799bddb22c33d89bbabae96be6be67f8988289"
+        }
+      ],
+      "modules": [],
+      "options": [
+        {
+          "id": "reply-format",
+          "title": "Reply format markers",
+          "kind": "yes-no",
+          "default": "detect",
+          "prompt": "Is the Reply format section installed in this file?",
+          "since": "1.0.0"
+        }
+      ]
+    },
+    {
+      "id": "performance-changes",
+      "title": "Performance changes",
+      "group": "checks",
+      "summary": "Claude measures every speed or size change before and after, across the cases that differ, and treats any worse number as a regression",
+      "heading": "## Performance changes",
+      "aliases": [],
+      "requires": [],
+      "current": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-11-29",
+          "changes": "First release.",
+          "sha256": "444de3c0613c93636e09d00a50d845ed4ff2c478dac7a68ef4f44d3c8bc56036"
+        }
+      ],
+      "modules": [],
+      "options": []
+    },
+    {
+      "id": "t3-models",
+      "title": "T3 Code providers and models",
+      "group": "t3-agents",
+      "summary": "Claude reads the providers and models only from T3 Code's tools, and checks again before each choice of model",
+      "heading": "## T3 Code providers and models",
+      "aliases": [],
+      "requires": [],
+      "current": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-11-29",
+          "changes": "First release.",
+          "sha256": "00ff5408e1378d8eb8f140a7427a60a4c688a207990b6e061cccc0ca79654619"
+        }
+      ],
+      "modules": [],
+      "options": []
+    },
+    {
       "id": "t3-reviewer",
       "title": "T3 Code reviewer",
-      "group": "t3",
+      "group": "t3-agents",
       "summary": "For a second-model review, Claude uses the reviewer you picked last in the T3 project and runs it as a T3 delegated task in its own worktree",
       "heading": "## T3 Code reviewer",
       "aliases": [],
       "requires": [],
-      "current": "1.1.1",
+      "current": "1.2.0",
       "versions": [
         {
           "version": "1.0.0",
@@ -529,6 +646,12 @@
           "date": "2026-11-14",
           "changes": "Wording fix: the optional \"No reviewer bots on GitHub\" rule no longer names a bot as its example.",
           "sha256": "6e9fe3c69d4d88940bcda1335f42b9c571d57767121744b54fcb035c57ac37e0"
+        },
+        {
+          "version": "1.2.0",
+          "date": "2026-11-29",
+          "changes": "When a review hits a quota or usage limit, Claude reruns that round at once on another provider's flagship model instead of waiting.",
+          "sha256": "1c1251ed0044e1c0baf2639c611b31b1d9aa48485ae8a7c1179b2887668ebdd6"
         }
       ],
       "modules": [
@@ -541,6 +664,35 @@
           "since": "1.0.0"
         }
       ],
+      "options": [
+        {
+          "id": "reply-format",
+          "title": "Reply format markers",
+          "kind": "yes-no",
+          "default": "detect",
+          "prompt": "Is the Reply format section installed in this file?",
+          "since": "1.2.0"
+        }
+      ]
+    },
+    {
+      "id": "t3-ci-waits",
+      "title": "T3 Code CI waits",
+      "group": "t3-agents",
+      "summary": "After a push, Claude watches the PR with T3 Code until its checks finish, then reports and fixes the result",
+      "heading": "## T3 Code CI waits",
+      "aliases": [],
+      "requires": [],
+      "current": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-11-29",
+          "changes": "First release.",
+          "sha256": "360a929b937b24f54236187eacdea4b007242a0a22dd7dbc1d2f5f70c518c106"
+        }
+      ],
+      "modules": [],
       "options": []
     },
     {
@@ -571,7 +723,7 @@
       "heading": "## T3 Code phase threads",
       "aliases": [],
       "requires": [],
-      "current": "1.1.0",
+      "current": "1.2.0",
       "versions": [
         {
           "version": "1.0.0",
@@ -584,10 +736,25 @@
           "date": "2026-11-14",
           "changes": "The approved phase plan covers the phase commit and the start of the next phase thread, so Claude no longer asks. It asks only after a failed check, an unmet dependency, or when you asked to pause between phases.",
           "sha256": "df24566e710168d6af5e5c525bb6e82143bb98bf6b2269307a04b839bbf27a5f"
+        },
+        {
+          "version": "1.2.0",
+          "date": "2026-11-29",
+          "changes": "Claude launches a phase thread without delegatedFrom, so it shows as its own top-level thread rather than nested like a subagent.",
+          "sha256": "404631a98dea2d067601b41fa91629abcbc66475ca94c6d4b065fcd7b15838d9"
         }
       ],
       "modules": [],
-      "options": []
+      "options": [
+        {
+          "id": "reply-format",
+          "title": "Reply format markers",
+          "kind": "yes-no",
+          "default": "detect",
+          "prompt": "Is the Reply format section installed in this file?",
+          "since": "1.2.0"
+        }
+      ]
     },
     {
       "id": "t3-context-handoff",
@@ -597,17 +764,32 @@
       "heading": "## T3 Code context handoff",
       "aliases": [],
       "requires": [],
-      "current": "1.0.0",
+      "current": "1.1.0",
       "versions": [
         {
           "version": "1.0.0",
           "date": "2026-11-11",
           "changes": "First release.",
           "sha256": "d94e2b5e98809e8062f44f7116fbb6cecde495085bcc6d45b89ddb1a378dde17"
+        },
+        {
+          "version": "1.1.0",
+          "date": "2026-11-29",
+          "changes": "With Reply format installed, the old thread ends with the \"Everything is finished\" ending.",
+          "sha256": "bb18cf6edf5482d32e2dff00cee0953d200131a9d1985d6c8987447ecfd95e5e"
         }
       ],
       "modules": [],
-      "options": []
+      "options": [
+        {
+          "id": "reply-format",
+          "title": "Reply format markers",
+          "kind": "yes-no",
+          "default": "detect",
+          "prompt": "Is the Reply format section installed in this file?",
+          "since": "1.1.0"
+        }
+      ]
     }
   ],
   "legacy": {
