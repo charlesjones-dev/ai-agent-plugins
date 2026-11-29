@@ -1,6 +1,6 @@
 ---
 name: rules-setup
-description: "A wizard that adds, upgrades, changes and removes versioned sections of standing instructions in CLAUDE.md, picked from a shared library: code ownership, public and private repos, steps Claude does for the user, reply format, plain wording, messages to other people, PR and commit hygiene, estimates, personal data, Claude in Chrome, iOS simulators and four sections for T3 Code. Each section has optional modules and settings, and upgrades merge new versions into sections you edited."
+description: "A wizard that adds, upgrades, changes and removes versioned sections of standing instructions in CLAUDE.md, picked from a shared library: code ownership, public and private repos, steps Claude does for the user, reply format, plain wording, messages to other people, PR and commit hygiene, estimates, personal data, Claude in Chrome, iOS simulators, local checks, performance changes and six sections for T3 Code. Each section has optional modules and settings, and upgrades merge new versions into sections you edited."
 disable-model-invocation: true
 ---
 
@@ -93,7 +93,7 @@ Ask "What would you like to do?" (Header: "Rules setup"). After a flow finishes 
 
 ### Add
 
-1. Ask which sections to add, with one multi-select question per catalog group (`groups` in the catalog, used as the header), listing only sections in `available`. Each option's label is the section title, and its description is the section `summary`. Every section is a separate choice, so never add a whole group because the user picked one section in it. In the question for the `t3` group, say that these sections need T3 Code.
+1. Ask which sections to add, with one multi-select question per catalog group (`groups` in the catalog, used as the header), listing only sections in `available`. Each option's label is the section title, and its description is the section `summary`. Every section is a separate choice, so never add a whole group because the user picked one section in it. In the questions for the `t3-agents` and `t3` groups, say that these sections need T3 Code.
 2. If a picked section has `requires` that are neither installed nor picked, such as Messages to other people, which needs Plain wording, ask whether to add the required section too. Recommend yes.
 3. Run [Choose modules and options](#choose-modules-and-options) for the picked sections.
 4. Render each section at its current version with markers (`render <id> --modules a,b --set key=value ... --markers`).
@@ -121,6 +121,7 @@ Ask "What would you like to do?" (Header: "Rules setup"). After a flow finishes 
 
 1. Ask which installed sections to remove (multi-select, grouped as in Add). Ask about `unknown` blocks in a question of their own, because they belong to no group, and a group's question can already hold 4 sections.
 2. If a remaining section `requires` one being removed, warn the user and ask whether to remove both or keep the required one.
+   If Reply format is being removed, also re-render each remaining section that stores `reply-format="yes"` with that option set to no, as in [Change modules or options](#change-modules-or-options), so its text no longer points to the reply's markers.
 3. Delete each block from its begin marker through its end marker. Collapse the blank lines around the gap to one.
 4. Then [Preview and write](#preview-and-write).
 
@@ -153,6 +154,7 @@ For each section, in catalog order:
 - **Options shared between sections**, such as `t3`, are asked once and stored in every section that has them.
 - **`t3`** (yes/no): recommend yes if this session has tools whose names start with `mcp__t3-code__`, which means it runs in T3 Code. Otherwise recommend no. Ask "Do you use T3 Code?", and say in the description that T3 Code is the app that renders collapsed panels and runs scheduled tasks and thread snoozing.
 - **`timezone`** (text): detect the system time zone. On macOS run `readlink /etc/localtime` (the part after `zoneinfo/`). On Linux run `timedatectl show -p Timezone --value`, or read `/etc/timezone`. On Windows run `powershell -NoProfile -Command "(Get-TimeZone).Id"`. Turn it into a short name people say, such as "US Eastern" for `America/New_York` or `Eastern Standard Time`, "US Pacific", "UK time" or "Central European". Offer that name (recommended) and "UTC".
+- **`reply-format`** (yes/no): don't ask. Set it to yes when Reply format is installed in the target file or picked in this run, and to no otherwise. It switches a section's wording to the reply's markers, such as 💬 items and ⚫️ checks under ✅ CHANGES.
 - **`chrome`** (yes/no): recommend yes if this session has tools whose names start with `mcp__claude-in-chrome__`. Otherwise recommend no. Ask "Do you use Claude in Chrome?", and say in the description that Claude in Chrome is the browser extension that lets Claude work in your own browser, with your sign-ins.
 - **`private-names`** (text, Public and private repos): ask only for the user CLAUDE.md. Offer "None (recommended)" and let the user type names through "Other", such as server names, deploy tools and private repos. In a project CLAUDE.md, don't ask, and leave it empty: that file is often committed, and in a public repo the names would become public. If the user wants names there, tell them to put the names in the user CLAUDE.md or in `CLAUDE.local.md` instead.
 - **Code ownership**: don't ask for its options and modules one by one. Follow [Code ownership questions](#code-ownership-questions).

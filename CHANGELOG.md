@@ -7,6 +7,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.16.0] - 2026-11-29
+
+### Added
+
+#### AI-Rules Plugin (v1.3.1 → v1.4.0)
+
+Four new library sections, two of them for T3 Code, and new versions of seven sections. `/rules-setup` offers the upgrades and finds the new sections when their text is already in a file without markers.
+
+- **Local checks first (1.0.0)** — Claude runs the repo's checks on the local machine before every push, and doesn't push only to see CI run or re-run a workflow to retry a check it can run locally. It adds no workflow, push trigger or scheduled run to a private repo unless asked. A new workflow in a private repo runs on pull requests or by hand, skips Markdown-only changes, and never uses `sleep` to wait for another system.
+- **Performance changes (1.0.0)** — for any change made for speed, size or resource use, Claude measures a baseline first on a production build, covers the cases that take different paths, such as a phone at 3x and a laptop at 1x and 2x for a web page, and measures what the user feels: bytes and LCP for a page, response time for a server, and wall-clock time and peak memory for a build. It measures again with the same method. Any worse number is a regression that needs a fix or the user's yes, and the PR carries a before-and-after table.
+- **T3 Code providers and models (1.0.0)** — Claude reads the available providers and models only from `orchestrator_capabilities`, never from memory or a note, and calls it again before each choice of model.
+- **T3 Code CI waits (1.0.0)** — after a push to a PR that runs checks, Claude watches it with `watch_pull_request` until the checks finish, then reports the result and fixes any failure.
+- **`reply-format` option** — Code ownership, Public and private repos, Local checks first, T3 Code reviewer, T3 Code phase threads and T3 Code context handoff point to Reply format's markers when it is installed: 💬 questions, ⚫️ checks and 💡 findings under CHANGES and FINDINGS, 🛑 items and the "Everything is finished" ending. The wizard sets it from whether Reply format is in the file, and resets it when Reply format is removed.
+
+### Changed
+
+#### AI-Rules Plugin
+
+- **Steps Claude does for the user (1.2.0)** — a new level between "do it" and "ask first": in a private repo, Claude commits, pushes a branch, opens a PR, runs a review, merges into `staging` after its checks pass, deploys to staging, and schedules a one-time check-in without asking, then reports each one. The ask-first list is now exact: deletes of data or resources Claude didn't create, payments and paid spend, messages to real people, public posts and comments, app store submissions, and production deploys, settings and DNS records. A plan Claude writes covers every step through the production release and the clean-up with one yes, and names each permanent delete, payment or public post in the approval item. A reply that changes a plan approves the changed plan, and "do everything you can" approves every step left. An action of unclear kind is done when one command or click undoes it.
+- **Reply format (1.3.0)** — Claude schedules a check-in for a ⏳ step without asking and reports it with its next run time. It offers the check-in only when the run would do an ask-first step, such as a delete or a production deploy, or when the session has no tool that schedules a run. The sample reply's check-in offer now deletes old backups, so it shows a case that still needs a yes.
+- **T3 Code reviewer (1.2.0)** — when a review run fails on a quota or usage limit, Claude starts the same round again at once on the newest flagship model of another provider, and never waits for the quota to reset or asks whether to wait. The switch covers that round only.
+- **T3 Code phase threads (1.2.0)** — Claude launches a phase thread without `delegatedFrom`, which made T3 Code show it nested under the launching thread like a subagent. A brief that tells the next phase to launch the one after it carries this rule.
+- **Code ownership (1.1.0), Public and private repos (1.1.0) and T3 Code context handoff (1.1.0)** — the `reply-format` option above. Code ownership also counts the repo's knowledge base among the rules that ownership doesn't lift.
+- **Catalog groups** — the T3 Code group is split in two, because a wizard question holds four sections: "T3 Code models, reviews and CI" and "T3 Code threads". A new "Checks and performance" group holds Local checks first and Performance changes.
+- Marketplace metadata version bumped `3.15.0` → `3.16.0`.
+
+### Fixed
+
+#### AI-Rules Plugin
+
+- **Steps Claude does for the user (1.2.0)** — after Claude Code's permission check blocks an action, Claude no longer skips asking because an earlier yes named the action. The check reads only part of the conversation, so an earlier yes often doesn't count, and a retry passes after the user's newest message names the action. Claude now finishes every step the check didn't block, asks one 💬 item with the exact words to reply, tries once more, and hands the step to the user only if the retry is blocked too. Nearby steps, such as opening the page or filling other fields, stay with Claude.
+
 ## [3.15.0] - 2026-11-24
 
 ### Changed
@@ -1935,7 +1967,8 @@ New plugin for Swift / iOS / macOS development whose primary job is to catch rel
 
 - README.md, CLAUDE.md, individual plugin READMEs, and MIT license
 
-[Unreleased]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.15.0...HEAD
+[Unreleased]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.16.0...HEAD
+[3.16.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.15.0...v3.16.0
 [3.15.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.14.0...v3.15.0
 [3.14.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.13.1...v3.14.0
 [3.13.1]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.13.0...v3.13.1
