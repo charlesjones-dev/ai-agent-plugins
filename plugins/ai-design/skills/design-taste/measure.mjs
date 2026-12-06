@@ -604,7 +604,7 @@ const CHECK = `(async () => {
         if (cs.display === 'none' || cs.visibility === 'hidden' || ['STYLE', 'SCRIPT', 'TEMPLATE'].includes(c.tagName)) return false
         const cr = c.getBoundingClientRect()
         if (!cr.width && !cr.height) return false
-        const text = [...c.childNodes].some((t) => t.nodeType === 3 && t.textContent.trim())
+        const text = !['CANVAS', 'VIDEO', 'AUDIO', 'IFRAME', 'OBJECT', 'NOSCRIPT'].includes(c.tagName) && [...c.childNodes].some((t) => t.nodeType === 3 && t.textContent.trim())
         if (text && (cr.bottom > fr.bottom + z || cr.top < fr.top - z)) return true
         if (text && cs.overflowY !== 'visible' && c.scrollHeight > c.clientHeight + 1) return true
         return !placed(c) && cr.bottom > fr.bottom + z

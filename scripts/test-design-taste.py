@@ -148,7 +148,11 @@ def browser_cases():
             '<template id="clipped-text" data-name="Card · clipped" data-w="300" data-h="80">'
             '<style>:host { display: block; height: 100%; background: #fff; } p { margin: 0; height: 40px; overflow: hidden; font: 16px/20px sans-serif; }</style>'
             '<p>' + "Words that run past the box. " * 12 + '</p>'
-            '<span class="glow" style="position:absolute;bottom:-60px;left:0;width:100px;height:100px;background:#eee"></span>'
+            '</template>\n'
+            '<template id="bleed-deco" data-name="Card · bleed" data-w="300" data-h="80">'
+            '<style>:host { display: block; position: relative; height: 100%; background: #fff; }</style>'
+            '<span style="position:absolute;bottom:-60px;left:0;width:100px;height:100px;background:#eee"></span>'
+            '<canvas style="position:absolute;left:0;top:0;width:300px;height:180px">Fallback text</canvas>'
             '</template>\n'
         )
         (clipped / "index.html").write_text(html.replace('<template id="palette"', piece + '<template id="palette"', 1))
