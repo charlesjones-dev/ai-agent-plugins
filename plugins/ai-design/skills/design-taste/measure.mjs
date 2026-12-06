@@ -88,6 +88,7 @@ async function withPage(fn) {
     output.on('error', die)
     let buf = []
     output.on('data', (chunk) => {
+      if (dead) return
       let from = 0
       for (let at = chunk.indexOf(0); at >= 0; at = chunk.indexOf(0, from)) {
         buf.push(chunk.subarray(from, at))
@@ -95,6 +96,7 @@ async function withPage(fn) {
         try {
           msg = JSON.parse(Buffer.concat(buf).toString('utf8'))
         } catch (e) {
+          buf = []
           die(e)
           return
         }
@@ -592,7 +594,22 @@ const CHECK = `(async () => {
     if (edge) warnings.push(id + ': text touches the frame edge ("' + edge.textContent.trim().slice(0, 30) + '"); keep the source’s side margin inside the piece.')
     for (const f of fams) if (!generic.test(f) && ['monospace', 'serif'].every((b) => width('"' + f + '", ' + b) === width(b))) missing.add(f + ' (in ' + id + ')')
     const frame = sec.querySelector('.tc-frame')
-    if (tpl.dataset.h && (host.scrollHeight > frame.clientHeight + 1 || (() => { const fr = frame.getBoundingClientRect(), z = fr.height / frame.clientHeight || 1; return [...root.querySelectorAll('*')].some((c) => { if (![...c.childNodes].some((t) => t.nodeType === 3 && t.textContent.trim())) return false; const cr = c.getBoundingClientRect(); return cr.bottom > fr.bottom + z || cr.top < fr.top - z || (getComputedStyle(c).overflowY !== 'visible' && c.scrollHeight > c.clientHeight + 1) }) })())) warnings.push(id + ': content is taller than data-h=' + tpl.dataset.h + ' and is cut off.')
+    if (tpl.dataset.h && (() => {
+      // Cut off: rendered text past the frame or clipped in its own box, or in-flow content past the bottom.
+      // Skips what draws no box (style, hidden) and decoration placed absolutely, which may bleed on purpose.
+      const fr = frame.getBoundingClientRect(), z = fr.height / frame.clientHeight || 1
+      const placed = (el) => { for (let e = el; e && e !== host; e = e.parentElement) if (['absolute', 'fixed'].includes(getComputedStyle(e).position)) return true; return false }
+      return [...root.querySelectorAll('*')].some((c) => {
+        const cs = getComputedStyle(c)
+        if (cs.display === 'none' || cs.visibility === 'hidden' || ['STYLE', 'SCRIPT', 'TEMPLATE'].includes(c.tagName)) return false
+        const cr = c.getBoundingClientRect()
+        if (!cr.width && !cr.height) return false
+        const text = [...c.childNodes].some((t) => t.nodeType === 3 && t.textContent.trim())
+        if (text && (cr.bottom > fr.bottom + z || cr.top < fr.top - z)) return true
+        if (text && cs.overflowY !== 'visible' && c.scrollHeight > c.clientHeight + 1) return true
+        return !placed(c) && cr.bottom > fr.bottom + z
+      })
+    })()) warnings.push(id + ': content is taller than data-h=' + tpl.dataset.h + ' and is cut off.')
     if (/transition|animation|@keyframes/.test(src) && !/prefers-reduced-motion/.test(src)) problems.push(id + ': has motion but no prefers-reduced-motion rule.')
     if (/<(button|a |input|select|textarea)/.test(src) && !/:focus-visible/.test(src)) problems.push(id + ': interactive but no :focus-visible style.')
     if (!/:host\\s*\\{[^}]*background/.test(src)) warnings.push(id + ': :host has no background; the source’s ground is part of the taste.')

@@ -139,6 +139,23 @@ def browser_cases():
         r = run("check", canvas / "index.html", tmp / "check")
         expect(r.returncode != 0, "check passed the unfilled template")
         expect("template placeholders" in r.stdout, f"check didn't name the placeholders: {r.stdout[:300]}")
+        expect("cut off" not in r.stdout, f"check warned that a template piece is cut off: {r.stdout[:400]}")
+
+        clipped = tmp / "clipped"
+        shutil.copytree(CANVAS, clipped)
+        html = (clipped / "index.html").read_text()
+        piece = (
+            '<template id="clipped-text" data-name="Card · clipped" data-w="300" data-h="80">'
+            '<style>:host { display: block; height: 100%; background: #fff; } p { margin: 0; height: 40px; overflow: hidden; font: 16px/20px sans-serif; }</style>'
+            '<p>' + "Words that run past the box. " * 12 + '</p>'
+            '<span class="glow" style="position:absolute;bottom:-60px;left:0;width:100px;height:100px;background:#eee"></span>'
+            '</template>\n'
+        )
+        (clipped / "index.html").write_text(html.replace('<template id="palette"', piece + '<template id="palette"', 1))
+        r = run("check", clipped / "index.html", tmp / "check-clipped")
+        lines = [l for l in r.stdout.splitlines() if "cut off" in l]
+        expect(any("clipped-text" in l for l in lines), f"check missed text clipped in its own box: {r.stdout[:400]}")
+        expect(not any("clipped-text" not in l for l in lines), f"check flagged a piece that isn't cut off: {lines}")
 
         html = (canvas / "index.html").read_text()
         html = html.replace('<template id="palette"', '<template id="../../escape"', 1)
