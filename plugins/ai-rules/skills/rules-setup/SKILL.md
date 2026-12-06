@@ -112,10 +112,11 @@ Ask "What would you like to do?" (Header: "Rules setup"). After a flow finishes 
 
 1. Ask which installed sections to change (multi-select, grouped as in Add).
 2. Ask the questions from [Choose modules and options](#choose-modules-and-options) again, with the stored values as the recommended answers.
-3. If nothing changed for a section, skip it.
-4. A change always renders the section at the library's current version. If the block is on an older version, tell the user that the change also upgrades it, and show the version notes.
-5. If the block's state is `current` or `upgrade`, replace it with the new rendering. If it is `edited`, `edited-upgrade` or `kept`, go to [Edited sections](#edited-sections), with the new choices as "theirs".
-6. Then [Preview and write](#preview-and-write).
+3. If a shared option changed, such as `t3` or `clicks`, also change it in every other installed section that stores it, even one the user didn't pick, so the sections don't contradict each other. Tell the user which sections this adds.
+4. If nothing changed for a section, skip it.
+5. A change always renders the section at the library's current version. If the block is on an older version, tell the user that the change also upgrades it, and show the version notes.
+6. If the block's state is `current` or `upgrade`, replace it with the new rendering. If it is `edited`, `edited-upgrade` or `kept`, go to [Edited sections](#edited-sections), with the new choices as "theirs".
+7. Then [Preview and write](#preview-and-write).
 
 ### Remove
 

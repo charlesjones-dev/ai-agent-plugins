@@ -54,8 +54,8 @@
         {
           "version": "1.2.0",
           "date": "2026-12-06",
-          "changes": "With Reply format installed, a problem outside the task follows Reply format's \"Findings and risks\" rules instead of waiting until you cite it.",
-          "sha256": "a9fef916cfe7affae05b6649191ce5dea5e94a41650aa1b199168383e340e6d3"
+          "changes": "With Reply format installed, a problem outside the task follows Reply format's \"Findings and risks\" rules instead of waiting until you cite it. Upgrade Reply format to 2.0.0 too.",
+          "sha256": "3c1241d3b978041ee6c5ec338ff5dd9d3f529ceb20a56f056e53dc1159128e61"
         }
       ],
       "modules": [
@@ -204,8 +204,8 @@
         {
           "version": "1.3.0",
           "date": "2026-12-06",
-          "changes": "After a blocked action, Claude asks for the yes in a click prompt when click answers are on. \"Decide, then tell\" covers only choices inside the approved task or plan.",
-          "sha256": "5969726d372bc88ca34ef0507a316f6385c66ecc3f5bbe3d4f34a95b0d97273b"
+          "changes": "After a blocked action, Claude asks for the yes in a click prompt when click answers are on. \"Decide, then tell\" covers only choices inside the approved task or plan. Upgrade Reply format to 2.0.0 too, so both sections use the same click answers setting.",
+          "sha256": "11bbc9d2aae16a7d1b2601db45d2d208e6796ea341ca4e7a1eba266a84533885"
         }
       ],
       "modules": [],
@@ -265,7 +265,7 @@
           "version": "2.0.0",
           "date": "2026-12-06",
           "changes": "Claude fixes small doc and copy errors in your own repos without asking, offers every other finding it would act on and every medium or higher risk, and starts each risk with its severity. With click answers on, Claude asks its questions in a click prompt instead of Reply lines. Upgrade Code ownership and Steps Claude does for the user too.",
-          "sha256": "e41481b33592a302ffecc63514b6ae98e1710a5ef29269a015020e452a98c137"
+          "sha256": "a7534f5e0b1c8bdb28cfdb1d5ed3ec1768f14666440f8db3f6e180f1067ff1c3"
         }
       ],
       "modules": [
@@ -697,7 +697,7 @@
           "version": "1.3.0",
           "date": "2026-12-06",
           "changes": "Claude stops after 3 review rounds on the same area and offers the next one, asks the reviewer to label findings R and F with a severity, and uses the reviewer you picked most recently in any project within the last 24 hours.",
-          "sha256": "ce1af8d38889599bf3169f53761a79b1b7b4eefdd3616770227f29bb1e6a1872"
+          "sha256": "eaf5d1a24bbe313a592be0d230d091db4574f90cf885b83c9a42ac2ba7143385"
         }
       ],
       "modules": [
