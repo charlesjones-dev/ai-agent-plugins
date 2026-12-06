@@ -72,9 +72,9 @@ The wizard asks about one group at a time, and every section is a separate choic
 | **Ownership and autonomy** | | | |
 | Code ownership | Work as the owner in your own repos: merge duplicate code, fix the bugs you find, and change the structure when it's in the way. Work as a guest in other people's repos | Other people's repos, worktrees | Company, folder for your own repos, your git host accounts, folder for other people's repos, worktree folders, accessibility standard |
 | Public and private repos | Find out whether a repo is public before planning or editing, and ask when it can't tell. Keep your infrastructure, deploy notes, private repos and secrets out of public commits, PRs, comments and briefs for other threads, and check before each push | none | Private names (user CLAUDE.md only) |
-| Steps Claude does for the user | Do a step before handing it to you, with a CLI, an API or your browser. In private repos and staging, commit, push, open PRs and deploy without asking. Write plans that one yes covers through the release, do the steps an approved plan names, and decide easy-to-undo choices, then tell you. Ask first for deletes, paid spend, messages to people, public posts and production changes that no plan names. After a blocked action, ask one yes that names it. Stop at sign-ins, payments and physical devices. Needs Reply format | none | Claude in Chrome |
+| Steps Claude does for the user | Do a step before handing it to you, with a CLI, an API or your browser. In private repos and staging, commit, push, open PRs and deploy without asking. Write plans that one yes covers through the release, do the steps an approved plan names, and decide easy-to-undo choices inside the plan, then tell you. Ask first for deletes, paid spend, messages to people, public posts and production changes that no plan names. After a blocked action, ask one yes that names it, in a click prompt or a reply line. Stop at sign-ins, payments and physical devices. Needs Reply format | none | Claude in Chrome, click answers |
 | **Replies and writing** | | | |
-| Reply format | Open with the outcome, put details under CHANGES, FINDINGS and RISKS, and end with a numbered ACTIONS NEEDED list with reply lines, or with a fixed ending. Give a reason on each step that only you can do, and write a step Claude must ask about as an offer. Repeat an unchanged item as one line, close items Claude can check without a "done" reply, and schedule a check-in for a waiting step without asking | Collapsed panels, T3 scheduled tasks and snoozing (T3 Code only), examples | T3 Code, time zone |
+| Reply format | Open with the outcome, put details under CHANGES, FINDINGS and RISKS, and end with a numbered ACTIONS NEEDED list or a fixed ending. Fix small doc and copy errors in your own repos, offer every other finding Claude would act on and every risk rated medium or higher, and keep a subagent's labels and severity. Ask each question in a click prompt with a recommended answer first, or with reply lines if you turn click answers off. Give a reason on each step that only you can do, write a step Claude must ask about as an offer, close items Claude can check, and schedule a check-in for a waiting step without asking | Collapsed panels, T3 scheduled tasks and snoozing (T3 Code only), examples | T3 Code, time zone, click answers |
 | Plain wording | Sentence rules from ASD-STE100 Simplified Technical English: one name for one thing, one idea per sentence, active voice | none | none |
 | Messages to other people | Short, plain drafts for emails, Slack, texts and comments you send as yourself. Needs Plain wording | none | none |
 | PR and commit hygiene | PR descriptions and commit messages that cover only what was done. The five rules from `/workflow-rules` | Each of the five rules | none |
@@ -85,10 +85,10 @@ The wizard asks about one group at a time, and every section is a separate choic
 | iOS simulators | Reuse existing simulators, and shut down the ones Claude booted | Reuse, shut down | T3 Code |
 | **Checks and performance** | | | |
 | Local checks first | Run the repo's checks on your machine before each push, don't push only to start CI, and keep new workflows off private repos unless you ask | none | none |
-| Performance changes | Measure a speed or size change before and after, on a production build and across the cases that differ, treat any worse number as a regression, and put a before-and-after table in the PR | none | none |
+| Performance changes | Measure a speed or size change before and after, on a production build and across the cases that differ, treat any worse number as a regression that needs a fix or your yes before production, and put a before-and-after table in the PR | none | none |
 | **T3 Code models, reviews and CI** | | | |
 | T3 Code providers and models | Read the providers and models only from T3 Code's tools, and check again before each choice of model | none | none |
-| T3 Code reviewer | For a second-model review, use the reviewer you picked last in the T3 project, and run it as a T3 delegated task in its own worktree. Ask only when there is no earlier pick. When a review hits a usage limit, rerun the round on another provider's model instead of waiting | No reviewer bots on GitHub (off by default) | none |
+| T3 Code reviewer | For a second-model review, use the reviewer you picked most recently in any T3 project within the last 24 hours, else the project's last pick, and run it as a T3 delegated task in its own worktree. Ask only when there is no earlier pick. Have the reviewer label findings with a severity, stop after 3 rounds on the same area, and rerun a round on another provider's model when a review hits a usage limit | No reviewer bots on GitHub (off by default) | none |
 | T3 Code CI waits | After a push, watch the PR until its checks finish, then report and fix the result | none | none |
 | **T3 Code threads** | | | |
 | T3 Code thread titles | Start each thread title with the project name, so you can tell threads apart in the mobile app | none | none |
@@ -96,6 +96,8 @@ The wizard asks about one group at a time, and every section is a separate choic
 | T3 Code context handoff | Start a new thread for the rest of the work when the context is nearly full, without asking, with a prompt that carries everything over | none | none |
 
 With T3 Code turned off, Reply format leaves out the panels, scheduled tasks and snoozing, and uses normal `##` titles for every section.
+
+Click answers is on by default. Claude then ends a turn that needs your answer with Claude Code's `AskUserQuestion` prompt, so you click an answer instead of typing one. Turn it off to keep the typed **Reply:** lines and the Quick reply block, as in Reply format 1.3.0.
 
 When Reply format is installed, Code ownership, Public and private repos, Local checks first and three T3 Code sections use its markers, such as 💬 questions and ⚫️ checks under CHANGES. The wizard sets this for you.
 
@@ -160,7 +162,7 @@ Git, for diffs and merges. Claude Code on Windows installs with Git for Windows.
 ## Plugin details
 
 - **Name:** AI-Rules Plugin
-- **Version:** 1.4.0
+- **Version:** 1.5.0
 - **Skills:** `/rules-setup`, `/rules-cleanup`
 - **License:** MIT
 - **Author:** Charles Jones

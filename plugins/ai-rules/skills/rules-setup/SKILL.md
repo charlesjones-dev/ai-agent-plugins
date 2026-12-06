@@ -112,10 +112,11 @@ Ask "What would you like to do?" (Header: "Rules setup"). After a flow finishes 
 
 1. Ask which installed sections to change (multi-select, grouped as in Add).
 2. Ask the questions from [Choose modules and options](#choose-modules-and-options) again, with the stored values as the recommended answers.
-3. If nothing changed for a section, skip it.
-4. A change always renders the section at the library's current version. If the block is on an older version, tell the user that the change also upgrades it, and show the version notes.
-5. If the block's state is `current` or `upgrade`, replace it with the new rendering. If it is `edited`, `edited-upgrade` or `kept`, go to [Edited sections](#edited-sections), with the new choices as "theirs".
-6. Then [Preview and write](#preview-and-write).
+3. If a shared option changed, such as `t3` or `clicks`, also change it in every other installed section that stores it, even one the user didn't pick, so the sections don't contradict each other. Tell the user which sections this adds.
+4. If nothing changed for a section, skip it.
+5. A change always renders the section at the library's current version. If the block is on an older version, tell the user that the change also upgrades it, and show the version notes.
+6. If the block's state is `current` or `upgrade`, replace it with the new rendering. If it is `edited`, `edited-upgrade` or `kept`, go to [Edited sections](#edited-sections), with the new choices as "theirs".
+7. Then [Preview and write](#preview-and-write).
 
 ### Remove
 
@@ -151,10 +152,11 @@ Then [Preview and write](#preview-and-write) once for everything adopted.
 
 For each section, in catalog order:
 
-- **Options shared between sections**, such as `t3`, are asked once and stored in every section that has them.
+- **Options shared between sections**, such as `t3` and `clicks`, are asked once and stored in every section that has them. In Add, when an installed section already stores a shared option, reuse that value instead of asking again.
 - **`t3`** (yes/no): recommend yes if this session has tools whose names start with `mcp__t3-code__`, which means it runs in T3 Code. Otherwise recommend no. Ask "Do you use T3 Code?", and say in the description that T3 Code is the app that renders collapsed panels and runs scheduled tasks and thread snoozing.
 - **`timezone`** (text): detect the system time zone. On macOS run `readlink /etc/localtime` (the part after `zoneinfo/`). On Linux run `timedatectl show -p Timezone --value`, or read `/etc/timezone`. On Windows run `powershell -NoProfile -Command "(Get-TimeZone).Id"`. Turn it into a short name people say, such as "US Eastern" for `America/New_York` or `Eastern Standard Time`, "US Pacific", "UK time" or "Central European". Offer that name (recommended) and "UTC".
 - **`reply-format`** (yes/no): don't ask. Set it to yes when Reply format is installed in the target file or picked in this run, and to no otherwise. It switches a section's wording to the reply's markers, such as 💬 items and ⚫️ checks under ✅ CHANGES.
+- **`clicks`** (yes/no, Reply format and Steps Claude does for the user): recommend yes. Ask "Do you want to answer Claude's questions with clicks?", and say in the description that with yes, Claude ends a turn that needs your answer with a click prompt (`AskUserQuestion`), and with no, Claude writes typed **Reply:** lines instead.
 - **`chrome`** (yes/no): recommend yes if this session has tools whose names start with `mcp__claude-in-chrome__`. Otherwise recommend no. Ask "Do you use Claude in Chrome?", and say in the description that Claude in Chrome is the browser extension that lets Claude work in your own browser, with your sign-ins.
 - **`private-names`** (text, Public and private repos): ask only for the user CLAUDE.md. Offer "None (recommended)" and let the user type names through "Other", such as server names, deploy tools and private repos. In a project CLAUDE.md, don't ask, and leave it empty: that file is often committed, and in a public repo the names would become public. If the user wants names there, tell them to put the names in the user CLAUDE.md or in `CLAUDE.local.md` instead.
 - **Code ownership**: don't ask for its options and modules one by one. Follow [Code ownership questions](#code-ownership-questions).
