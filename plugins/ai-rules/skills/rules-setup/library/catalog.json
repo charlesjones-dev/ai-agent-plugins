@@ -37,7 +37,7 @@
         "## Code ownership"
       ],
       "requires": [],
-      "current": "1.1.0",
+      "current": "1.2.0",
       "versions": [
         {
           "version": "1.0.0",
@@ -50,6 +50,12 @@
           "date": "2026-11-29",
           "changes": "The repo's knowledge base counts as one of its rules. With Reply format installed, a problem outside the task goes under FINDINGS or RISKS until you cite it.",
           "sha256": "3935b9c40e342d7848df44060c0b06380306813aac4e8b3abc96971e559c6986"
+        },
+        {
+          "version": "1.2.0",
+          "date": "2026-12-06",
+          "changes": "With Reply format installed, a problem outside the task follows Reply format's \"Findings and risks\" rules instead of waiting until you cite it.",
+          "sha256": "a9fef916cfe7affae05b6649191ce5dea5e94a41650aa1b199168383e340e6d3"
         }
       ],
       "modules": [
@@ -175,7 +181,7 @@
       "requires": [
         "reply-format"
       ],
-      "current": "1.2.0",
+      "current": "1.3.0",
       "versions": [
         {
           "version": "1.0.0",
@@ -194,6 +200,12 @@
           "date": "2026-11-29",
           "changes": "Claude commits, pushes, opens PRs and deploys to staging in private repos without asking. A plan Claude writes covers every step through the release with one yes, and a reply that changes a plan approves it. After a blocked action, Claude finishes the other steps and asks one yes that names the action, even if an earlier yes named it.",
           "sha256": "38f540aabe3f388d626b552055f6e0c77df13ab335b9f418814f5a5a1d61f323"
+        },
+        {
+          "version": "1.3.0",
+          "date": "2026-12-06",
+          "changes": "After a blocked action, Claude asks for the yes in a click prompt when click answers are on. \"Decide, then tell\" covers only choices inside the approved task or plan.",
+          "sha256": "5969726d372bc88ca34ef0507a316f6385c66ecc3f5bbe3d4f34a95b0d97273b"
         }
       ],
       "modules": [],
@@ -204,6 +216,14 @@
           "kind": "yes-no",
           "default": "detect",
           "prompt": "Do you use Claude in Chrome?"
+        },
+        {
+          "id": "clicks",
+          "title": "Click answers",
+          "kind": "yes-no",
+          "default": "yes",
+          "prompt": "Do you want to answer Claude's questions with clicks?",
+          "since": "1.3.0"
         }
       ]
     },
@@ -211,11 +231,11 @@
       "id": "reply-format",
       "title": "Reply format",
       "group": "writing",
-      "summary": "Replies open with the outcome, then CHANGES, FINDINGS and RISKS, and end with a numbered ACTIONS NEEDED list or a fixed ending",
+      "summary": "Replies open with the outcome, then CHANGES, FINDINGS and RISKS, and end with a numbered ACTIONS NEEDED list or a fixed ending. Claude fixes small doc errors, offers the other findings it would act on, and asks its questions in a click prompt",
       "heading": "## Reply format",
       "aliases": [],
       "requires": [],
-      "current": "1.3.0",
+      "current": "2.0.0",
       "versions": [
         {
           "version": "1.0.0",
@@ -240,6 +260,12 @@
           "date": "2026-11-29",
           "changes": "Claude schedules a check-in for a ⏳ step without asking, and offers it only when its run would do an ask-first step, such as a delete or a production deploy.",
           "sha256": "144ee46b995af7130dacaeefb87d4996c3434acde4849cfc40e575574062af45"
+        },
+        {
+          "version": "2.0.0",
+          "date": "2026-12-06",
+          "changes": "Claude fixes small doc and copy errors in your own repos without asking, offers every other finding it would act on and every medium or higher risk, and starts each risk with its severity. With click answers on, Claude asks its questions in a click prompt instead of Reply lines. Upgrade Code ownership and Steps Claude does for the user too.",
+          "sha256": "e41481b33592a302ffecc63514b6ae98e1710a5ef29269a015020e452a98c137"
         }
       ],
       "modules": [
@@ -296,6 +322,14 @@
           "kind": "text",
           "default": "detect",
           "prompt": "Which time zone should Claude use when it tells you a time?"
+        },
+        {
+          "id": "clicks",
+          "title": "Click answers",
+          "kind": "yes-no",
+          "default": "yes",
+          "prompt": "Do you want to answer Claude's questions with clicks?",
+          "since": "2.0.0"
         }
       ]
     },
@@ -587,13 +621,19 @@
       "heading": "## Performance changes",
       "aliases": [],
       "requires": [],
-      "current": "1.0.0",
+      "current": "1.1.0",
       "versions": [
         {
           "version": "1.0.0",
           "date": "2026-11-29",
           "changes": "First release.",
           "sha256": "444de3c0613c93636e09d00a50d845ed4ff2c478dac7a68ef4f44d3c8bc56036"
+        },
+        {
+          "version": "1.1.0",
+          "date": "2026-12-06",
+          "changes": "A regression needs your yes before the change reaches production. With a staging branch, Claude merges to staging, reports the table there and asks with the production release.",
+          "sha256": "8e4f6dbe86265767759b8a90c02725c646b33e8dd63cb3487a7ad90550093114"
         }
       ],
       "modules": [],
@@ -623,11 +663,11 @@
       "id": "t3-reviewer",
       "title": "T3 Code reviewer",
       "group": "t3-agents",
-      "summary": "For a second-model review, Claude uses the reviewer you picked last in the T3 project and runs it as a T3 delegated task in its own worktree",
+      "summary": "For a second-model review, Claude uses the reviewer you picked most recently, runs it as a T3 delegated task in its own worktree, and stops after 3 rounds on the same area",
       "heading": "## T3 Code reviewer",
       "aliases": [],
       "requires": [],
-      "current": "1.2.0",
+      "current": "1.3.0",
       "versions": [
         {
           "version": "1.0.0",
@@ -652,6 +692,12 @@
           "date": "2026-11-29",
           "changes": "When a review hits a quota or usage limit, Claude reruns that round at once on another provider's flagship model instead of waiting.",
           "sha256": "1c1251ed0044e1c0baf2639c611b31b1d9aa48485ae8a7c1179b2887668ebdd6"
+        },
+        {
+          "version": "1.3.0",
+          "date": "2026-12-06",
+          "changes": "Claude stops after 3 review rounds on the same area and offers the next one, asks the reviewer to label findings R and F with a severity, and uses the reviewer you picked most recently in any project within the last 24 hours.",
+          "sha256": "ce1af8d38889599bf3169f53761a79b1b7b4eefdd3616770227f29bb1e6a1872"
         }
       ],
       "modules": [
