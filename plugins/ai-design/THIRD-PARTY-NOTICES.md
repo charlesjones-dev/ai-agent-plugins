@@ -7,9 +7,9 @@ Source: https://github.com/ibelick/skills at commit `aa3806d9817883d1c9d7a0a31d1
 | File in this plugin | Adapted from (ibelick/skills `skills/extract-taste/`) |
 |---------------------|--------------------------------------------------------|
 | `skills/design-taste/SKILL.md` | `SKILL.md` |
-| `skills/design-taste/measure.mjs` | `measure.mjs` (changed: a consent banner is declined or hidden, never accepted; Chrome's background traffic and downloads are off; the temp profile is removed on errors and signals; commands time out; `site` takes only http and https; `check` names its shots safely and writes to a private temp folder) |
-| `skills/design-taste/canvas/canvas.js` | `canvas/canvas.js` (changed: label contrast, 24 px handles and name targets, a zoom button name that matches its label, a named region, and pan buttons as a single-pointer option) |
-| `skills/design-taste/canvas/index.html` | `canvas/index.html` (changed: the canvas label color, for contrast) |
+| `skills/design-taste/measure.mjs` | `measure.mjs` (changed: a consent banner is declined or hidden, never accepted; Chrome's background traffic and downloads are off; a crashed or missing browser never hangs or leaks the temp profile; timers never keep the process alive; page dialogs are dismissed; commands time out; the cut-off warning ignores type that overflows only its own line box; `site` takes only http and https; `check` names its shots safely and writes to a private temp folder) |
+| `skills/design-taste/canvas/canvas.js` | `canvas/canvas.js` (changed: label contrast, 24 px handles and name targets, a zoom button name that matches its label, a named region, and pan buttons as a single-pointer option, a wrapping toolbar at narrow widths, and full-contrast "Copied" text) |
+| `skills/design-taste/canvas/index.html` | `canvas/index.html` (changed: the canvas label color, for contrast, and the example Type scale's first-row rule) |
 
 ## ibelick/skills license
 

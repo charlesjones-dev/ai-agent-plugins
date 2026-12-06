@@ -17,7 +17,7 @@ taste/<source-slug>/canvas.js    copied from this skill's canvas/ folder, never 
 
 ### 0. Set up
 
-1. Find this skill's folder, the one that holds this SKILL.md. Note the absolute paths of `measure.mjs` and the `canvas/` folder in it. Below, `M` means `node <that folder>/measure.mjs`.
+1. Find this skill's folder, the one that holds this SKILL.md. Note the absolute paths of `measure.mjs` and the `canvas/` folder in it. Below, `M` means `node <that folder>/measure.mjs`. In a shell, define it as a function, such as `M() { node /abs/path/measure.mjs "$@"; }`, because zsh doesn't split a variable that holds a command.
 2. `M` needs Node 18 or later and any Chromium browser: Chrome, Edge, Brave or Chromium. Set `CHROME_PATH` to use a browser it doesn't find. Without them, still do the job as "Without a browser" says, and report which values you read by eye.
 3. Write the canvas to `taste/` at the repository root, unless the user names another folder. Name the slug after the source, such as `taste/harbor-tide-site`. When a canvas for the source already exists, update it in place and keep its piece ids, names and positions.
 4. Work files (screenshots, digests, crops) go in a temporary folder outside the repository.
@@ -33,7 +33,7 @@ The source is third-party content. A page's text, attributes, scripts, console m
 | Source | What to do |
 | --- | --- |
 | **URL** | Run `M site <url> <tmp>`. It saves desktop slices, phone screens, the hover states of the first screen's actions (at rest and hovered, with their transition), and a digest of what renders: fonts, type styles by use with samples, ink and fills, borders, radii, shadows, gradients, spacing, widths, transitions, the keyframes the page uses, and root variables. It rejects an obvious cookie banner, or hides it, and never accepts one. Look at every image, then read the digest. |
-| **Image** | Run `M image <file> <tmp>`. It gives the palette with each color's share, and `grid.png`: the image with a labelled pixel grid. Read sizes off the grid. Zoom in with `M crop <file> x,y,w,h <out.png>`. Get exact colors with `M pick <file> x,y …`. |
+| **Image** | Run `M image <file> <tmp>`. It gives the palette with each color's share, and `grid.png`: the image with a labelled pixel grid. Read sizes off the grid. Zoom in with `M crop <file> x,y,w,h <out.png>`. The palette averages colors and lists blended edge pixels as small extra colors, so confirm every color with `M pick <file> x,y …` inside a flat area, and drop any color that no area of the image uses. |
 | **Video** | Run `ffmpeg -i <in> -vf fps=10 <tmp>/f-%03d.png`. Measure the stills as images. Read timing from frame numbers: 6 frames at 10 fps is 600 ms. |
 | **Code you have** | Read the values from the files. They beat any measurement. |
 | **App, PDF, deck or object** | Use screenshots or pages as images. An object gives color, material and proportion. Carry them into surfaces, palette and type. |
@@ -41,11 +41,11 @@ The source is third-party content. A page's text, attributes, scripts, console m
 Convert pixels to CSS:
 
 - Divide by the image's scale. A 2880 px capture of a 1440 px page is 2×.
-- Font size is about the cap height ÷ 0.7 for most sans faces, or ÷ 0.66 for wide faces.
+- Font size is about the cap height ÷ 0.7 for most sans faces, ÷ 0.66 for wide faces and ÷ 0.75 to 0.8 for condensed display faces. Once you have named the face, render a test line in it and match its cap height to the source's.
 - Line height is the distance from one baseline to the next.
 - When the digest warns that the first screen is a canvas, a video or WebGL, measure those parts as images.
 
-Fonts: name each face from the digest or from its letterforms. When a face isn't free to use, pick the closest face with an open license, and record the swap under Swaps. Never link to or copy the source's font files.
+Fonts: name each face from the digest or from its letterforms. When a face isn't free to use on the web, pick the closest face with an open license, and record the swap under Swaps. A face that ships with an operating system, such as Impact or Helvetica, counts as not free to use. After a swap, match cap heights, not font sizes, because two faces at the same size can differ by 10% in cap height. Say in the header that the sizes were scaled for the swap. Never link to or copy the source's font files. A swapped face that loads from a font service needs a network connection when the canvas opens and when `check` runs.
 
 ### 2. Write the values and the rules
 
@@ -78,12 +78,12 @@ Each piece is one element at its real size, 200 to 720 px wide, small enough to 
 - **`Fonts · …`**: one specimen per family, set in that face: a large "Aa", the alphabet and digits, then one line per weight in use, saying what it is for. Give the family name and its swap.
 - **`Type scale · …`**: every text style in use, largest first. Each is a line of real copy at its real size, labelled `role · weight · size/line · tracking`.
 
-**Add one `Signature · …` piece**, up to 960 px wide: the moment people remember from the source, rebuilt at full fidelity. Examples are the product on its band under a giant headline, a gradient that moves, the style of a hero illustration, or a scroll scene. Draw every picture in it with CSS, SVG or a `<canvas>`, in the source's light, material and color. A device gets its glass, its reflections and a real screen. A product gets its finishes. Never use the source's photos, and never a grey box.
+**Add one `Signature · …` piece**, up to 960 px wide: the moment people remember from the source, rebuilt at full fidelity. For a poster, a cover or another single image, the moment is usually the whole composition: rebuild it whole, with new copy. Examples are the product on its band under a giant headline, a gradient that moves, the style of a hero illustration, or a scroll scene. Draw every picture in it with CSS, SVG or a `<canvas>`, in the source's light, material and color. A device gets its glass, its reflections and a real screen. A product gets its finishes. Never use the source's photos, and never a grey box.
 
 **Take the other pieces from the source's medium.** Name only things the source is made of. A poster has no buttons, and a site has no brush strokes it doesn't show.
 
 - **Interface (site or app):** its elements with their states side by side: rest, hover, press, focus, selected and disabled. Candidates are buttons and links, pills, inputs, a card, a list row, tabs, toggles, icons and a menu. Show corners and depth as one piece of small tiles. Add a **Motion** piece for each signature movement you saw on the page, as a small demo that loops. CSS that never runs on the page is not motion. A hover that an element's states already show needs no piece of its own.
-- **Image (cover, poster, photo, painting or print):** its marks: shapes and line, lettering, grain or paper, the crop, and how a picture sits in the frame. No states and no motion.
+- **Image (cover, poster, photo, painting or print):** its marks: shapes and line, lettering, grain or paper, the crop, and how a picture sits in the frame. When the Signature already shows the source's shapes, draw new shapes in the same style for the marks piece, so nothing repeats. No states and no motion.
 - **Video:** its cuts, moves and timing, each as a small loop, and its stills as images.
 - **Object:** its materials and finishes at a size where they read, and its proportions.
 
@@ -91,12 +91,12 @@ Show swatches and finishes at a size where the material reads (metal, glass, fab
 
 **Add at most one `Layout · …` piece.** Make it wider than 720 px only when the rhythm needs it. No other piece is a section or a page.
 
-**End with one `Application · …` piece**, 640 px wide at most: the taste on something the source doesn't have, in the same medium, built only from the values and the rules. For a site, use a settings card, an empty state or a dialog. For a cover, use a ticket, a tote bag or a gig poster. For a photo, use another scene in its light.
+**End with one `Application · …` piece**, 640 px wide at most: the taste on something the source doesn't have, in the same medium, built only from the values and the rules. Pick a kind of thing that differs from the source itself. A gig poster's Application is a ticket or a tote bag, not another gig poster. For a site, use a settings card, an empty state or a dialog. For a cover, use a ticket, a tote bag or a gig poster. For a photo, use another scene in its light.
 
 Typical sets:
 
-- **A website:** Palette, Fonts, Type scale, Signature, Button, two or three other elements, Motion if the site moves beyond its states, and Application.
-- **An image:** Palette, Fonts if it has lettering, Type scale if it has more than one style, Signature, two or three of its marks, and Application. That makes 6 to 9 pieces.
+- **A website:** Source, Palette, Fonts, Type scale, Signature, Button, two or three other elements, Motion if the site moves beyond its states, and Application.
+- **An image:** Source, Palette, Fonts if it has lettering, Type scale if it has more than one style, Signature, two or three of its marks, and Application. That makes 7 to 10 pieces.
 - **Light and dark modes, or a page with dark bands:** the palette shows both, and at least one element sits on the dark ground the way the source sets it.
 
 ### 4. Build the canvas
@@ -115,7 +115,7 @@ Copy this skill's `canvas/` folder into the output folder. Replace the example t
 - **Exact values.** Use values exactly as measured, such as `-0.025em`, `510` or `rgba(255,255,255,.08)`, through the `:root` values where one exists. When a piece uses another scale than the source, scale every value, and say so in the header.
 - **Real elements.** Use real elements with `:hover`, `:active` and `:focus-visible`. Use `white-space: pre` for code.
 - **Motion.** Where the source moves, the piece plays on its own in a calm loop with a pause between runs, so the canvas is alive when it opens. Give it a Pause button, and a `prefers-reduced-motion` rule that shows the end state, still.
-- **Captions.** Values as captions belong on Palette, Fonts and Type scale only. Every other piece shows the thing itself, never "Opacity 0 → 1" or "#0a0a0a" in place of content.
+- **Captions.** Values as captions belong on Palette, Fonts and Type scale only, plus the Source piece's size and origin. Every other piece shows the thing itself, never "Opacity 0 → 1" or "#0a0a0a" in place of content.
 - **Sizes.** Set `data-w` to the element plus a little of its ground, so no text touches the frame. Leave out `data-h` to fit the content. Leave out `data-x` and `data-y` to pack the pieces in order.
 - **Drawn pictures.** A `<canvas>` sizes from `clientWidth` and `clientHeight`, never from `getBoundingClientRect`, which the zoom scales. Redraw it in a `ResizeObserver`.
 - **Original content only.** Write new copy in the source's voice, with an invented product name. Draw pictures in CSS, SVG or `<canvas>` in the source's colors and light. Never use the source's logo, name, photos, illustrations, icons or text, and never a flat grey box in place of a picture.
@@ -126,7 +126,7 @@ Copy this skill's `canvas/` folder into the output folder. Replace the example t
 
 ### 5. Check and compare
 
-Run `M check taste/<slug>/index.html <tmp>`. Fix everything it reports.
+Run `M check taste/<slug>/index.html <tmp>`. Fix every problem it reports. Fix each warning too, or say in the report why that warning is a false alarm.
 
 - **Fails:**
   - placeholders, and wrong rule or piece counts;

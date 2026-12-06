@@ -19,6 +19,8 @@ With a browser:
 - `pick` returns exact colors;
 - `check` fails the unfilled template and names its placeholders;
 - `check` keeps a piece's shot inside the output folder when the piece id holds `../`;
+- a command exits promptly after it finishes, with no timer keeping it alive;
+- a browser path that can't start fails cleanly and leaves no temporary profile;
 - no temporary Chrome profile is left behind.
 
 Exits 1 and lists every failure. Standard library only.
@@ -122,7 +124,10 @@ def browser_cases():
         expect(re.search(r"#ddeeff\s+25%", r.stdout) is not None, f"image palette is wrong: {r.stdout[:300]}")
         expect((tmp / "img" / "grid.png").exists(), "image wrote no grid.png")
 
+        import time
+        started = time.monotonic()
         r = run("pick", png, "5,5", "35,5")
+        expect(time.monotonic() - started < 15, f"pick took {time.monotonic() - started:.1f} s; a timer may keep the process alive")
         expect("5,5  #112233" in r.stdout and "35,5  #ddeeff" in r.stdout, f"pick returned wrong colors: {r.stdout}")
 
         canvas = tmp / "canvas"
@@ -138,6 +143,10 @@ def browser_cases():
         run("check", canvas / "index.html", out)
         expect(not (tmp / "escape.png").exists() and not (tmp / "deep" / "escape.png").exists(), "check wrote a shot outside its output folder")
         expect(any(p.name.endswith("escape.png") for p in out.glob("*.png")), "check didn't shoot the renamed piece inside its output folder")
+
+    env = {**os.environ, "CHROME_PATH": os.devnull}
+    r = subprocess.run(["node", str(MEASURE), "pick", str(Path(tempfile.gettempdir()) / "none.png"), "1,1"], capture_output=True, text=True, timeout=60, env=env)
+    expect(r.returncode != 0, "pick succeeded with a browser path that can't start")
 
     left = profiles() - before
     expect(not left, f"temporary Chrome profiles left behind: {sorted(left)}")

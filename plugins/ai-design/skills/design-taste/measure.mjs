@@ -1,6 +1,8 @@
 // Adapted from extract-taste/measure.mjs in ibelick/skills, Copyright (c) 2026 Julien Thibeaut (MIT).
 // Changed: a consent banner is declined or hidden, never accepted; Chrome's background traffic and downloads are off;
-// the temp profile is removed on errors and signals; commands time out; site takes only http and https;
+// a crashed or missing browser never hangs or leaks the temp profile; timers never keep the process alive;
+// page dialogs are dismissed; commands time out; site takes only http and https; the banner is handled again
+// for the phone screens; the cut-off warning ignores type that overflows only its own line box;
 // check names its shots safely and writes to a private temp folder. See THIRD-PARTY-NOTICES.md in this plugin.
 //
 // Measures a source so the taste canvas is built from numbers, not guesses. Node 18+, and Chrome, Chromium, Edge or Brave.
@@ -45,64 +47,84 @@ function findChrome() {
   return candidates.find((p) => p && existsSync(p)) ?? null
 }
 
+const FLAGS = (profile) => ['--headless=new', `--user-data-dir=${profile}`, '--remote-debugging-pipe', '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--disable-sync', '--hide-scrollbars', '--mute-audio', '--disable-background-networking', '--disable-component-update', '--disable-default-apps', '--disable-domain-reliability', '--no-pings', '--metrics-recording-only', '--disable-client-side-phishing-detection', 'about:blank']
+
 async function withPage(fn) {
   const chrome = findChrome()
   if (!chrome) throw new Error('No Chrome, Chromium, Edge or Brave found. Install one, or set CHROME_PATH to its binary.')
   const profile = mkdtempSync(join(tmpdir(), 'taste-'))
-  const browser = spawn(chrome, ['--headless=new', `--user-data-dir=${profile}`, '--remote-debugging-pipe', '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--disable-sync', '--hide-scrollbars', '--mute-audio', '--disable-background-networking', '--disable-component-update', '--disable-default-apps', '--disable-domain-reliability', '--no-pings', '--metrics-recording-only', '--disable-client-side-phishing-detection', 'about:blank'], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] })
-  const input = browser.stdio[3]
-  const output = browser.stdio[4]
   const pending = new Map()
   const waiters = new Map()
   const errors = []
   let id = 0
-  const exited = new Promise((r) => browser.once('exit', r))
-  const failAll = (e) => { for (const p of pending.values()) p.fail(e); pending.clear() }
-  browser.once('error', failAll)
-  browser.once('exit', () => failAll(new Error('Chrome exited')))
-  const onSignal = () => {
-    try { browser.kill() } catch {}
-    try { rmSync(profile, { recursive: true, force: true }) } catch {}
-    process.exit(130)
+  let dead = null
+  let browser
+  let session
+  // One place settles everything when Chrome dies or its pipe breaks, so nothing hangs and the profile is always removed.
+  const die = (err) => {
+    if (dead) return
+    dead = err
+    for (const p of pending.values()) p.fail(err)
+    pending.clear()
+    for (const list of waiters.values()) list.forEach((f) => f())
+    waiters.clear()
+  }
+  let exitedResolve
+  const exited = new Promise((r) => (exitedResolve = r))
+  const onSignal = (sig) => {
+    try { browser?.kill('SIGKILL') } catch {}
+    try { rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }) } catch {}
+    process.exit(sig === 'SIGTERM' ? 143 : 130)
   }
   process.once('SIGINT', onSignal)
   process.once('SIGTERM', onSignal)
-  let buf = []
-  output.on('data', (chunk) => {
-    let from = 0
-    for (let at = chunk.indexOf(0); at >= 0; at = chunk.indexOf(0, from)) {
-      buf.push(chunk.subarray(from, at))
-      const msg = JSON.parse(Buffer.concat(buf).toString('utf8'))
-      buf = []
-      from = at + 1
-      if (msg.method === 'Runtime.exceptionThrown') errors.push(String(msg.params?.exceptionDetails?.exception?.description ?? msg.params?.exceptionDetails?.text).split('\n')[0])
-      if (msg.method === 'Runtime.consoleAPICalled' && ['error', 'warning'].includes(msg.params?.type)) errors.push((msg.params.args ?? []).map((a) => a.value ?? a.description ?? '').join(' ').slice(0, 300))
-      if (msg.method) {
-        const w = waiters.get(msg.method)
-        if (w) {
-          waiters.delete(msg.method)
-          w.forEach((f) => f())
-        }
-      }
-      const p = msg.id === undefined ? undefined : pending.get(msg.id)
-      if (!p) continue
-      pending.delete(msg.id)
-      if (msg.error) p.fail(new Error(msg.error.message))
-      else p.ok(msg.result ?? {})
-    }
-    buf.push(chunk.subarray(from))
-  })
-  let session
-  const raw = (method, params = {}, sessionId) =>
-    new Promise((ok, fail) => {
-      const n = ++id
-      pending.set(n, { ok, fail })
-      setTimeout(() => pending.delete(n) && fail(new Error(method + ' timed out')), 60_000).unref()
-      input.write(JSON.stringify({ id: n, method, params, sessionId }) + '\0')
-    })
-  const send = (method, params = {}) => raw(method, params, session)
-  const events = (method) => new Promise((ok) => waiters.set(method, [...(waiters.get(method) ?? []), ok]))
   try {
+    browser = spawn(chrome, FLAGS(profile), { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] })
+    browser.once('error', (e) => { die(e); exitedResolve() })
+    browser.once('exit', () => { die(new Error('Chrome exited')); exitedResolve() })
+    const input = browser.stdio[3]
+    const output = browser.stdio[4]
+    input.on('error', die)
+    output.on('error', die)
+    let buf = []
+    output.on('data', (chunk) => {
+      let from = 0
+      for (let at = chunk.indexOf(0); at >= 0; at = chunk.indexOf(0, from)) {
+        buf.push(chunk.subarray(from, at))
+        const msg = JSON.parse(Buffer.concat(buf).toString('utf8'))
+        buf = []
+        from = at + 1
+        if (msg.method === 'Runtime.exceptionThrown') errors.push(String(msg.params?.exceptionDetails?.exception?.description ?? msg.params?.exceptionDetails?.text).split('\n')[0])
+        if (msg.method === 'Runtime.consoleAPICalled' && ['error', 'warning'].includes(msg.params?.type)) errors.push((msg.params.args ?? []).map((a) => a.value ?? a.description ?? '').join(' ').slice(0, 300))
+        // A page's alert, confirm, prompt or beforeunload would block every later call: dismiss it.
+        if (msg.method === 'Page.javascriptDialogOpening') raw('Page.handleJavaScriptDialog', { accept: false }, msg.sessionId).catch(() => {})
+        if (msg.method) {
+          const w = waiters.get(msg.method)
+          if (w) {
+            waiters.delete(msg.method)
+            w.forEach((f) => f())
+          }
+        }
+        const p = msg.id === undefined ? undefined : pending.get(msg.id)
+        if (!p) continue
+        pending.delete(msg.id)
+        if (msg.error) p.fail(new Error(msg.error.message))
+        else p.ok(msg.result ?? {})
+      }
+      buf.push(chunk.subarray(from))
+    })
+    function raw(method, params = {}, sessionId) {
+      return new Promise((ok, fail) => {
+        if (dead) return fail(dead)
+        const n = ++id
+        const t = setTimeout(() => pending.delete(n) && fail(new Error(method + ' timed out')), 60_000)
+        t.unref()
+        pending.set(n, { ok: (v) => { clearTimeout(t); ok(v) }, fail: (e) => { clearTimeout(t); fail(e) } })
+        input.write(JSON.stringify({ id: n, method, params, sessionId }) + '\0')
+      })
+    }
+    const send = (method, params = {}) => raw(method, params, session)
+    const events = (method) => new Promise((ok) => (dead ? ok() : waiters.set(method, [...(waiters.get(method) ?? []), ok])))
     await raw('Browser.setDownloadBehavior', { behavior: 'deny' })
     const { targetId } = await raw('Target.createTarget', { url: 'about:blank' })
     session = (await raw('Target.attachToTarget', { targetId, flatten: true })).sessionId
@@ -110,8 +132,13 @@ async function withPage(fn) {
     await send('Runtime.enable')
     return await fn(send, events, errors)
   } finally {
-    browser.kill()
-    await Promise.race([exited, new Promise((r) => setTimeout(r, 5000))])
+    if (browser && browser.exitCode === null && browser.signalCode === null) {
+      browser.kill()
+      if ((await timeout(exited.then(() => true), 5000)) !== true) {
+        try { browser.kill('SIGKILL') } catch {}
+        await timeout(exited, 2000)
+      }
+    }
     process.off('SIGINT', onSignal)
     process.off('SIGTERM', onSignal)
     try {
@@ -121,7 +148,12 @@ async function withPage(fn) {
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
-const timeout =(p, ms) => Promise.race([p, sleep(ms).then(() => undefined)])
+// Resolves with undefined after ms; the timer never keeps the process alive and is cleared when p settles first.
+const timeout = (p, ms) => {
+  let t
+  const timer = new Promise((r) => { t = setTimeout(() => r(undefined), ms); t.unref() })
+  return Promise.race([p, timer]).finally(() => clearTimeout(t))
+}
 
 async function go(send, events, url) {
   const loaded = events('Page.loadEventFired')
@@ -267,7 +299,7 @@ function digestMarkdown(d) {
 // A consent banner covers the page in every screenshot: decline it if it offers that, else hide it.
 // Never accept: the measurement must not agree to tracking on the user's behalf.
 const CONSENT = `(() => {
-  const reject = /^(reject|decline|deny|refuse|only necessary|necessary only|essential only|refuser|tout refuser|continuer sans accepter|ablehnen|alle ablehnen|nur notwendige|rechazar|rifiuta|rejeitar|weigeren|avvisa|hylkää|afvis)\\b/i
+  const reject = /^(reject|decline|deny|refuse|only necessary|necessary only|essential only|refuser|tout refuser|continuer sans accepter|ablehnen|alle ablehnen|nur notwendige|rechazar|rifiuta|rejeitar|weigeren|avvisa|hylkää|afvis)(?![\\p{L}\\p{N}_])/iu
   const banners = [...document.querySelectorAll('body *')].filter((el) => {
     const cs = getComputedStyle(el)
     return (cs.position === 'fixed' || cs.position === 'sticky') && /cookie|consent|gdpr|rgpd|privacy|datenschutz|confidentialit/i.test(el.textContent || '') && el.getBoundingClientRect().height > 40 && el.getBoundingClientRect().top > 60
@@ -276,7 +308,7 @@ const CONSENT = `(() => {
     const b = [...banner.querySelectorAll('button, [role=button], input[type=button]')]
       .filter((el) => el.getBoundingClientRect().width > 0)
       .find((el) => reject.test((el.textContent || el.value || '').trim().replace(/\\s+/g, ' ')))
-    if (b) { b.click(); return 'declined (' + (b.textContent || b.value).trim().slice(0, 40) + ')' }
+    if (b) { b.click(); return 'declined (' + (b.textContent || b.value).trim().replace(/\\s+/g, ' ').slice(0, 40) + ')' }
   }
   banners.forEach((el) => el.style.setProperty('display', 'none', 'important'))
   return banners.length ? 'hid it' : ''
@@ -407,6 +439,11 @@ async function site(url, out) {
     await viewport(send, 390, 844, true, 2)
     await go(send, events, url)
     await sleep(2500)
+    // A hidden banner comes back on reload, and a declined one may too: handle it again for the phone screens.
+    if (await evaluate(send, CONSENT)) {
+      await sleep(800)
+      await evaluate(send, 'document.activeElement?.blur?.()')
+    }
     const mh = await evaluate(send, SETTLE)
     for (let i = 0; i < Math.min(2, Math.ceil(mh / 844)); i++) {
       const f = join(out, `phone-${i + 1}.png`)
@@ -468,7 +505,7 @@ async function image(file, out) {
 
 async function shot(target, out, w, h, full) {
   let url = target
-  if (!/^[a-z]+:\/\//i.test(target)) {
+  if (!/^[a-z][a-z0-9+.-]+:/i.test(target)) {
     const [path, query] = target.split('?')
     url = pathToFileURL(resolve(path)).href + (query ? '?' + query : '')
   }
@@ -548,7 +585,7 @@ const CHECK = `(async () => {
     if (edge) warnings.push(id + ': text touches the frame edge ("' + edge.textContent.trim().slice(0, 30) + '"); keep the source’s side margin inside the piece.')
     for (const f of fams) if (!generic.test(f) && ['monospace', 'serif'].every((b) => width('"' + f + '", ' + b) === width(b))) missing.add(f + ' (in ' + id + ')')
     const frame = sec.querySelector('.tc-frame')
-    if (tpl.dataset.h && (host.scrollHeight > frame.clientHeight + 1 || [...root.children].some((c) => c.scrollHeight > c.clientHeight + 1 && getComputedStyle(c).overflow === 'visible'))) warnings.push(id + ': content is taller than data-h=' + tpl.dataset.h + ' and is cut off.')
+    if (tpl.dataset.h && (host.scrollHeight > frame.clientHeight + 1 || [...root.querySelectorAll('*')].some((c) => [...c.childNodes].some((t) => t.nodeType === 3 && t.textContent.trim()) && c.getBoundingClientRect().bottom > frame.getBoundingClientRect().bottom + 1))) warnings.push(id + ': content is taller than data-h=' + tpl.dataset.h + ' and is cut off.')
     if (/transition|animation|@keyframes/.test(src) && !/prefers-reduced-motion/.test(src)) problems.push(id + ': has motion but no prefers-reduced-motion rule.')
     if (/<(button|a |input|select|textarea)/.test(src) && !/:focus-visible/.test(src)) problems.push(id + ': interactive but no :focus-visible style.')
     if (!/:host\\s*\\{[^}]*background/.test(src)) warnings.push(id + ': :host has no background; the source’s ground is part of the taste.')
@@ -584,6 +621,7 @@ async function check(file, out) {
     await go(send, events, url + '?check')
     const r = await evaluate(send, CHECK)
     const shots = []
+    const usedNames = new Set()
     for (const it of r.items) {
       await viewport(send, Math.min(Math.max(it.w, 320), 4000), 900, false, 2)
       await go(send, events, `${url}?solo=${encodeURIComponent(it.id)}`)
@@ -595,7 +633,10 @@ async function check(file, out) {
         await sleep(300)
         box = await evaluate(send, `(() => { const r = document.querySelector('.tc-frame').getBoundingClientRect(); return { x: r.x, y: r.y, width: Math.ceil(r.width), height: Math.ceil(r.height) } })()`)
       }
-      const f = join(out, `${String(it.id).replace(/[^A-Za-z0-9_-]/g, '_')}.png`)
+      let name = String(it.id).replace(/[^A-Za-z0-9_-]/g, '_')
+      for (let k = 2; usedNames.has(name); k++) name = String(it.id).replace(/[^A-Za-z0-9_-]/g, '_') + '-' + k
+      usedNames.add(name)
+      const f = join(out, `${name}.png`)
       await screenshot(send, f, box)
       shots.push(f)
     }
