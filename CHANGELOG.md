@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.19.0] - 2026-12-06
+
+### Removed
+
+#### AI-Rules Plugin (v1.5.0 → v2.0.0) — BREAKING
+
+- **T3 Code thread titles** — the library section is retired. T3 Code's thread rows can show each thread's project name now, so Claude no longer needs to put it at the start of thread titles. `/rules-setup` no longer offers the section.
+
+### Added
+
+#### AI-Rules Plugin (v1.5.0 → v2.0.0)
+
+- **Retired sections** — the catalog keeps a `retired` list of sections that left the library, with the date and the reason. `/rules-setup` shows an installed retired section with its reason and offers to remove it, whether the section sits between markers or was pasted in without them. `rules.py status` reports these as blocks in state `retired` and in a new `retired` list.
+- Marketplace metadata version bumped `3.18.0` → `3.19.0`.
+
 ## [3.18.0] - 2026-12-06
 
 ### Changed
@@ -2009,7 +2024,8 @@ New plugin for Swift / iOS / macOS development whose primary job is to catch rel
 
 - README.md, CLAUDE.md, individual plugin READMEs, and MIT license
 
-[Unreleased]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.18.0...HEAD
+[Unreleased]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.19.0...HEAD
+[3.19.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.18.0...v3.19.0
 [3.18.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.17.0...v3.18.0
 [3.17.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.16.0...v3.17.0
 [3.16.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.15.0...v3.16.0
