@@ -1,0 +1,26 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "ai-design",
+  "version": "1.0.0",
+  "description": "Turns a visual reference, such as a website, an image, a video or an app screenshot, into a canvas of its design language rebuilt in real code: palette, fonts, type scale, its signature moment, its elements with their states, motion, and one new piece in the same style. It measures the source in a headless browser first, so its values are measured, and later UI work builds from the canvas",
+  "author": {
+    "name": "Charles Jones",
+    "url": "https://charlesjones.dev"
+  },
+  "repository": "https://github.com/charlesjones-dev/ai-agent-plugins",
+  "license": "MIT",
+  "keywords": [
+    "ai",
+    "design",
+    "design-system",
+    "design-tokens",
+    "taste",
+    "style",
+    "typography",
+    "color-palette",
+    "ui",
+    "canvas",
+    "reference",
+    "skills"
+  ]
+}

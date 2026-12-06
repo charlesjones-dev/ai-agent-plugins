@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.0] - 2026-12-06
+
+### Added
+
+#### AI-Design Plugin (v1.0.0, new)
+
+A new plugin that runs in Claude Code, Codex and Cursor.
+
+- **`/design-taste`** — turns a visual reference (a website, image, video, app screenshot or PDF) into `taste/<slug>/index.html`, a canvas of its design language rebuilt in real code. The canvas holds 4 to 12 `:root` values named by role, a header with a "Feels" line and 3 to 6 rules that each carry a number, and 6 to 14 live pieces: Palette, Fonts and Type scale cards, a Signature piece, elements with their states or an image's marks, motion loops, and an Application piece that carries the taste somewhere new. Later UI work reads the canvas and builds from it.
+- **`measure.mjs`** — measures the source in a headless Chromium first: desktop and phone screens, hover states and a style digest for a site, and a palette, a pixel grid, crops and exact colors for an image. Its `check` command fails the canvas on placeholders, missing pieces, rules without numbers, extra picture files, missing focus styles, motion without a reduced-motion rule and console errors, then shoots each piece for comparison with the source.
+- The pieces use new copy and drawn pictures. The source appears once, in a piece kept for comparison and listed in a `.gitignore`.
+- Adapted from [extract-taste](https://github.com/ibelick/skills) by Julien Thibeaut (Ibelick), MIT licensed. The skill's text is rewritten, and the skill finds its files from its own folder. `measure.mjs` declines or hides a cookie banner and never accepts one, turns off Chrome's background traffic and downloads, `site` measures only http and https pages, never hangs or leaks its temp profile when the browser crashes or is missing, lets no timer keep the process waiting, dismisses page dialogs, times out stuck commands, and names `check` shots safely. Its cut-off warning no longer fires on display type that overflows only its own line box. The canvas gets better label contrast, 24 px targets, a zoom button name that matches its label, pan buttons as a single-pointer option, and a toolbar that wraps at narrow widths. The skill also covers condensed display faces, cap-height matching after a font swap, confirming image colors with `pick`, and a Source piece in every set. See the plugin's THIRD-PARTY-NOTICES.md.
+- **`scripts/test-design-taste.py`** — runs `measure.mjs` on generated images and the canvas template, and checks the consent rule and the CLI's input checks.
+
+### Changed
+
+#### AI-Slop Plugin (v1.4.0 → v1.5.0)
+
+- **`/slop-design`** — takes its design direction from a taste canvas in `taste/` when the user points to one or the product already follows it, and names the canvas in the direction.
+- Marketplace metadata version bumped `3.16.0` → `3.17.0`.
+
 ## [3.16.0] - 2026-11-29
 
 ### Added
@@ -1967,7 +1988,8 @@ New plugin for Swift / iOS / macOS development whose primary job is to catch rel
 
 - README.md, CLAUDE.md, individual plugin READMEs, and MIT license
 
-[Unreleased]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.16.0...HEAD
+[Unreleased]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.17.0...HEAD
+[3.17.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.16.0...v3.17.0
 [3.16.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.15.0...v3.16.0
 [3.15.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.14.0...v3.15.0
 [3.14.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.13.1...v3.14.0
