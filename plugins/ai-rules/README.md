@@ -91,7 +91,6 @@ The wizard asks about one group at a time, and every section is a separate choic
 | T3 Code reviewer | For a second-model review, use the reviewer you picked most recently in any T3 project within the last 24 hours, else the project's last pick, and run it as a T3 delegated task in its own worktree. Ask only when there is no earlier pick. Have the reviewer label findings with a severity, stop after 3 rounds on the same area, and rerun a round on another provider's model when a review hits a usage limit | No reviewer bots on GitHub (off by default) | none |
 | T3 Code CI waits | After a push, watch the PR until its checks finish, then report and fix the result | none | none |
 | **T3 Code threads** | | | |
-| T3 Code thread titles | Start each thread title with the project name, so you can tell threads apart in the mobile app | none | none |
 | T3 Code phase threads | In a project that works in phases, commit a finished phase and start a new top-level thread for the next one without asking, unless a check failed or the next phase isn't ready | none | none |
 | T3 Code context handoff | Start a new thread for the rest of the work when the context is nearly full, without asking, with a prompt that carries everything over | none | none |
 
@@ -133,6 +132,8 @@ Every released version of a section stays in the library. On an upgrade, the wiz
 - **No edits:** it shows the version notes and replaces the section.
 - **You edited it:** it shows your edits and asks whether to merge the new version into your text (with `git merge-file`), take the new version, or keep your text. If you keep your text, it doesn't ask again until a later version comes out.
 
+When a section leaves the library, the wizard shows it as retired, with the reason, and offers to remove it from your file. It finds the section with or without markers. ai-rules 2.0.0 retired T3 Code thread titles, because T3 Code's thread rows can show the project name now.
+
 To get new versions on a machine, update the marketplace and run the wizard:
 
 ```
@@ -162,7 +163,7 @@ Git, for diffs and merges. Claude Code on Windows installs with Git for Windows.
 ## Plugin details
 
 - **Name:** AI-Rules Plugin
-- **Version:** 1.5.0
+- **Version:** 2.0.0
 - **Skills:** `/rules-setup`, `/rules-cleanup`
 - **License:** MIT
 - **Author:** Charles Jones

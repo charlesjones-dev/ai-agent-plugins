@@ -14,7 +14,8 @@ default of "detect" has no value until the skill picks one, so pass --set for it
 An option whose `since` is later than the rendered version doesn't exist in that
 version, so it is left out.
 `status` prints JSON that describes each managed block, each library section
-that sits in the file without markers, and each legacy /workflow-rules marker.
+that sits in the file without markers, each retired section, and each legacy
+/workflow-rules marker.
 `hash` prints the sha256 that catalog.json records for a released version file.
 """
 
@@ -205,6 +206,7 @@ def status(catalog, path):
     text = Path(path).read_bytes().decode("utf-8-sig")
     lines = text.replace("\r\n", "\n").split("\n")
     by_id = {s["id"]: s for s in catalog["sections"]}
+    retired_sections = {r["id"]: r for r in catalog.get("retired", [])}
     blocks, seen, problems = [], {}, []
     managed_lines = set()
     fenced = fenced_lines(lines)
@@ -241,6 +243,10 @@ def status(catalog, path):
         if sid in seen:
             block["state"] = "duplicate"
             problems.append(f"line {i + 1}: '{sid}' is installed twice (first at line {seen[sid]})")
+        elif sid in retired_sections:
+            seen[sid] = i + 1
+            block["state"] = "retired"
+            block["reason"] = retired_sections[sid]["reason"]
         elif sid not in by_id:
             block["state"] = "unknown"
         elif not re.match(r"^\d+\.\d+\.\d+$", block["version"] or ""):
@@ -280,33 +286,46 @@ def status(catalog, path):
         blocks.append(block)
         i = j + 1
 
-    unmanaged = []
+    def section_end(n):
+        """The last line number (1-based) of the text under the heading on line index n.
+
+        The text runs to the next # or ## heading, the next marker or the end of the file.
+        """
+        end = n + 1
+        while end < len(lines) and not (
+                end in managed_lines
+                or (end not in fenced and re.match(r"^#{1,2} ", lines[end]))
+                or (end not in fenced and LEGACY.search(lines[end]))):
+            end += 1
+        while end > n + 1 and not lines[end - 1].strip():
+            end -= 1
+        return end
+
+    unmanaged, retired = [], []
     for n, line in enumerate(lines):
         if n in managed_lines or n in fenced:
             continue
         for sec in catalog["sections"]:
             headings = [sec["heading"]] + sec.get("aliases", [])
             if line.strip() in headings and sec["id"] not in seen:
-                end = n + 1
-                while end < len(lines) and not (
-                        end in managed_lines
-                        or (end not in fenced and re.match(r"^#{1,2} ", lines[end]))
-                        or (end not in fenced and LEGACY.search(lines[end]))):
-                    end += 1
-                while end > n + 1 and not lines[end - 1].strip():
-                    end -= 1
-                unmanaged.append({"id": sec["id"], "heading": line.strip(), "line": n + 1, "end_line": end})
+                unmanaged.append({"id": sec["id"], "heading": line.strip(), "line": n + 1,
+                                  "end_line": section_end(n)})
+        # A section removed from the library, pasted in without markers.
+        for sec in retired_sections.values():
+            if line.strip() == sec["heading"] and sec["id"] not in seen:
+                retired.append({"id": sec["id"], "heading": line.strip(), "line": n + 1,
+                                "end_line": section_end(n), "reason": sec["reason"]})
 
     legacy = []
-    retired = {r["id"]: r for r in catalog.get("legacy", {}).get("retired", [])}
+    retired_rules = {r["id"]: r for r in catalog.get("legacy", {}).get("retired", [])}
     for n, line in enumerate(lines):
         m = LEGACY.search(line)
         if m and n not in managed_lines and n not in fenced:
             rid = m.group(1)
             entry = {"id": rid, "line": n + 1}
-            if rid in retired:
+            if rid in retired_rules:
                 entry["retired"] = True
-                entry["replacement"] = retired[rid]["replacement"]
+                entry["replacement"] = retired_rules[rid]["replacement"]
             legacy.append(entry)
 
     installed = {b["id"] for b in blocks}
@@ -317,6 +336,7 @@ def status(catalog, path):
         "line_endings": "crlf" if "\r\n" in text else "lf",
         "blocks": blocks,
         "unmanaged": unmanaged,
+        "retired": retired,
         "legacy": legacy,
         "available": available,
         "problems": problems,

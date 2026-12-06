@@ -13,8 +13,10 @@ Checks:
 - Every template renders with every combination of modules, yes/no options and text
   options that may be empty, with no tags left over, no unknown names, no heading
   without text under it and the section heading first.
+- Each retired section has an ID, title, heading, date and reason, and no longer has
+  a section or a template folder.
 - `status` reports current, edited, upgrade, edited-upgrade, kept, newer, unknown,
-  duplicate, unmanaged and legacy blocks correctly, using a copy of the library with a
+  retired, duplicate, unmanaged and legacy blocks correctly, using a copy of the library with a
   fake newer version that adds a module and an option.
 
 Exits 1 and lists every problem when a check fails. Standard library only.
@@ -103,6 +105,20 @@ def check_catalog(catalog):
                 problem(f"{sid}: option '{o['id']}' needs a default: a value, \"\" or \"detect\"")
             if rules.vkey(o.get("since", "1.0.0")) > rules.vkey(sec["current"]):
                 problem(f"{sid}: option '{o['id']}' has a since later than current")
+    retired_ids = [r.get("id") for r in catalog.get("retired", [])]
+    if len(retired_ids) != len(set(retired_ids)):
+        problem("catalog.json: retired IDs repeat")
+    for r in catalog.get("retired", []):
+        rid = r.get("id")
+        missing = [k for k in ("id", "title", "heading", "date", "reason") if not r.get(k)]
+        if missing:
+            problem(f"retired {rid}: needs {', '.join(missing)}")
+        if rid in ids:
+            problem(f"retired {rid}: is still a section")
+        if r.get("heading") in headings:
+            problem(f"retired {rid}: heading is still a section's heading")
+        if (SKILL / "library" / str(rid)).exists():
+            problem(f"retired {rid}: delete its template folder. Git history keeps the old text")
     legacy = catalog.get("legacy", {})
     if legacy and legacy.get("section") not in ids:
         problem("catalog.json: legacy.section isn't a section")
@@ -192,6 +208,8 @@ def check_status():
                                    "requires": [], "since": "1.1.0"})
             sec["options"].append({"id": "flag", "title": "Flag", "kind": "yes-no", "default": "detect",
                                    "prompt": "x", "since": "1.1.0"})
+            catalog.setdefault("retired", []).append({"id": "old-rule", "title": "Old rule", "heading": "## Old rule",
+                                                      "date": "2026-12-01", "reason": "Test."})
             rules.CATALOG.write_text(json.dumps(catalog), encoding="utf-8")
             catalog = rules.load_catalog()
 
@@ -200,6 +218,7 @@ def check_status():
             kept = edited.replace(" -->\n", ' skip="1.1.0" -->\n', 1)
             newer = full_block(catalog, "plain-wording").replace("v=1.0.0", "v=9.0.0")
             unknown = "<!-- ai-rules:begin id=gone v=1.0.0 modules=\"\" -->\n## Gone\n<!-- ai-rules:end id=gone -->\n"
+            retired = "<!-- ai-rules:begin id=old-rule v=1.0.0 modules=\"\" -->\n## Old rule\n\n- x\n<!-- ai-rules:end id=old-rule -->\n"
             legacy = ("## PR and Commit Hygiene\n\n<!-- workflow-rules:id=short-pr-bodies -->\n### Keep PR bodies short\n\n"
                       "- Keep PR bodies short.\n<!-- /workflow-rules:id=short-pr-bodies -->\n\n"
                       "<!-- workflow-rules:id=no-internal-narration -->\n### Don't narrate\n\n- x\n"
@@ -214,6 +233,7 @@ def check_status():
                 ("kept", kept, "estimates", "kept"),
                 ("newer", newer, "plain-wording", "newer"),
                 ("unknown", unknown, "gone", "unknown"),
+                ("retired", retired, "old-rule", "retired"),
             ]
             for label, text, sid, state in cases:
                 path = Path(tmp) / "CLAUDE.md"
@@ -223,6 +243,8 @@ def check_status():
                 block = next((b for b in result["blocks"] if b["id"] == sid), None)
                 if not block or block["state"] != state:
                     problem(f"status {label}: expected {state}, got {block and block['state']}")
+                if state == "retired" and (block.get("reason") != "Test." or result["retired"]):
+                    problem(f"status retired block: expected its reason and no unmarked entry, got {result}")
                 if state in ("upgrade", "edited-upgrade"):
                     if (block.get("new_modules") != ["extra"] or block.get("new_options") != ["flag"]
                             or [c["version"] for c in block.get("changes", [])] != ["1.1.0"]):
@@ -231,7 +253,7 @@ def check_status():
             edited_current = full_block(catalog, "ios-simulators").replace("Don't delete a simulator", "Never delete a simulator")
             path = Path(tmp) / "CLAUDE.md"
             path.write_text(edited_current + "\n" + full_block(catalog, "ios-simulators") + "\n## Plain wording\n\nx\n\n"
-                            + legacy, encoding="utf-8")
+                            + "## Old rule\n\n- x\n\n" + legacy, encoding="utf-8")
             result = rules.status(catalog, path)
             states = [b["state"] for b in result["blocks"]]
             if states != ["edited", "duplicate"]:
@@ -240,6 +262,8 @@ def check_status():
                 problem("status duplicate: expected a problem")
             if {u["id"] for u in result["unmanaged"]} != {"plain-wording", "pr-hygiene"}:
                 problem(f"status unmanaged: got {result['unmanaged']}")
+            if [(r["id"], r["end_line"] - r["line"], r["reason"]) for r in result["retired"]] != [("old-rule", 2, "Test.")]:
+                problem(f"status retired heading: got {result['retired']}")
             legacy_ids = {(entry["id"], entry.get("retired", False)) for entry in result["legacy"]}
             if legacy_ids != {("short-pr-bodies", False), ("no-internal-narration", True)}:
                 problem(f"status legacy: got {result['legacy']}")

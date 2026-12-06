@@ -1,6 +1,6 @@
 ---
 name: rules-setup
-description: "A wizard that adds, upgrades, changes and removes versioned sections of standing instructions in CLAUDE.md, picked from a shared library: code ownership, public and private repos, steps Claude does for the user, reply format, plain wording, messages to other people, PR and commit hygiene, estimates, personal data, Claude in Chrome, iOS simulators, local checks, performance changes and six sections for T3 Code. Each section has optional modules and settings, and upgrades merge new versions into sections you edited."
+description: "A wizard that adds, upgrades, changes and removes versioned sections of standing instructions in CLAUDE.md, picked from a shared library: code ownership, public and private repos, steps Claude does for the user, reply format, plain wording, messages to other people, PR and commit hygiene, estimates, personal data, Claude in Chrome, iOS simulators, local checks, performance changes and five sections for T3 Code. Each section has optional modules and settings, and upgrades merge new versions into sections you edited."
 disable-model-invocation: true
 ---
 
@@ -55,17 +55,27 @@ Run `<python> "${CLAUDE_SKILL_DIR}/scripts/rules.py" status "<path>"`, or follow
   - `edited-upgrade`: a newer version exists, and the user changed the text.
   - `kept`: the user chose to keep their text over the newest version. The block won't be offered for upgrade again until a later version comes out.
   - `newer`: the file was written by a newer version of this plugin. Leave the block alone, and tell the user to run `/plugin marketplace update ai-agent-plugins` and update ai-rules on this machine.
-  - `unknown`: the library has no section with this ID, for the same reason as `newer`, or because the section was removed. Offer only Remove for it.
+  - `retired`: the section was removed from the library. `reason` says why. [Step 4](#step-4-offer-to-adopt-or-remove-existing-text) offers to remove it.
+  - `unknown`: the library has no section with this ID, for the same reason as `newer`, or because the section was removed before the library kept a retired list. Offer only Remove for it.
   - `duplicate` or `broken`: a marker problem.
 - For upgradable blocks, `changes` (the notes for each version after the installed one), `new_modules` (modules added since then) and `new_options` (options added since then that the block has no value for).
 - `unmanaged`: library sections whose heading is in the file without markers, such as sections pasted by hand, with the lines each one covers (`line` to `end_line`).
+- `retired`: headings of sections removed from the library that sit in the file without markers, with the lines each one covers and the `reason`.
 - `legacy`: markers left by `/workflow-rules`, the ai-workflow skill this one replaces. Retired rules carry their replacement.
 - `available`: sections not in the file at all.
 - `problems`: marker errors.
 
-Show the user a short status table: each section's title, installed version, current version and state, plus a line for unmanaged sections and legacy rules. If `problems` is not empty, list them and stop. Tell the user to fix the markers by hand, or to delete the broken block, then run `/rules-setup` again. Never guess where a broken block ends.
+Show the user a short status table: each section's title, installed version, current version and state, plus a line for unmanaged sections, retired sections and legacy rules. If `problems` is not empty, list them and stop. Tell the user to fix the markers by hand, or to delete the broken block, then run `/rules-setup` again. Never guess where a broken block ends.
 
-### Step 4: Offer to adopt existing text
+### Step 4: Offer to adopt or remove existing text
+
+If any block is `retired`, or `retired` is not empty, ask first:
+
+- Question: "These sections were removed from the library. Remove them from this file?" (multi-select)
+  - Header: "Retired"
+  - Options: one per section, with its title from the catalog's `retired` list as the label (recommended) and its `reason` as the description. Split as in [AskUserQuestion limits](#askuserquestion-limits).
+
+Remove each section the user picks: a block from its begin marker through its end marker, and unmarked text from `line` through `end_line`. Collapse the blank lines around the gap to one. Leave each section the user didn't pick exactly as it is. Then [Preview and write](#preview-and-write), and scan again.
 
 If `unmanaged` or `legacy` is not empty, ask before the main menu:
 
@@ -120,7 +130,7 @@ Ask "What would you like to do?" (Header: "Rules setup"). After a flow finishes 
 
 ### Remove
 
-1. Ask which installed sections to remove (multi-select, grouped as in Add). Ask about `unknown` blocks in a question of their own, because they belong to no group, and a group's question can already hold 4 sections.
+1. Ask which installed sections to remove (multi-select, grouped as in Add). Ask about `retired` and `unknown` blocks in a question of their own, because they belong to no group, and a group's question can already hold 4 sections.
 2. If a remaining section `requires` one being removed, warn the user and ask whether to remove both or keep the required one.
    If Reply format is being removed, also re-render each remaining section that stores `reply-format="yes"` with that option set to no, as in [Change modules or options](#change-modules-or-options), so its text no longer points to the reply's markers.
 3. Delete each block from its begin marker through its end marker. Collapse the blank lines around the gap to one.
@@ -273,8 +283,8 @@ Without Python, work out each block's state yourself:
 1. Find each `<!-- ai-rules:begin ... -->` line and its `<!-- ai-rules:end id=<same id> -->` line. Read `id`, `v`, `modules`, any `skip` and the option attributes.
 2. Render the block's installed version with its stored modules and options. A module or option whose `since` in the catalog is later than the installed version doesn't exist in that version, so the block has no value for it.
 3. Compare the rendering with the text between the markers, ignoring line endings, trailing spaces and blank lines. If git is available, use `git diff --no-index --ignore-all-space --ignore-blank-lines --ignore-cr-at-eol`. Any remaining difference means edited.
-4. Compare `v` with the section's `current` in the catalog to decide between `current`, `edited`, `upgrade`, `edited-upgrade`, `kept` (a `skip` at or above `current`) and `newer` (`v` above `current`).
-5. Look for library headings (`heading` in the catalog) outside markers, and for `<!-- workflow-rules:id=... -->` markers. Ignore anything inside fenced code blocks, including markers.
+4. A block whose `id` is in the catalog's `retired` list is `retired`. For any other block, compare `v` with the section's `current` in the catalog to decide between `current`, `edited`, `upgrade`, `edited-upgrade`, `kept` (a `skip` at or above `current`) and `newer` (`v` above `current`).
+5. Look for library headings (`heading` in the catalog's sections and in its `retired` list) outside markers, and for `<!-- workflow-rules:id=... -->` markers. Ignore anything inside fenced code blocks, including markers.
 
 ## Rules
 

@@ -742,26 +742,6 @@
       "options": []
     },
     {
-      "id": "t3-thread-titles",
-      "title": "T3 Code thread titles",
-      "group": "t3",
-      "summary": "Thread titles start with the project name, so you can tell threads apart in the T3 Code mobile app",
-      "heading": "## T3 Code thread titles",
-      "aliases": [],
-      "requires": [],
-      "current": "1.0.0",
-      "versions": [
-        {
-          "version": "1.0.0",
-          "date": "2026-11-11",
-          "changes": "First release.",
-          "sha256": "4908c87a032f54425acc902928a83ec8cbb39ab407c05091fdd646dd94be3976"
-        }
-      ],
-      "modules": [],
-      "options": []
-    },
-    {
       "id": "t3-phase-threads",
       "title": "T3 Code phase threads",
       "group": "t3",
@@ -836,6 +816,15 @@
           "since": "1.1.0"
         }
       ]
+    }
+  ],
+  "retired": [
+    {
+      "id": "t3-thread-titles",
+      "title": "T3 Code thread titles",
+      "heading": "## T3 Code thread titles",
+      "date": "2026-12-06",
+      "reason": "T3 Code's thread rows can show the project name now, so titles don't need it."
     }
   ],
   "legacy": {
