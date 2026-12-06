@@ -21,7 +21,7 @@ Consult these before changing plugin structure or metadata:
 
 There are three catalogs, one per agent, all named `ai-agent-plugins`:
 
-1. **`.claude-plugin/marketplace.json`** (Claude Code): lists all 16 plugins, plus a `renames` map for retired plugin names (`ai-writing` → `ai-slop`, `ai-aeo` and `ai-geo` → `ai-seo`, `ai-cvp` → `ai-security`, `ai-t3` → `ai-route`). Treat `renames` as append-only history. Codex also falls back to this file when its own catalog is missing, so the Codex catalog must stay in place.
+1. **`.claude-plugin/marketplace.json`** (Claude Code): lists all 17 plugins, plus a `renames` map for retired plugin names (`ai-writing` → `ai-slop`, `ai-aeo` and `ai-geo` → `ai-seo`, `ai-cvp` → `ai-security`, `ai-t3` → `ai-route`). Treat `renames` as append-only history. Codex also falls back to this file when its own catalog is missing, so the Codex catalog must stay in place.
 2. **`.agents/plugins/marketplace.json`** (Codex): lists only the portable plugins. Each entry needs `source` (`{"source": "local", "path": "./plugins/{name}"}`), `policy.installation`, `policy.authentication` and `category`.
 3. **`.cursor-plugin/marketplace.json`** (Cursor): lists only the portable plugins, with `source: "plugins/{name}"`, `description` and `version`.
 
@@ -34,6 +34,8 @@ Each plugin has a Claude Code manifest at `plugins/{plugin-name}/.claude-plugin/
 `python3 scripts/test-seo-crawl.py` runs ai-seo's `seo-crawl/scripts/crawl_facts.py` against sample robots.txt, HTML, sitemap and image files. Run it after changing that script.
 
 `python3 scripts/test-rules-library.py` checks ai-rules' section library in `rules-setup/library/`: the catalog, every template rendered with every combination of modules and options, and the `status` scan of `rules-setup/scripts/rules.py`. Run it after changing the library or the script. See "The ai-rules Library" below for how to add or change a section.
+
+`python3 scripts/test-design-taste.py` runs ai-design's `design-taste/measure.mjs` on generated sample images and on the canvas template, and checks the consent rule and the CLI's input checks. It needs Node 18 and skips the browser cases when no Chromium is installed. Run it after changing `measure.mjs` or the canvas.
 
 `python3 scripts/test-performance-ci.py` runs ai-performance's `performance-ci/scripts/ci_timings.py` against a fake `gh` and sample GitHub Actions runs, jobs and logs. Run it after changing that script.
 
@@ -57,7 +59,7 @@ plugins/
 
 ### Portable and Claude Code-only Plugins
 
-Portable (in all three catalogs): ai-accessibility, ai-compliance, ai-git, ai-improve, ai-modernize, ai-performance, ai-seo, ai-slop, ai-swift.
+Portable (in all three catalogs): ai-accessibility, ai-compliance, ai-design, ai-git, ai-improve, ai-modernize, ai-performance, ai-seo, ai-slop, ai-swift.
 
 Claude Code-only: ai-security (`/security-init` writes Claude Code settings, `/security-audit` fans out to `security-auditor` subagents, and `/security-cvp-audit` uses `${CLAUDE_SKILL_DIR}`), ai-ado (stores config in CLAUDE.md), ai-knowledge (stores its knowledge base as Claude Code rules in `.claude/rules/`, and ships a SessionStart hook for auto-capture), ai-workflow (`/workflow-babysit` depends on Claude Code review and `/code-review`), ai-statusline (configures Claude Code's status line), ai-rules (`/rules-setup` and `/rules-cleanup` edit CLAUDE.md, and `/rules-setup` uses `${CLAUDE_SKILL_DIR}`) and ai-route (`/route-task` needs T3 Code's MCP tools, a research subagent and Claude in Chrome, and uses `${CLAUDE_SKILL_DIR}`).
 

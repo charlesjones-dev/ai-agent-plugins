@@ -1,10 +1,10 @@
 # AI Agent Plugins
 
-[![Version](https://img.shields.io/badge/version-3.16.0-blue.svg)](https://github.com/charlesjones-dev/ai-agent-plugins/releases)
+[![Version](https://img.shields.io/badge/version-3.17.0-blue.svg)](https://github.com/charlesjones-dev/ai-agent-plugins/releases)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![GitHub Stars](https://img.shields.io/github/stars/charlesjones-dev/ai-agent-plugins.svg)](https://github.com/charlesjones-dev/ai-agent-plugins/stargazers)
 
-Plugins for git and project workflows, code audits and release checks. All 16 run in Claude Code, and 9 of them also run in Codex and Cursor. Each plugin adds its own commands, so install only the ones you need.
+Plugins for git and project workflows, code audits and release checks. All 17 run in Claude Code, and 10 of them also run in Codex and Cursor. Each plugin adds its own commands, so install only the ones you need.
 
 > **Coming from `claude-code-plugins-dev`?** Version 3.0.0 renamed the repository and the marketplace. Your current install keeps working. See [Moving from claude-code-plugins-dev](#moving-from-claude-code-plugins-dev) to switch to the new name.
 
@@ -17,6 +17,7 @@ Most skills are commands you run by name, such as `/git-init` in Claude Code and
 | [ai-accessibility](plugins/ai-accessibility/) | WCAG audits of code or a live URL, with visual checks through Playwright MCP when it's set up | `/accessibility-audit` | Claude Code, Codex, Cursor |
 | [ai-ado](plugins/ai-ado/) | Azure DevOps work items, hour logging and timesheets through the Azure DevOps MCP server | `/ado-init`, `/ado-create`, `/ado-log-story-work`, `/ado-timesheet-report` | Claude Code |
 | [ai-compliance](plugins/ai-compliance/) | License audits of open-source dependencies, plus NOTICE and ATTRIBUTION file generation | `/compliance-license-audit`, `/compliance-notice-generate` | Claude Code, Codex, Cursor |
+| [ai-design](plugins/ai-design/) | Turns a visual reference (a website, image, video or app screenshot) into a canvas of its design language rebuilt in real code: palette, fonts, type scale, its signature moment, elements with their states, motion, and one new piece in the same style. It measures the source in a headless browser first, and later UI work builds from the canvas | `/design-taste` | Claude Code, Codex, Cursor |
 | [ai-git](plugins/ai-git/) | .gitignore generation, preflight checks (typecheck, lint, format, security and tests), and commit, push and PR creation | `/git-init`, `/git-preflight`, `/git-commit-push-pr` | Claude Code, Codex, Cursor |
 | [ai-improve](plugins/ai-improve/) | Audits a codebase across nine categories and writes self-contained implementation plans that another agent or a cheaper model can carry out. It also writes a plan from a description or from another audit's report, hands a plan to an executor in a separate git worktree and reviews the result, and keeps the plans up to date. Its skills never change source code themselves | `/improve-audit`, `/improve-plan`, `/improve-execute`, `/improve-reconcile` | Claude Code, Codex, Cursor |
 | [ai-knowledge](plugins/ai-knowledge/) | A team knowledge base kept in git as Claude Code rules, so each article loads when Claude works on matching files, every session, or on demand | `/kb-init`, `/kb-migrate`, `/kb-add`, `/kb-learn`, `/kb-discover`, `/kb-query`, `/kb-prune` | Claude Code |
@@ -196,6 +197,8 @@ Plugins and skills that Claude Code now covers natively, or that moved into anot
 Several ai-workflow skills, the PR guidance in ai-git's `/git-commit-push-pr`, and one PR rule in ai-rules are adapted from [tstack](https://github.com/t3dotgg/tstack), Theo Browne's agent skills for Claude Code and Codex, some of which use [T3 Code](https://github.com/pingdotgg/t3code) features. tstack is MIT licensed. Each plugin that uses it ships a `THIRD-PARTY-NOTICES.md` with the license and a list of the adapted files: [ai-workflow](plugins/ai-workflow/THIRD-PARTY-NOTICES.md), [ai-git](plugins/ai-git/THIRD-PARTY-NOTICES.md) and [ai-rules](plugins/ai-rules/THIRD-PARTY-NOTICES.md).
 
 ai-improve is adapted from [improve](https://github.com/shadcn/improve), shadcn's MIT-licensed agent skill that audits a codebase and writes implementation plans for other agents. The plugin splits that one skill into four commands and rewrites its text. Its [THIRD-PARTY-NOTICES.md](plugins/ai-improve/THIRD-PARTY-NOTICES.md) has the license and a list of the adapted files.
+
+ai-design's `/design-taste` is adapted from [extract-taste](https://github.com/ibelick/skills), Julien Thibeaut's (Ibelick) MIT-licensed skill that turns a visual reference into a canvas of its taste. The plugin rewrites the skill's text, makes it run in Codex and Cursor, makes its measure script decline cookie banners instead of accepting them, and improves the canvas's accessibility. Its [THIRD-PARTY-NOTICES.md](plugins/ai-design/THIRD-PARTY-NOTICES.md) has the license and a list of the adapted files.
 
 ai-performance's `/performance-ci` is inspired by [a post by Vox](https://x.com/Voxyz_ai/status/2116636332344889391) (Voxyz_ai on X) with a prompt for a CI audit. It follows the post's approach: split each job's time into queue, setup and work, check nine causes, and report before changing anything. Its text and measurement script are original.
 

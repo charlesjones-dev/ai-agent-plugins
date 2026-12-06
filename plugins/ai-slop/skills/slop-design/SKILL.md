@@ -73,6 +73,8 @@ End the audit with the name-swap test. Put a competitor's name on the screen. If
 
 Write five short lines from what the product does, as the screen, README, store listing or site describes it. Never from what is in fashion.
 
+When the repository has a taste canvas in `taste/`, such as one that `/design-taste` in the ai-design plugin wrote, and the user points to it or the product already follows it, take the direction from the canvas. Its `:root` values and header rules set Character, Moments and Signature, and its Avoid line joins the list of what stays out. Name the canvas in the direction. A canvas made from someone else's product gives a style, never their name, words or pictures.
+
 - **Product.** One sentence: who uses it, and the job it does for them.
 - **Character.** Two or three specific adjectives, plus the material or place the product belongs to, which tints the neutrals and picks the accent. Generic praise such as polished, modern, clean, sleek or minimal doesn't count: any template could claim it.
 - **Moments.** The one or two places on this screen that get color and detail, taken from the content: a chart, the current item, a photo, a progress state. Everything else stays quiet.

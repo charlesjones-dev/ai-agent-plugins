@@ -166,7 +166,7 @@ Reviews one screen for the signs of AI-generated design and fixes it the way a d
 
 On iOS it follows Apple's Human Interface Guidelines: semantic colors with light and dark appearances, Dynamic Type text styles, SF Symbols, safe areas, 44 pt touch targets, system materials instead of fake glows, native navigation and sheets, and Reduce Motion. On Android it follows Material 3: color scheme roles and dynamic color, the type scale, the 8 dp grid, 48 dp touch targets, shape tokens, window size classes for phones, foldables and tablets, edge-to-edge insets, and "Remove animations". Each platform has its own signs, such as the template purple theme left in an Android project or a hamburger menu forced into an iOS app.
 
-It keeps the product's features, content, navigation and accessibility identifiers, and never makes accessibility worse. It generates no images: a hero that needs one gets a sized slot and a one-line description. `--fix` applies the direction without stopping for approval, for unattended runs. `/slop-audit` covers copy and layout across a whole site. `/slop-design` goes deep on one screen. The checklist and guides are in [`references/`](skills/slop-design/references/).
+It keeps the product's features, content, navigation and accessibility identifiers, and never makes accessibility worse. It generates no images: a hero that needs one gets a sized slot and a one-line description. `--fix` applies the direction without stopping for approval, for unattended runs. `/slop-audit` covers copy and layout across a whole site. `/slop-design` goes deep on one screen. When the repository has a taste canvas from `/design-taste` in [ai-design](../ai-design/README.md), point `/slop-design` at it and it takes the direction from the canvas. The checklist and guides are in [`references/`](skills/slop-design/references/).
 
 The agent also runs the skill when you ask it to unslop, polish or redesign a screen that looks AI-generated.
 
@@ -207,7 +207,7 @@ Cursor: add this repository as a team marketplace, or copy this folder to `~/.cu
 
 - **Name:** AI-Slop Plugin
 - **Skills:** `/slop-audit`, `/slop-rewrite`, `/slop-comments`, `/slop-tests`, `/slop-rebuild`, `/slop-design`
-- **Version:** 1.4.0
+- **Version:** 1.5.0
 - **License:** MIT
 - **Author:** Charles Jones
 

@@ -138,6 +138,21 @@
         ]
       },
       "category": "Developer Tools"
+    },
+    {
+      "name": "ai-design",
+      "source": {
+        "source": "local",
+        "path": "./plugins/ai-design"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL",
+        "products": [
+          "CODEX"
+        ]
+      },
+      "category": "Developer Tools"
     }
   ]
 }
