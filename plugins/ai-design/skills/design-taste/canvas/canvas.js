@@ -1,5 +1,6 @@
 /* Adapted from extract-taste/canvas/canvas.js in ibelick/skills, Copyright (c) 2026 Julien Thibeaut (MIT).
-   Changed: label contrast, 24 px targets, zoom button name, a named region and pan buttons. See THIRD-PARTY-NOTICES.md. */
+   Changed: label contrast, 24 px targets, zoom button name, a named region, pan buttons, a wrapping toolbar and
+   full-contrast "Copied" text. See THIRD-PARTY-NOTICES.md. */
 /* Taste canvas runtime. Content lives in index.html as <template data-name> items; do not edit
    this file to add, rename or restyle items. Plain script, no build, works from file://.
 
@@ -35,16 +36,16 @@ body{background:var(--canvas,#efefed);color:var(--canvas-ink,#5f5f5c);font:13px/
 .tc-bar{position:absolute;left:0;bottom:100%;display:flex;align-items:center;gap:4px;transform-origin:0 100%;transform:scale(var(--inv));white-space:nowrap;height:${BAR}px;max-width:calc(var(--w) / var(--inv))}
 .tc-bar button{all:unset;cursor:default;border-radius:4px;color:inherit;font:inherit}
 .tc-bar button:focus-visible,.tc-controls button:focus-visible{outline:2px solid var(--canvas-focus,#3b82f6);outline-offset:1px}
-.tc-bar .tc-name{padding:2px 4px;min-height:24px;box-sizing:border-box;display:inline-flex;align-items:center;margin-left:-4px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.tc-bar .tc-name{padding:2px 4px;min-height:24px;box-sizing:border-box;display:block;line-height:20px;margin-left:-4px;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .tc-bar .tc-handle{flex:none}
 .tc-name:hover{color:var(--canvas-ink-strong,#1f1f1e)}
-.tc-name[data-copied]::after{content:"  Copied";opacity:.7}
+.tc-name[data-copied]::after{content:"  Copied"}
 .tc-name.tc-select{user-select:text;-webkit-user-select:text}
 .tc-handle{width:24px;height:24px;display:grid;place-items:center}
 .tc-handle svg{display:block}
 .tc-frame{position:relative;display:flex;flex-direction:column;background:#fff;box-shadow:0 0 0 1px var(--canvas-line,rgba(0,0,0,.08));overflow:hidden;container-type:inline-size} /* cqw in a piece = a share of its own width, in the canvas and alone */
 .tc-preview{flex:1 0 auto;min-height:0} /* nothing else: outer styles beat :host, items own their display */
-.tc-controls{position:fixed;right:12px;bottom:12px;display:flex;gap:2px;padding:3px;border-radius:8px;background:var(--canvas-panel,rgba(255,255,255,.92));box-shadow:0 0 0 1px var(--canvas-line,rgba(0,0,0,.08));z-index:2}
+.tc-controls{position:fixed;right:12px;bottom:12px;display:flex;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 24px);gap:2px;padding:3px;border-radius:8px;background:var(--canvas-panel,rgba(255,255,255,.92));box-shadow:0 0 0 1px var(--canvas-line,rgba(0,0,0,.08));z-index:2}
 .tc-controls button{all:unset;cursor:default;min-width:28px;height:26px;padding:0 6px;box-sizing:border-box;text-align:center;border-radius:5px;font:12px/26px ui-sans-serif,system-ui,sans-serif;color:var(--canvas-ink-strong,#1f1f1e);font-variant-numeric:tabular-nums}
 .tc-controls button:hover{background:rgba(0,0,0,.05)}
 .tc-sr{position:fixed;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}`

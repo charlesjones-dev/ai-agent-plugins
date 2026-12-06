@@ -130,6 +130,10 @@ def browser_cases():
         expect(time.monotonic() - started < 15, f"pick took {time.monotonic() - started:.1f} s; a timer may keep the process alive")
         expect("5,5  #112233" in r.stdout and "35,5  #ddeeff" in r.stdout, f"pick returned wrong colors: {r.stdout}")
 
+        env = {**os.environ, "CHROME_PATH": os.devnull}
+        r = subprocess.run(["node", str(MEASURE), "pick", str(png), "1,1"], capture_output=True, text=True, timeout=60, env=env)
+        expect(r.returncode != 0 and "ENOENT" not in r.stderr and ("spawn" in r.stderr or "EACCES" in r.stderr), f"a browser path that can't start didn't fail at spawn: {r.stderr.strip()[:200]}")
+
         canvas = tmp / "canvas"
         shutil.copytree(CANVAS, canvas)
         r = run("check", canvas / "index.html", tmp / "check")
@@ -144,9 +148,6 @@ def browser_cases():
         expect(not (tmp / "escape.png").exists() and not (tmp / "deep" / "escape.png").exists(), "check wrote a shot outside its output folder")
         expect(any(p.name.endswith("escape.png") for p in out.glob("*.png")), "check didn't shoot the renamed piece inside its output folder")
 
-    env = {**os.environ, "CHROME_PATH": os.devnull}
-    r = subprocess.run(["node", str(MEASURE), "pick", str(Path(tempfile.gettempdir()) / "none.png"), "1,1"], capture_output=True, text=True, timeout=60, env=env)
-    expect(r.returncode != 0, "pick succeeded with a browser path that can't start")
 
     left = profiles() - before
     expect(not left, f"temporary Chrome profiles left behind: {sorted(left)}")

@@ -66,7 +66,7 @@ async function withPage(fn) {
     dead = err
     for (const p of pending.values()) p.fail(err)
     pending.clear()
-    for (const list of waiters.values()) list.forEach((f) => f())
+    for (const list of waiters.values()) list.forEach((f) => f(err))
     waiters.clear()
   }
   let exitedResolve
@@ -91,7 +91,13 @@ async function withPage(fn) {
       let from = 0
       for (let at = chunk.indexOf(0); at >= 0; at = chunk.indexOf(0, from)) {
         buf.push(chunk.subarray(from, at))
-        const msg = JSON.parse(Buffer.concat(buf).toString('utf8'))
+        let msg
+        try {
+          msg = JSON.parse(Buffer.concat(buf).toString('utf8'))
+        } catch (e) {
+          die(e)
+          return
+        }
         buf = []
         from = at + 1
         if (msg.method === 'Runtime.exceptionThrown') errors.push(String(msg.params?.exceptionDetails?.exception?.description ?? msg.params?.exceptionDetails?.text).split('\n')[0])
@@ -124,7 +130,7 @@ async function withPage(fn) {
       })
     }
     const send = (method, params = {}) => raw(method, params, session)
-    const events = (method) => new Promise((ok) => (dead ? ok() : waiters.set(method, [...(waiters.get(method) ?? []), ok])))
+    const events = (method) => new Promise((ok) => (dead ? ok(dead) : waiters.set(method, [...(waiters.get(method) ?? []), ok])))
     await raw('Browser.setDownloadBehavior', { behavior: 'deny' })
     const { targetId } = await raw('Target.createTarget', { url: 'about:blank' })
     session = (await raw('Target.attachToTarget', { targetId, flatten: true })).sessionId
@@ -132,8 +138,8 @@ async function withPage(fn) {
     await send('Runtime.enable')
     return await fn(send, events, errors)
   } finally {
-    if (browser && browser.exitCode === null && browser.signalCode === null) {
-      browser.kill()
+    if (browser?.pid && browser.exitCode === null && browser.signalCode === null) {
+      try { browser.kill() } catch {}
       if ((await timeout(exited.then(() => true), 5000)) !== true) {
         try { browser.kill('SIGKILL') } catch {}
         await timeout(exited, 2000)
@@ -158,7 +164,8 @@ const timeout = (p, ms) => {
 async function go(send, events, url) {
   const loaded = events('Page.loadEventFired')
   await send('Page.navigate', { url })
-  await timeout(loaded, 30_000)
+  const r = await timeout(loaded, 30_000)
+  if (r instanceof Error) throw r
 }
 
 async function evaluate(send, expression) {
@@ -585,14 +592,14 @@ const CHECK = `(async () => {
     if (edge) warnings.push(id + ': text touches the frame edge ("' + edge.textContent.trim().slice(0, 30) + '"); keep the source’s side margin inside the piece.')
     for (const f of fams) if (!generic.test(f) && ['monospace', 'serif'].every((b) => width('"' + f + '", ' + b) === width(b))) missing.add(f + ' (in ' + id + ')')
     const frame = sec.querySelector('.tc-frame')
-    if (tpl.dataset.h && (host.scrollHeight > frame.clientHeight + 1 || [...root.querySelectorAll('*')].some((c) => [...c.childNodes].some((t) => t.nodeType === 3 && t.textContent.trim()) && c.getBoundingClientRect().bottom > frame.getBoundingClientRect().bottom + 1))) warnings.push(id + ': content is taller than data-h=' + tpl.dataset.h + ' and is cut off.')
+    if (tpl.dataset.h && (host.scrollHeight > frame.clientHeight + 1 || (() => { const fr = frame.getBoundingClientRect(), z = fr.height / frame.clientHeight || 1; return [...root.querySelectorAll('*')].some((c) => { if (![...c.childNodes].some((t) => t.nodeType === 3 && t.textContent.trim())) return false; const cr = c.getBoundingClientRect(); return cr.bottom > fr.bottom + z || cr.top < fr.top - z || (getComputedStyle(c).overflowY !== 'visible' && c.scrollHeight > c.clientHeight + 1) }) })())) warnings.push(id + ': content is taller than data-h=' + tpl.dataset.h + ' and is cut off.')
     if (/transition|animation|@keyframes/.test(src) && !/prefers-reduced-motion/.test(src)) problems.push(id + ': has motion but no prefers-reduced-motion rule.')
     if (/<(button|a |input|select|textarea)/.test(src) && !/:focus-visible/.test(src)) problems.push(id + ': interactive but no :focus-visible style.')
     if (!/:host\\s*\\{[^}]*background/.test(src)) warnings.push(id + ': :host has no background; the source’s ground is part of the taste.')
     grounds.push(lum(getComputedStyle(host).backgroundColor))
     // large lines, to catch the same headline shown in several pieces
     for (const el of root.querySelectorAll('*')) {
-      const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').replace(/\s+/g, ' ').trim().toLowerCase()
+      const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').replace(/\\s+/g, ' ').trim().toLowerCase()
       if (own.length < 4 || parseFloat(getComputedStyle(el).fontSize) < 28) continue
       ;(big[own] ||= new Set()).add(id)
     }
