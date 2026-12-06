@@ -152,7 +152,7 @@ Then [Preview and write](#preview-and-write) once for everything adopted.
 
 For each section, in catalog order:
 
-- **Options shared between sections**, such as `t3`, are asked once and stored in every section that has them.
+- **Options shared between sections**, such as `t3` and `clicks`, are asked once and stored in every section that has them. In Add, when an installed section already stores a shared option, reuse that value instead of asking again.
 - **`t3`** (yes/no): recommend yes if this session has tools whose names start with `mcp__t3-code__`, which means it runs in T3 Code. Otherwise recommend no. Ask "Do you use T3 Code?", and say in the description that T3 Code is the app that renders collapsed panels and runs scheduled tasks and thread snoozing.
 - **`timezone`** (text): detect the system time zone. On macOS run `readlink /etc/localtime` (the part after `zoneinfo/`). On Linux run `timedatectl show -p Timezone --value`, or read `/etc/timezone`. On Windows run `powershell -NoProfile -Command "(Get-TimeZone).Id"`. Turn it into a short name people say, such as "US Eastern" for `America/New_York` or `Eastern Standard Time`, "US Pacific", "UK time" or "Central European". Offer that name (recommended) and "UTC".
 - **`reply-format`** (yes/no): don't ask. Set it to yes when Reply format is installed in the target file or picked in this run, and to no otherwise. It switches a section's wording to the reply's markers, such as 💬 items and ⚫️ checks under ✅ CHANGES.

@@ -265,7 +265,7 @@
           "version": "2.0.0",
           "date": "2026-12-06",
           "changes": "Claude fixes small doc and copy errors in your own repos without asking, offers every other finding it would act on and every medium or higher risk, and starts each risk with its severity. With click answers on, Claude asks its questions in a click prompt instead of Reply lines. Upgrade Code ownership and Steps Claude does for the user too.",
-          "sha256": "a7534f5e0b1c8bdb28cfdb1d5ed3ec1768f14666440f8db3f6e180f1067ff1c3"
+          "sha256": "1b9620d6c902f4479a3a350d1a9223d8c63ddb6db7752f1db41849e6800b8a70"
         }
       ],
       "modules": [
