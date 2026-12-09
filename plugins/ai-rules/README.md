@@ -131,7 +131,7 @@ Text outside the markers is yours, and the wizard doesn't change it. You can als
 Every released version of a section stays in the library. On an upgrade, the wizard renders the version you installed with your choices and compares it with your file:
 
 - **No edits:** it shows the version notes and replaces the section.
-- **You edited it:** it shows your edits and asks whether to merge the new version into your text (with `git merge-file`), take the new version, or keep your text. If you keep your text, it doesn't ask again until a later version comes out.
+- **You edited it:** it shows your edits and asks whether to merge the new version into your text (with `git merge-file`), take the new version, or keep your text. If you keep your text, it doesn't ask again until a later version comes out. When the merge has conflicts, it offers to combine the two sides: the new text, with your own dates, names and examples put back. After every merge, it checks for a part that the merge copied twice.
 
 When a section leaves the library, the wizard shows it as retired, with the reason, and offers to remove it from your file. It finds the section with or without markers. ai-rules 2.0.0 retired T3 Code thread titles, because T3 Code's thread rows can show the project name now.
 
@@ -164,7 +164,7 @@ Git, for diffs and merges. Claude Code on Windows installs with Git for Windows.
 ## Plugin details
 
 - **Name:** AI-Rules Plugin
-- **Version:** 2.1.0
+- **Version:** 2.2.0
 - **Skills:** `/rules-setup`, `/rules-cleanup`
 - **License:** MIT
 - **Author:** Charles Jones

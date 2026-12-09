@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.21.0] - 2026-12-09
+
+### Fixed
+
+#### AI-Rules Plugin (v2.1.0 → v2.2.0)
+
+- **`/rules-setup` merges** — after merging a new version into an edited section, the wizard checks the merged text for a heading or a line that the merge copied twice. `git merge-file` keeps both copies when the user's text and the new version add the same part at different places, and it can still report a clean merge. The wizard keeps the new version's copy, moves the user's details into it, and checks that every date, name, path and example from the user's text is still there.
+
+### Changed
+
+#### AI-Rules Plugin (v2.1.0 → v2.2.0)
+
+- **`/rules-setup` conflicts** — each conflict now offers "Combine them": the new text, with the user's own dates, names, paths, examples and rules put back. Before, the only choices were "Keep mine", which can drop new rules, and "Use the new text", which can drop the user's details. A section with more than 3 conflicts gets one "Combine all" question first. Parts where the two sides contradict each other are still asked about one at a time.
+- Marketplace metadata version bumped `3.20.0` → `3.21.0`.
+
 ## [3.20.0] - 2026-12-09
 
 ### Added
@@ -2054,7 +2069,8 @@ New plugin for Swift / iOS / macOS development whose primary job is to catch rel
 
 - README.md, CLAUDE.md, individual plugin READMEs, and MIT license
 
-[Unreleased]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.20.0...HEAD
+[Unreleased]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.21.0...HEAD
+[3.21.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.20.0...v3.21.0
 [3.20.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.19.0...v3.20.0
 [3.19.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.18.0...v3.19.0
 [3.18.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.17.0...v3.18.0
