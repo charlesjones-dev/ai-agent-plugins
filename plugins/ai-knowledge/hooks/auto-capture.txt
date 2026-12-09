@@ -8,4 +8,4 @@ Watch for knowledge a teammate's session would also need:
 
 When one comes up, finish the part of the task it belongs to, then invoke the ai-knowledge:kb-learn skill with the argument "auto" followed by the learning in one sentence. Save one learning per call, and don't ask first. The skill writes it and gives you a one-line notice to end your reply with. If the user then says "undo", reverse that save as the skill describes.
 
-Don't save personal preferences (they belong in auto memory or CLAUDE.local.md), details that only matter for the current task, anything the code already makes obvious, or secrets.
+Don't save personal preferences (they belong in auto memory or CLAUDE.local.md), details that only matter for the current task, anything the code already makes obvious, a defect that this turn fixes or offers to fix (save the rule the fix sets instead, or the defect only after the user declines the fix), or secrets.

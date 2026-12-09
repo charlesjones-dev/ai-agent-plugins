@@ -211,7 +211,7 @@
           "version": "1.4.0",
           "date": "2026-12-09",
           "changes": "One yes covers an offer through the production release. A limit in the task's brief needs your yes to lift, and the offer names it first. Before an offer, Claude checks the repo's rules, measures the numbers it quotes and finds every reader of data it would delete.",
-          "sha256": "9df2d2a8b308b7659a7d9c1ed6d21070df720f988b7c19e22a0364a6f00b00dc"
+          "sha256": "82ab69347d23cacaa35b2b9f3719af14c48ae7c50d63b549502df1ffe4daae48"
         }
       ],
       "modules": [],
@@ -277,7 +277,7 @@
           "version": "2.1.0",
           "date": "2026-12-09",
           "changes": "In T3 Code, Claude settles a finished thread, treats a thread it launched as top-level, and splits send_to_user replies the same way each time. Adds links to the one item you need to look at, one time zone per thread, an owner-reads-first thread rule for scheduled tasks, and answers that carry over between scheduled runs.",
-          "sha256": "dd108419d070ef69e85efabe0bd66688a63d5b2e9c0133892c01c4c230fd9aac"
+          "sha256": "7749cd07a0b6ff2214e81042eddeb36d96decc070e6738851001f6a9ea461aef"
         }
       ],
       "modules": [
@@ -510,8 +510,8 @@
         {
           "version": "1.1.0",
           "date": "2026-12-09",
-          "changes": "When a fetch fails, Claude tries a browser once. It retries a blocked or rate-limited site once at most, then moves on.",
-          "sha256": "bddfbf1df8c07c4775a1a5f7e032adea8bd9f0e1b90feadcfb4e655661104080"
+          "changes": "When a fetch fails, Claude reads the page once with a browser, and that counts as its one retry. It retries a rate-limited site once at most, then moves on.",
+          "sha256": "9d584fb94d46ff87665e5da6e903e4bce1e84703161d923be77414a1d616fd72"
         }
       ],
       "modules": [],
