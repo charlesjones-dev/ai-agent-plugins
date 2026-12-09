@@ -7,6 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.20.0] - 2026-12-09
+
+### Added
+
+#### AI-Rules Plugin (v2.0.0 → v2.1.0)
+
+- **Conclusions from checks (1.0.0)** — a new library section in the Checks and performance group. Claude waits before it concludes that a change didn't happen, keeps facts apart from conclusions, and doesn't guess causes or hand work back on a guess. It reads a device's or a service's actual config instead of its spec before it calls something a limit, verifies a fix where the problem was and says what may still be cached there, dates facts it took from a knowledge base or a doc, and finds the exact time of a change before it labels data "before" or "after".
+
+### Changed
+
+#### AI-Rules Plugin (v2.0.0 → v2.1.0)
+
+New versions of six library sections. `/rules-setup` offers the upgrades.
+
+- **Reply format (2.1.0)**
+  - **T3 threads.** A thread started with `t3_thread_launch` is a top-level thread. It writes its own ACTIONS NEEDED and asks the user directly, even when another thread launched it. Claude settles a thread with `t3_thread_organize` when the reply uses the "Everything is finished" ending, unless the user settles it by hand. An item that only waits for the user to bring news no longer keeps a thread open.
+  - **`send_to_user`.** A reply with panels goes as two messages, the answer first and then the panels and ACTIONS NEEDED, without counting characters. A long part is split again at about 3,500 characters.
+  - **T3 scheduled tasks.** A second Thread rule paragraph for tasks whose runs the user reads and settles by hand. A run records the user's answers where the next run reads them, and offers the fix for the cause of a workaround that an earlier run also needed.
+  - **Smaller rules.** An item that asks the user to look at one record, file or recording links to that item. In a check, audit or review, the problems found are the answer, not FINDINGS or RISKS. A declined offer appears in no later list or summary. A choice Claude made gets the ⚪️ icon. Every time in a reply uses the configured time zone. The "no change" report limit also holds when the report asks one question.
+- **Steps Claude does for the user (1.4.0)** — one yes covers an offer through the production release, as it does a plan. A limit in the task's brief, such as "read-only", overrides the "do it without asking" lists until the user lifts it, and an offer that lifts it names it first. Before an offer, Claude checks the repo's rules for that action, measures the numbers it quotes and finds every reader of data it would delete. It asks again when it finds a new consequence before the action runs.
+- **T3 Code phase threads (1.3.0)** — a launched phase thread asks the user directly and never holds its questions for the thread that launched it.
+- **Personal data and web content (1.1.0)** — when a fetch fails with a 403, a 503 or an empty page, Claude reads the page once with a browser tool. It retries a rate-limited or blocked site once at most, after `Retry-After`, then moves on.
+- **Claude in Chrome (1.2.0)** — Claude closes the pop-ups, sign-in windows and other tabs that pages opened for it, also outside its tab group.
+- **PR and commit hygiene (1.1.0)** — a new module, on by default, fetches the default branch right before Claude picks a version number, a tag or a changelog heading.
+
+#### AI-Knowledge Plugin (v2.0.1 → v2.1.0)
+
+- **`/kb-learn`** — auto-capture skips a defect that Claude fixes or offers to fix in the same turn, and a review leaves out a defect that the conversation fixed. It saves the rule the fix sets instead, or the defect after the user declines the fix.
+- Marketplace metadata version bumped `3.19.0` → `3.20.0`.
+
 ## [3.19.0] - 2026-12-06
 
 ### Removed
@@ -2024,7 +2054,8 @@ New plugin for Swift / iOS / macOS development whose primary job is to catch rel
 
 - README.md, CLAUDE.md, individual plugin READMEs, and MIT license
 
-[Unreleased]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.19.0...HEAD
+[Unreleased]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.20.0...HEAD
+[3.20.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.19.0...v3.20.0
 [3.19.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.18.0...v3.19.0
 [3.18.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.17.0...v3.18.0
 [3.17.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.16.0...v3.17.0

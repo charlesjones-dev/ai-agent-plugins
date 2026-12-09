@@ -43,6 +43,8 @@ Auto memory and auto-capture both save as you work, but auto memory keeps person
 
 Every command shows its plan or draft and asks before it writes. The exceptions are auto-capture and saves you ask for in conversation, which write one learning and report it in one line that offers an undo.
 
+Auto-capture skips a defect that Claude fixes or offers to fix in the same turn, so the knowledge base doesn't record a bug that is about to go away. It saves the rule the fix sets instead, or the defect after you decline the fix.
+
 ## Installation
 
 ```
@@ -192,7 +194,7 @@ Every other command stops and points to `/kb-migrate` while a 1.x knowledge base
 
 ## Plugin details
 
-- **Version**: 2.0.1
+- **Version**: 2.1.0
 - **Author**: [Charles Jones](https://charlesjones.dev)
 - **License**: MIT
 
