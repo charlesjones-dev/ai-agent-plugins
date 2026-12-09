@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.21.1] - 2026-12-09
+
+### Fixed
+
+#### AI-Rules Plugin (v2.2.0 → v2.2.1)
+
+- **`/rules-setup` merges** — the merge now runs `git merge-file --diff3`, so each conflict also shows the installed version's text. "Combine them" puts back only what the user changed compared with that version, and the check after a merge looks only for those details. Before, both steps also treated old library text as the user's own, so a combine or the check could put back text that the new version replaced on purpose.
+- Marketplace metadata version bumped `3.21.0` → `3.21.1`.
+
 ## [3.21.0] - 2026-12-09
 
 ### Fixed
@@ -2069,7 +2078,8 @@ New plugin for Swift / iOS / macOS development whose primary job is to catch rel
 
 - README.md, CLAUDE.md, individual plugin READMEs, and MIT license
 
-[Unreleased]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.21.0...HEAD
+[Unreleased]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.21.1...HEAD
+[3.21.1]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.21.0...v3.21.1
 [3.21.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.20.0...v3.21.0
 [3.20.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.19.0...v3.20.0
 [3.19.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.18.0...v3.19.0
