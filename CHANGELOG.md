@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### AI-Rules Plugin (v2.2.0 → v2.2.1)
 
 - **`/rules-setup` merges** — the merge now runs `git merge-file --diff3`, so each conflict also shows the installed version's text. "Combine them" puts back only what the user changed compared with that version, and the check after a merge looks only for those details. Before, both steps also treated old library text as the user's own, so a combine or the check could put back text that the new version replaced on purpose.
-- **`/rules-setup` deletions and errors** — "Combine them" leaves out a line the user deleted, and asks when the new version changed a line the user deleted. A repeat that contradicts the other copy, or that the user resolved by hand, is asked about instead of removed. An exit code from `git merge-file` above 127 now counts as an error, not as conflicts.
+- **`/rules-setup` deletions and errors** — "Combine them" leaves out a line the user deleted, and asks when one side deleted a line that the other side changed. A conflict that is only a contradiction gets no "Combine them" choice and shows the installed line, and "Combine all" covers only conflicts that can be combined. A repeat that contradicts the other copy, or that the user resolved by hand, is asked about instead of removed. An exit code from `git merge-file` above 127 now counts as an error, not as conflicts.
 - Marketplace metadata version bumped `3.21.0` → `3.21.1`.
 
 ## [3.21.0] - 2026-12-09
