@@ -237,8 +237,15 @@ Use this when a block's text differs from what its stored version and choices re
      - "Merge it into my text (recommended)": run `git merge-file -p mine.md base.md new.md` and use its output. Exit code 0 means a clean merge. A positive exit code is the number of conflicts.
      - "Use the new version": replace the text with `new.md`. The user's edits are lost, but the backup keeps them.
      - "Keep my text": leave the text as it is. On an upgrade, keep `v=` at the installed version and add `skip="<current version>"` to the begin marker. On a change, ask again, because keeping the text would ignore the new choices.
-4. If the merge has conflicts, show each conflict with both sides. For each, ask "Keep mine" / "Use the new text", or let the user type the text. Never write conflict markers (`<<<<<<<`, `=======`, `>>>>>>>`) into the target file.
-5. The merged block gets a begin marker with the new version and choices. It will show as `edited`, which is correct.
+4. If the merge has conflicts, resolve each one. A conflict can span many lines, so "Keep mine" can drop new rules, and "Use the new text" can drop the user's own details. Prepare a combined text first: take the new side, then put back what only the user's side has, such as dates, names, paths, examples and rules the user wrote. Where the two sides contradict each other, don't combine that part. Ask about it on its own.
+   - Show each conflict with both sides and the combined text. Ask "Combine them (recommended)" / "Keep mine" / "Use the new text", and let the user type the text through "Other".
+   - When a section has more than 3 conflicts, first ask "Combine all <N> (recommended)" / "Pick for each conflict". Show the combined text of each conflict before you ask.
+   - Never write conflict markers (`<<<<<<<`, `=======`, `>>>>>>>`) into the target file.
+5. Check the merged text, also after a clean merge. The user's text and the new version can each add the same part at a different place. `git merge-file` then keeps both copies, and it can still exit 0.
+   - Look for a heading that appears twice, and for a line that appears more than once. Skip blank lines and lines inside fenced code blocks. Skip a line that `mine.md` or `new.md` already repeats.
+   - For each repeat, keep the copy from `new.md`, and move the user's own details from the other copy into it. Then delete the other copy, and tell the user what you removed.
+   - Check that every date, name, path and example in `mine.md` is still in the merged text, unless the user chose "Use the new text" for it.
+6. The merged block gets a begin marker with the new version and choices. It will show as `edited`, which is correct.
 
 ### Building the new file
 
