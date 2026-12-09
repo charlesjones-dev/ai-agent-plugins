@@ -6,7 +6,7 @@
   },
   "metadata": {
     "description": "Plugins for git and project workflows, code audits and release checks. All 17 run in Claude Code, and 10 also run in Codex and Cursor.",
-    "version": "3.19.0",
+    "version": "3.20.0",
     "pluginRoot": "./plugins"
   },
   "plugins": [
@@ -196,8 +196,8 @@
     {
       "name": "ai-rules",
       "source": "./plugins/ai-rules",
-      "description": "Adds, upgrades and removes versioned sections of standing instructions in CLAUDE.md through a wizard: code ownership, public and private repos, steps Claude does for the user, reply format, plain wording, messages to other people, PR and commit hygiene, estimates, personal data, Claude in Chrome, iOS simulators, local checks, performance changes and T3 Code rules. You pick the sections, modules and settings, and upgrades merge new versions into sections you edited. Also audits your CLAUDE.md files, going further than /doctor prompt-audit, for rules that restate Claude Code's own behavior, belong in a setting or hook, sit in the wrong file, or cost context for little gain, and cleans up their structure",
-      "version": "2.0.0",
+      "description": "Adds, upgrades and removes versioned sections of standing instructions in CLAUDE.md through a wizard: code ownership, public and private repos, steps Claude does for the user, reply format, plain wording, messages to other people, PR and commit hygiene, estimates, personal data, Claude in Chrome, iOS simulators, local checks, performance changes, conclusions from checks and T3 Code rules. You pick the sections, modules and settings, and upgrades merge new versions into sections you edited. Also audits your CLAUDE.md files, going further than /doctor prompt-audit, for rules that restate Claude Code's own behavior, belong in a setting or hook, sit in the wrong file, or cost context for little gain, and cleans up their structure",
+      "version": "2.1.0",
       "keywords": [
         "ai",
         "claude-md",
@@ -276,7 +276,7 @@
       "name": "ai-knowledge",
       "source": "./plugins/ai-knowledge",
       "description": "Keeps a team knowledge base in git as Claude Code rules, so each article loads when Claude works on matching files, every session, or on demand from a short index. Capture learnings as you work with auto-capture or on request, add docs, repos and URLs, query and prune it, and migrate a 1.x knowledge base",
-      "version": "2.0.1",
+      "version": "2.1.0",
       "keywords": [
         "ai",
         "knowledge-base",

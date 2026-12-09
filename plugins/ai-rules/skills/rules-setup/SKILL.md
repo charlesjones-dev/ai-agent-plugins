@@ -1,6 +1,6 @@
 ---
 name: rules-setup
-description: "A wizard that adds, upgrades, changes and removes versioned sections of standing instructions in CLAUDE.md, picked from a shared library: code ownership, public and private repos, steps Claude does for the user, reply format, plain wording, messages to other people, PR and commit hygiene, estimates, personal data, Claude in Chrome, iOS simulators, local checks, performance changes and five sections for T3 Code. Each section has optional modules and settings, and upgrades merge new versions into sections you edited."
+description: "A wizard that adds, upgrades, changes and removes versioned sections of standing instructions in CLAUDE.md, picked from a shared library: code ownership, public and private repos, steps Claude does for the user, reply format, plain wording, messages to other people, PR and commit hygiene, estimates, personal data, Claude in Chrome, iOS simulators, local checks, performance changes, conclusions from checks and five sections for T3 Code. Each section has optional modules and settings, and upgrades merge new versions into sections you edited."
 disable-model-invocation: true
 ---
 

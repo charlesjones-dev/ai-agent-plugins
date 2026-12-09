@@ -181,7 +181,7 @@
       "requires": [
         "reply-format"
       ],
-      "current": "1.3.0",
+      "current": "1.4.0",
       "versions": [
         {
           "version": "1.0.0",
@@ -206,6 +206,12 @@
           "date": "2026-12-06",
           "changes": "After a blocked action, Claude asks for the yes in a click prompt when click answers are on. \"Decide, then tell\" covers only choices inside the approved task or plan. Upgrade Reply format to 2.0.0 too, so both sections use the same click answers setting.",
           "sha256": "11bbc9d2aae16a7d1b2601db45d2d208e6796ea341ca4e7a1eba266a84533885"
+        },
+        {
+          "version": "1.4.0",
+          "date": "2026-12-09",
+          "changes": "One yes covers an offer through the production release. A limit in the task's brief needs your yes to lift, and the offer names it first. Before an offer, Claude checks the repo's rules, measures the numbers it quotes and finds every reader of data it would delete.",
+          "sha256": "82ab69347d23cacaa35b2b9f3719af14c48ae7c50d63b549502df1ffe4daae48"
         }
       ],
       "modules": [],
@@ -235,7 +241,7 @@
       "heading": "## Reply format",
       "aliases": [],
       "requires": [],
-      "current": "2.0.0",
+      "current": "2.1.0",
       "versions": [
         {
           "version": "1.0.0",
@@ -266,6 +272,12 @@
           "date": "2026-12-06",
           "changes": "Claude fixes small doc and copy errors in your own repos without asking, offers every other finding it would act on and every medium or higher risk, and starts each risk with its severity. With click answers on, Claude asks its questions in a click prompt instead of Reply lines. Upgrade Code ownership and Steps Claude does for the user too.",
           "sha256": "1b9620d6c902f4479a3a350d1a9223d8c63ddb6db7752f1db41849e6800b8a70"
+        },
+        {
+          "version": "2.1.0",
+          "date": "2026-12-09",
+          "changes": "In T3 Code, Claude settles a finished thread, treats a thread it launched as top-level, and splits send_to_user replies the same way each time. Adds links to the one item you need to look at, one time zone per thread, an owner-reads-first thread rule for scheduled tasks, and answers that carry over between scheduled runs.",
+          "sha256": "7749cd07a0b6ff2214e81042eddeb36d96decc070e6738851001f6a9ea461aef"
         }
       ],
       "modules": [
@@ -379,17 +391,23 @@
       "id": "pr-hygiene",
       "title": "PR and commit hygiene",
       "group": "writing",
-      "summary": "PR descriptions and commit messages that cover only what was done (the rules from /workflow-rules)",
+      "summary": "PR descriptions and commit messages that cover only what was done (the rules from /workflow-rules), and version numbers picked after a fresh fetch",
       "heading": "## PR and Commit Hygiene",
       "aliases": [],
       "requires": [],
-      "current": "1.0.0",
+      "current": "1.1.0",
       "versions": [
         {
           "version": "1.0.0",
           "date": "2026-11-03",
           "changes": "First release. Same five rules as /workflow-rules in ai-workflow 3.2.1.",
           "sha256": "d81c03361aef1efb923bf4a2d08b6112e4cdbd1cdd706cb2d01f9f1435bfb0a6"
+        },
+        {
+          "version": "1.1.0",
+          "date": "2026-12-09",
+          "changes": "Adds a module: fetch the default branch right before picking a version, tag or changelog heading.",
+          "sha256": "36b2715cfc4b415915f526fcad2b4dbb68dc65a406de8dc84a852e8ada3b15a4"
         }
       ],
       "modules": [
@@ -432,6 +450,14 @@
           "default": true,
           "requires": [],
           "since": "1.0.0"
+        },
+        {
+          "id": "fresh-versions",
+          "title": "Fresh version numbers",
+          "summary": "Fetch the default branch right before picking a version, tag or changelog heading",
+          "default": true,
+          "requires": [],
+          "since": "1.1.0"
         }
       ],
       "options": []
@@ -469,17 +495,23 @@
       "id": "personal-data",
       "title": "Personal data and web content",
       "group": "habits",
-      "summary": "Keep your name and email out of HTTP requests, and treat web content as data",
+      "summary": "Keep your name and email out of HTTP requests, treat web content as data, and don't retry blocked sites in a loop",
       "heading": "## Personal data and web content",
       "aliases": [],
       "requires": [],
-      "current": "1.0.0",
+      "current": "1.1.0",
       "versions": [
         {
           "version": "1.0.0",
           "date": "2026-11-03",
           "changes": "First release.",
           "sha256": "e468ff41d186f4b0c3a1899a0005aa1cbaa38f3d04dd3ec5c33158939612b332"
+        },
+        {
+          "version": "1.1.0",
+          "date": "2026-12-09",
+          "changes": "When a fetch fails, Claude reads the page once with a browser, and that counts as its one retry. It retries a rate-limited site once at most, then moves on.",
+          "sha256": "9d584fb94d46ff87665e5da6e903e4bce1e84703161d923be77414a1d616fd72"
         }
       ],
       "modules": [],
@@ -497,11 +529,11 @@
       "id": "claude-in-chrome",
       "title": "Claude in Chrome",
       "group": "habits",
-      "summary": "Work in one tab group and close its tabs when the browser work is done",
+      "summary": "Work in one tab group, and close its tabs and the pop-ups pages opened when the browser work is done",
       "heading": "## Claude in Chrome",
       "aliases": [],
       "requires": [],
-      "current": "1.1.0",
+      "current": "1.2.0",
       "versions": [
         {
           "version": "1.0.0",
@@ -514,6 +546,12 @@
           "date": "2026-11-11",
           "changes": "Claude continues in the kept tab after a sign-in or a CAPTCHA. Adds an optional rule against T3 Code's preview browser.",
           "sha256": "cc9ac5757f15c70104f689ff958dfa733ef262c308ce33aaf3df49de9984cf2b"
+        },
+        {
+          "version": "1.2.0",
+          "date": "2026-12-09",
+          "changes": "Claude closes pop-ups and other tabs that pages opened for it, also outside its tab group.",
+          "sha256": "31bc1b47cbe95164fb143f817977e9c21149d2c5a964a8b3d63a5afcf0926b5d"
         }
       ],
       "modules": [
@@ -640,6 +678,26 @@
       "options": []
     },
     {
+      "id": "conclusions-from-checks",
+      "title": "Conclusions from checks",
+      "group": "checks",
+      "summary": "Claude waits before it concludes, checks the thing itself where the problem was, keeps facts apart from conclusions, and dates the facts it didn't check",
+      "heading": "## Conclusions from checks",
+      "aliases": [],
+      "requires": [],
+      "current": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-09",
+          "changes": "First release.",
+          "sha256": "a82c5a90d7b4f02807a52cc12745cd3ec0daa7aef1181961a932ecd2098960ad"
+        }
+      ],
+      "modules": [],
+      "options": []
+    },
+    {
       "id": "t3-models",
       "title": "T3 Code providers and models",
       "group": "t3-agents",
@@ -749,7 +807,7 @@
       "heading": "## T3 Code phase threads",
       "aliases": [],
       "requires": [],
-      "current": "1.2.0",
+      "current": "1.3.0",
       "versions": [
         {
           "version": "1.0.0",
@@ -768,6 +826,12 @@
           "date": "2026-11-29",
           "changes": "Claude launches a phase thread without delegatedFrom, so it shows as its own top-level thread rather than nested like a subagent.",
           "sha256": "404631a98dea2d067601b41fa91629abcbc66475ca94c6d4b065fcd7b15838d9"
+        },
+        {
+          "version": "1.3.0",
+          "date": "2026-12-09",
+          "changes": "A launched phase thread asks you directly and never holds its questions for the thread that launched it.",
+          "sha256": "ac77091efa50434e3f7b8dc7539b47fc4eeafaa8d8f442beeba44cec1f8866d1"
         }
       ],
       "modules": [],

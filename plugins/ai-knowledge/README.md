@@ -43,6 +43,8 @@ Auto memory and auto-capture both save as you work, but auto memory keeps person
 
 Every command shows its plan or draft and asks before it writes. The exceptions are auto-capture and saves you ask for in conversation, which write one learning and report it in one line that offers an undo.
 
+Auto-capture skips a defect that Claude fixes or offers to fix in the same turn, so the knowledge base doesn't record a bug that is about to go away. It saves the rule the fix sets instead, or the defect after you decline the fix.
+
 ## Installation
 
 ```
@@ -68,7 +70,7 @@ Auto-capture saves team knowledge as it comes up, the way auto memory saves pers
 When it's on, the plugin's SessionStart hook adds a short instruction to Claude's context at the start of each session and again after `/clear` or compaction. Claude watches for knowledge a teammate's session would also need: a correction to how something is done in the project, a rule or convention you state, a decision you settle, or a gotcha it confirms in the code. When one comes up, it runs `kb-learn` with `auto`, which:
 
 - checks the knowledge base first and updates an existing article rather than adding a duplicate, replacing a rule the new one contradicts;
-- skips personal preferences, details of the current task, things the code already shows, and secrets;
+- skips personal preferences, details of the current task, things the code already shows, defects that the same turn fixes or offers to fix, and secrets;
 - picks the load mode: scoped with `paths` when the learning is tied to files, `_global-learnings.md` only for short rules that apply everywhere, and on demand otherwise;
 - updates `_index.md` and `_log.md`.
 
@@ -192,7 +194,7 @@ Every other command stops and points to `/kb-migrate` while a 1.x knowledge base
 
 ## Plugin details
 
-- **Version**: 2.0.1
+- **Version**: 2.1.0
 - **Author**: [Charles Jones](https://charlesjones.dev)
 - **License**: MIT
 

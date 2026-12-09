@@ -41,7 +41,8 @@ Under auto-capture, skip it without writing or printing anything if it's:
 - a personal preference rather than a team rule (it belongs in auto memory or `CLAUDE.local.md`);
 - a detail that only matters for the current task;
 - something the code already makes obvious;
-- too vague to change what a future session does.
+- too vague to change what a future session does;
+- a defect that this turn fixes or offers to fix. Save it only after the user declines the fix, or save the rule that the shipped fix sets.
 
 When the user asked, save it even if it looks personal. In both cases, never store a secret value: keep the rule and drop the value.
 
@@ -122,6 +123,7 @@ Leave out:
 
 - personal preferences that aren't team rules (those belong in auto memory or `CLAUDE.local.md`);
 - anything a future session could read straight from the code, unless it's a gotcha;
+- a defect that the conversation fixed or that an open offer would fix. Save the rule the fix sets instead, or the defect only if the user declined the fix;
 - vague observations that wouldn't change what Claude does.
 
 Never record secrets. Record the rule about them ("Service X's key comes from an environment variable"), and describe sensitive endpoints generically ("the internal staging API").
