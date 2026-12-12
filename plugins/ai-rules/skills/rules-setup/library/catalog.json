@@ -241,7 +241,7 @@
       "heading": "## Reply format",
       "aliases": [],
       "requires": [],
-      "current": "2.1.0",
+      "current": "2.2.0",
       "versions": [
         {
           "version": "1.0.0",
@@ -278,6 +278,12 @@
           "date": "2026-12-09",
           "changes": "In T3 Code, Claude settles a finished thread, treats a thread it launched as top-level, and splits send_to_user replies the same way each time. Adds links to the one item you need to look at, one time zone per thread, an owner-reads-first thread rule for scheduled tasks, and answers that carry over between scheduled runs.",
           "sha256": "7749cd07a0b6ff2214e81042eddeb36d96decc070e6738851001f6a9ea461aef"
+        },
+        {
+          "version": "2.2.0",
+          "date": "2026-12-12",
+          "changes": "A new Auto-settle module, on by default, for T3 Code. Turn it off to settle every thread by hand: Claude then never settles a thread unless you ask in your message, and scheduled task runs leave their threads open for you.",
+          "sha256": "ce398a3cf4bdb9291d40a7148302dbd22c689d2a67dd7bb234e23d53af1e8378"
         }
       ],
       "modules": [
@@ -310,6 +316,16 @@
             "t3"
           ],
           "since": "1.0.0"
+        },
+        {
+          "id": "auto-settle",
+          "title": "Auto-settle",
+          "summary": "Claude settles a finished T3 thread itself. Turn it off to settle every thread by hand",
+          "default": true,
+          "requires": [
+            "t3"
+          ],
+          "since": "2.2.0"
         },
         {
           "id": "examples",

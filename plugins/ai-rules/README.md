@@ -74,7 +74,7 @@ The wizard asks about one group at a time, and every section is a separate choic
 | Public and private repos | Find out whether a repo is public before planning or editing, and ask when it can't tell. Keep your infrastructure, deploy notes, private repos and secrets out of public commits, PRs, comments and briefs for other threads, and check before each push | none | Private names (user CLAUDE.md only) |
 | Steps Claude does for the user | Do a step before handing it to you, with a CLI, an API or your browser. In private repos and staging, commit, push, open PRs and deploy without asking. Write plans and offers that one yes covers through the release, do the steps an approved plan names, and decide easy-to-undo choices inside the plan, then tell you. Ask first for deletes, paid spend, messages to people, public posts and production changes that no plan names. Treat a limit in the task's brief as binding until you lift it, and check the repo's rules, the numbers and the readers of deleted data before an offer. After a blocked action, ask one yes that names it, in a click prompt or a reply line. Stop at sign-ins, payments and physical devices. Needs Reply format | none | Claude in Chrome, click answers |
 | **Replies and writing** | | | |
-| Reply format | Open with the outcome, put details under CHANGES, FINDINGS and RISKS, and end with a numbered ACTIONS NEEDED list or a fixed ending. Fix small doc and copy errors in your own repos, offer every other finding Claude would act on and every risk rated medium or higher, and keep a subagent's labels and severity. Ask each question in a click prompt with a recommended answer first, or with reply lines if you turn click answers off. Give a reason on each step that only you can do, write a step Claude must ask about as an offer, close items Claude can check, and schedule a check-in for a waiting step without asking. Link to the one item you ask the user to look at. In T3 Code, settle a finished thread, treat a thread Claude launched as top-level, and keep answers between scheduled runs | Collapsed panels, T3 scheduled tasks and snoozing (T3 Code only), examples | T3 Code, time zone, click answers |
+| Reply format | Open with the outcome, put details under CHANGES, FINDINGS and RISKS, and end with a numbered ACTIONS NEEDED list or a fixed ending. Fix small doc and copy errors in your own repos, offer every other finding Claude would act on and every risk rated medium or higher, and keep a subagent's labels and severity. Ask each question in a click prompt with a recommended answer first, or with reply lines if you turn click answers off. Give a reason on each step that only you can do, write a step Claude must ask about as an offer, close items Claude can check, and schedule a check-in for a waiting step without asking. Link to the one item you ask the user to look at. In T3 Code, settle a finished thread unless you settle threads by hand, treat a thread Claude launched as top-level, and keep answers between scheduled runs | Collapsed panels, T3 scheduled tasks, snoozing and auto-settle (T3 Code only), examples | T3 Code, time zone, click answers |
 | Plain wording | Sentence rules from ASD-STE100 Simplified Technical English: one name for one thing, one idea per sentence, active voice | none | none |
 | Messages to other people | Short, plain drafts for emails, Slack, texts and comments you send as yourself. Needs Plain wording | none | none |
 | PR and commit hygiene | PR descriptions and commit messages that cover only what was done, from the five rules of `/workflow-rules`, and a fresh fetch before picking a version number | Each of the five rules, fresh version numbers | none |
@@ -96,6 +96,8 @@ The wizard asks about one group at a time, and every section is a separate choic
 | T3 Code context handoff | Start a new thread for the rest of the work when the context is nearly full, without asking, with a prompt that carries everything over | none | none |
 
 With T3 Code turned off, Reply format leaves out the panels, scheduled tasks and snoozing, and uses normal `##` titles for every section.
+
+Auto-settle is on by default. Claude then settles a T3 Code thread when the reply says everything is finished. Turn it off if you settle every thread by hand. Claude then never settles a thread unless your message asks it to, and each scheduled task run leaves its thread open for you to read.
 
 Click answers is on by default. Claude then ends a turn that needs your answer with Claude Code's `AskUserQuestion` prompt, so you click an answer instead of typing one. Turn it off to keep the typed **Reply:** lines and the Quick reply block, as in Reply format 1.3.0.
 
@@ -164,7 +166,7 @@ Git, for diffs and merges. Claude Code on Windows installs with Git for Windows.
 ## Plugin details
 
 - **Name:** AI-Rules Plugin
-- **Version:** 2.2.1
+- **Version:** 2.3.0
 - **Skills:** `/rules-setup`, `/rules-cleanup`
 - **License:** MIT
 - **Author:** Charles Jones

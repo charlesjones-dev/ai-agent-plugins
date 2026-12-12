@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.22.0] - 2026-12-12
+
+### Added
+
+#### AI-Rules Plugin (v2.2.1 → v2.3.0)
+
+- **Reply format (2.2.0)** — a new Auto-settle module for T3 Code, on by default, which keeps the 2.1.0 behavior: Claude settles a thread when the reply uses the "Everything is finished" ending. Turn it off if you settle every thread by hand. Claude then never settles a thread unless your own message asks it to, even when a task's prompt, a brief or a skill says to settle. Each T3 scheduled task prompt ends with the one Thread rule paragraph that leaves the run's thread open for you, and threads that created a scheduled task end with the "Everything is finished" ending for you to settle. `/rules-setup` offers the upgrade and asks about the new module.
+
+### Changed
+
+#### AI-Rules Plugin (v2.2.1 → v2.3.0)
+
+- **`/rules-setup` upgrades** — when an edited section already shows the choice for a new module, the wizard recommends that choice instead of the catalog default. For example, it recommends Auto-settle off when your Reply format text says that Claude never settles a thread.
+- Marketplace metadata version bumped `3.21.1` → `3.22.0`.
+
 ## [3.21.1] - 2026-12-09
 
 ### Fixed
@@ -2079,7 +2094,8 @@ New plugin for Swift / iOS / macOS development whose primary job is to catch rel
 
 - README.md, CLAUDE.md, individual plugin READMEs, and MIT license
 
-[Unreleased]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.21.1...HEAD
+[Unreleased]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.22.0...HEAD
+[3.22.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.21.1...v3.22.0
 [3.21.1]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.21.0...v3.21.1
 [3.21.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.20.0...v3.21.0
 [3.20.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.19.0...v3.20.0
