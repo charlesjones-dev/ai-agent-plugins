@@ -113,7 +113,7 @@ Ask "What would you like to do?" (Header: "Rules setup"). After a flow finishes 
 
 1. If more than one block can upgrade, ask "Upgrade all <N> sections (recommended)" / "Pick sections". With "Pick sections", ask a multi-select question of those blocks.
 2. For each block, show its version notes from `changes`, one line per version, such as `reply-format 1.0.0 → 1.1.0: Adds a rule for long-running PR watches.`
-3. If `new_modules` is not empty, ask whether to turn each one on. Recommend the catalog default. For each option in `new_options`, use the value another installed section already stores for the same option, such as `t3`. If no section stores one, ask for it as in [Choose modules and options](#choose-modules-and-options). Leave out a new module whose `requires` option is off.
+3. If `new_modules` is not empty, ask whether to turn each one on. Recommend the catalog default, unless the user's edited text already makes the choice. For example, recommend Reply format's Auto-settle off when the user's text says that Claude never settles a thread. For each option in `new_options`, use the value another installed section already stores for the same option, such as `t3`. If no section stores one, ask for it as in [Choose modules and options](#choose-modules-and-options). Leave out a new module whose `requires` option is off.
 4. For a block in state `upgrade`, render the current version with the stored modules and options plus the new choices, and replace the whole block, markers included.
 5. For a block in state `edited-upgrade`, go to [Edited sections](#edited-sections).
 6. Then [Preview and write](#preview-and-write).
