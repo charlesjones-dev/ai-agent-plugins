@@ -4,8 +4,8 @@
     "name": "Charles Jones"
   },
   "metadata": {
-    "description": "Plugins for code audits, release checks, git workflows and writing cleanup in Claude Code, Codex and Cursor.",
-    "version": "3.22.0"
+    "description": "Plugins for prompt writing, code audits, release checks, git workflows and writing cleanup in Claude Code, Codex and Cursor.",
+    "version": "3.23.0"
   },
   "plugins": [
     {
@@ -66,6 +66,12 @@
       "name": "ai-design",
       "source": "plugins/ai-design",
       "description": "Turns a visual reference, such as a website, an image, a video or an app screenshot, into a canvas of its design language rebuilt in real code: palette, fonts, type scale, its signature moment, its elements with their states, motion, and one new piece in the same style. It measures the source in a headless browser first, so its values are measured, and later UI work builds from the canvas",
+      "version": "1.0.0"
+    },
+    {
+      "name": "ai-prompt",
+      "source": "plugins/ai-prompt",
+      "description": "Helps you name a problem or turn a task into a prompt with specific evidence, methods and checks. Both commands return text you can copy without doing the task or changing files",
       "version": "1.0.0"
     }
   ]

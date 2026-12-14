@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.23.0] - 2026-12-13
+
+### Added
+
+#### AI-Prompt Plugin (v1.0.0)
+
+Two commands for Claude Code, Codex and Cursor adapt Lauren Tan's MIT-licensed [pstack](https://github.com/cursor/plugins/tree/main/pstack) skills. Both run only when you invoke them. They read your text and relevant files, return a rewrite in chat and stop without changing files or doing the task.
+
+- **`/prompt-reframe`** — compares possible explanations for a problem, ranks the terms that clarify it and shows where comparisons with other fields break down. It checks sources before citing them and flags gaps when it can't verify a term.
+- **`/prompt-sharpen`** — keeps the task's scope and adds specific evidence, methods and independent checks. The rewritten prompt asks the next agent to test choices it can measure and leave product decisions and preferences to you.
+
+### Changed
+
+- The marketplace now lists 18 plugins for Claude Code. Of those, 11 also run in Codex and Cursor.
+- Marketplace metadata version bumped `3.22.0` → `3.23.0`.
+
 ## [3.22.0] - 2026-12-12
 
 ### Added
@@ -2094,7 +2110,8 @@ New plugin for Swift / iOS / macOS development whose primary job is to catch rel
 
 - README.md, CLAUDE.md, individual plugin READMEs, and MIT license
 
-[Unreleased]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.22.0...HEAD
+[Unreleased]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.23.0...HEAD
+[3.23.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.22.0...v3.23.0
 [3.22.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.21.1...v3.22.0
 [3.21.1]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.21.0...v3.21.1
 [3.21.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.20.0...v3.21.0
