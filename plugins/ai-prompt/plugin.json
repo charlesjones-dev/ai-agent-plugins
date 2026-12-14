@@ -1,0 +1,23 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "ai-prompt",
+  "version": "1.0.0",
+  "description": "Helps you name a problem or turn a task into a prompt with specific evidence, methods and checks. Both commands return text you can copy without doing the task or changing files",
+  "author": {
+    "name": "Charles Jones",
+    "url": "https://charlesjones.dev"
+  },
+  "repository": "https://github.com/charlesjones-dev/ai-agent-plugins",
+  "license": "MIT",
+  "keywords": [
+    "ai",
+    "prompts",
+    "prompt-engineering",
+    "reframe",
+    "sharpen",
+    "terminology",
+    "research",
+    "verification",
+    "skills"
+  ]
+}

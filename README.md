@@ -1,16 +1,16 @@
 # AI Agent Plugins
 
-[![Version](https://img.shields.io/badge/version-3.22.0-blue.svg)](https://github.com/charlesjones-dev/ai-agent-plugins/releases)
+[![Version](https://img.shields.io/badge/version-3.23.0-blue.svg)](https://github.com/charlesjones-dev/ai-agent-plugins/releases)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![GitHub Stars](https://img.shields.io/github/stars/charlesjones-dev/ai-agent-plugins.svg)](https://github.com/charlesjones-dev/ai-agent-plugins/stargazers)
 
-Plugins for git and project workflows, code audits and release checks. All 17 run in Claude Code, and 10 of them also run in Codex and Cursor. Each plugin adds its own commands, so install only the ones you need.
+Plugins for prompt writing, git and project workflows, code audits and release checks. All 18 run in Claude Code, and 11 of them also run in Codex and Cursor. Each plugin adds its own commands, so install only the ones you need.
 
 > **Coming from `claude-code-plugins-dev`?** Version 3.0.0 renamed the repository and the marketplace. Your current install keeps working. See [Moving from claude-code-plugins-dev](#moving-from-claude-code-plugins-dev) to switch to the new name.
 
 ## Plugins
 
-Most skills are commands you run by name, such as `/git-init` in Claude Code and Cursor. Interactive skills ask for what they need; the rest run directly on your codebase. A few take flags, such as `/seo-fix --dry-run` and `/swift-verify --fix`. See each plugin's README.
+Most skills are commands you run by name, such as `/git-init` in Claude Code and Cursor. Some skills work entirely in chat. Others read or change files in your project. A few take flags, such as `/seo-fix --dry-run` and `/swift-verify --fix`. See each plugin's README.
 
 | Plugin | What it does | Commands | Runs in |
 |--------|--------------|----------|---------|
@@ -23,6 +23,7 @@ Most skills are commands you run by name, such as `/git-init` in Claude Code and
 | [ai-knowledge](plugins/ai-knowledge/) | A team knowledge base kept in git as Claude Code rules, so each article loads when Claude works on matching files, every session, or on demand | `/kb-init`, `/kb-migrate`, `/kb-add`, `/kb-learn`, `/kb-discover`, `/kb-query`, `/kb-prune` | Claude Code |
 | [ai-modernize](plugins/ai-modernize/) | Technical debt audits for code written with older AI models | `/modernize-audit` | Claude Code, Codex, Cursor |
 | [ai-performance](plugins/ai-performance/) | Performance bottleneck audits with an impact score for each finding, and a GitHub Actions audit that measures where CI time goes (machine wait, setup and work) and gives the file, line and seconds saved for each fix | `/performance-audit`, `/performance-ci` | Claude Code, Codex, Cursor |
+| [ai-prompt](plugins/ai-prompt/) | Helps you name a problem or rewrite a task with specific ways to check the result. Both commands stop after giving you text to copy | `/prompt-reframe`, `/prompt-sharpen` | Claude Code, Codex, Cursor |
 | [ai-rules](plugins/ai-rules/) | A wizard that adds versioned sections of standing instructions to CLAUDE.md from a shared library (code ownership, public and private repos, steps Claude does for the user, reply format, plain wording, PR and commit hygiene, estimates, local checks, performance changes, conclusions from checks, T3 Code rules and more), with modules and settings you pick, and upgrades that keep your edits. It also audits your CLAUDE.md files for more than `/doctor prompt-audit` checks: it removes rules Claude Code already follows, moves rules into settings or the right file, and trims bloated text | `/rules-setup`, `/rules-cleanup` | Claude Code |
 | [ai-security](plugins/ai-security/) | Security audits with Markdown/JSON reports that track findings across runs, a planner for sandboxed audits on a stronger model, a live-site dependency scan, and settings and supply-chain hardening. It adds to Claude Code's native `/security-review` | `/security-init`, `/security-audit`, `/security-cvp-audit`, `/security-scan-dependencies`, `/security-supply-chain` | Claude Code |
 | [ai-seo](plugins/ai-seo/) | Search audits through three lenses: SEO (deprecated patterns LLMs still generate), AEO (being the direct answer in featured snippets and voice assistants) and GEO (being cited in AI answers). It also crawls the live site to check what search engines get, submits new pages for indexing, applies framework-specific fixes, and writes JSON-LD, FAQ sections, question maps and llms.txt | `/seo-audit`, `/seo-crawl`, `/seo-fix`, `/seo-schema`, `/seo-faq`, `/seo-questions`, `/seo-llms-txt`, `/seo-index` | Claude Code, Codex, Cursor |
@@ -33,6 +34,13 @@ Most skills are commands you run by name, such as `/git-init` in Claude Code and
 | [ai-workflow](plugins/ai-workflow/) | An unattended run that takes a branch through Claude Code, Codex and Cursor Bugbot review, merge and deploy, or stops when the PR is ready to merge. It also runs review loops with models from several providers, takes over other people's PRs and refreshes stale ones. `workflow-pr-comments` runs on its own and formats every PR comment the agent posts for you | `/workflow-babysit`, `/workflow-council`, `/workflow-takeover`, `/workflow-refresh` | Claude Code |
 
 The Claude Code-only plugins depend on Claude Code subagents, settings files, rules, the status line, CLAUDE.md or T3 Code's tools.
+
+To describe a problem or improve a prompt, try either of these [ai-prompt examples](plugins/ai-prompt/README.md#choose-a-command).
+
+```text
+/prompt-reframe We agree in the meeting, but the same decision comes up again every Monday.
+/prompt-sharpen Compare the two CSV readers on our sample export. Recommend one without changing the importer.
+```
 
 The audit skills take their settings as arguments, so a scheduled or unattended run doesn't stop to ask. For example, `/accessibility-audit 2.2 AA src/`, `/modernize-audit src --defaults`, `/seo-audit geo`, `/improve-audit quick --top 3` or `/swift-preflight --check-only`. In Claude Code, `/security-audit` can also split its review between parallel `security-auditor` subagents.
 
@@ -197,6 +205,8 @@ Plugins and skills that Claude Code now covers natively, or that moved into anot
 Several ai-workflow skills, the PR guidance in ai-git's `/git-commit-push-pr`, and one PR rule in ai-rules are adapted from [tstack](https://github.com/t3dotgg/tstack), Theo Browne's agent skills for Claude Code and Codex, some of which use [T3 Code](https://github.com/pingdotgg/t3code) features. tstack is MIT licensed. Each plugin that uses it ships a `THIRD-PARTY-NOTICES.md` with the license and a list of the adapted files: [ai-workflow](plugins/ai-workflow/THIRD-PARTY-NOTICES.md), [ai-git](plugins/ai-git/THIRD-PARTY-NOTICES.md) and [ai-rules](plugins/ai-rules/THIRD-PARTY-NOTICES.md).
 
 ai-improve is adapted from [improve](https://github.com/shadcn/improve), shadcn's MIT-licensed agent skill that audits a codebase and writes implementation plans for other agents. The plugin splits that one skill into four commands and rewrites its text. Its [THIRD-PARTY-NOTICES.md](plugins/ai-improve/THIRD-PARTY-NOTICES.md) has the license and a list of the adapted files.
+
+ai-prompt adapts the `reframe` and `sharpen` skills from Lauren Tan's MIT-licensed [pstack](https://github.com/cursor/plugins/tree/main/pstack). Its [THIRD-PARTY-NOTICES.md](plugins/ai-prompt/THIRD-PARTY-NOTICES.md) includes the license and identifies the source of each skill.
 
 ai-design's `/design-taste` is adapted from [extract-taste](https://github.com/ibelick/skills), Julien Thibeaut's (Ibelick) MIT-licensed skill that turns a visual reference into a canvas of its taste. The plugin rewrites the skill's text, makes it run in Codex and Cursor, makes its measure script decline cookie banners instead of accepting them, and improves the canvas's accessibility. Its [THIRD-PARTY-NOTICES.md](plugins/ai-design/THIRD-PARTY-NOTICES.md) has the license and a list of the adapted files.
 
