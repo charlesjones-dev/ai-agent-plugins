@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "ai-compliance",
-  "version": "1.1.1",
-  "description": "Audits the licenses of your open-source dependencies, flags copyleft and missing-license risks, and generates NOTICE or ATTRIBUTION files",
+  "version": "1.2.0",
+  "description": "Audits the licenses of your open-source dependencies, flags copyleft and missing-license risks, generates NOTICE or ATTRIBUTION files, and checks an app's code for legal risks that often catch small apps at launch: age screening (COPPA), Google Fonts (GDPR), session replay (CIPA), marketing email (CAN-SPAM), auto-renewal terms at checkout and DMCA setup for user uploads",
   "author": {
     "name": "Charles Jones",
     "url": "https://charlesjones.dev"
@@ -20,6 +20,11 @@
     "legal",
     "copyleft",
     "dependencies",
+    "privacy",
+    "gdpr",
+    "coppa",
+    "can-spam",
+    "dmca",
     "skills"
   ]
 }

@@ -1,6 +1,6 @@
 # AI-Compliance plugin
 
-Audits the licenses of your open-source dependencies, flags copyleft and missing-license risks, and generates NOTICE or ATTRIBUTION files.
+Audits the licenses of your open-source dependencies, flags copyleft and missing-license risks, and generates NOTICE or ATTRIBUTION files. It also checks an app's code for the legal risks that often catch small apps at launch.
 
 Open-source licenses carry legal obligations. A GPL-licensed dependency in a proprietary project can require you to disclose your source code. AGPL can do the same for a SaaS application, because network use triggers its copyleft. A dependency with no license is legally "all rights reserved", and you can't use it without explicit permission. This plugin scans your dependency tree, identifies licenses and flags conflicts with your project's license. It also generates a file with the copyright and license notices that licenses such as MIT, BSD and Apache 2.0 require you to keep.
 
@@ -79,6 +79,57 @@ The skill asks about:
 
 It saves the file to the project root.
 
+### `/compliance-legal-audit`
+
+Audits an app's code for legal risks that break nothing when they're wrong. No test fails and no log shows an error, so they're easy to ship. It changes no source files until you pick the fixes.
+
+#### Core checks
+
+| Check | Law | What it looks for |
+|-------|-----|-------------------|
+| Age screening | COPPA (US) | Signs of a young audience, age questions, and a minimum age in the Terms. It checks every path that creates an account |
+| Third-party fonts | GDPR (EU) | Google Fonts and other CDNs that receive visitors' IP addresses, checked in the built output or on the live site, not only in config |
+| Session replay | CIPA (California), GDPR | Replay, heatmap and chat-recording tools, whether they load before consent, their masking, and whether the privacy policy names them |
+| Marketing email | CAN-SPAM (US) | An unsubscribe link and a postal address in commercial email, with each template classed as commercial or transactional |
+| Renewal terms at checkout | California Automatic Renewal Law | Renewal terms next to every paid button, consent, the receipt, and online cancellation. It traces every caller of the checkout code |
+| DMCA setup | DMCA (US) | User uploads and who can see them, a takedown and repeat-infringer policy, and the agent's contact details on the site |
+
+#### Extended checks
+
+Run only where the feature exists:
+
+- privacy policy against the code;
+- cookie and tracker consent, including Global Privacy Control;
+- pixels, chat widgets and video;
+- accessibility, which points to `/accessibility-audit`;
+- user data exposed to anonymous users;
+- terms acceptance at signup;
+- AI disclosure under the EU AI Act;
+- account deletion;
+- EU refunds and withdrawal;
+- marketing texts.
+
+#### How it reports
+
+- It checks that the checkout matches the deployed branch, and audits the remote branch if the checkout is behind.
+- It checks whether each feature exists before judging it, so an app without uploads gets N/A for DMCA, not an invented finding.
+- Each item gets a status: FOUND, PARTIAL, NOT FOUND, N/A, CAN'T VERIFY FROM CODE, or REFERRED when another audit covers it.
+- Each item gets `file:line` evidence, a confidence level and a fix.
+- A separate list covers what only you can check outside the repo, such as the Copyright Office's DMCA agent directory, the text on a hosted checkout page, or a replay setting in a vendor's dashboard.
+- Penalty figures appear only as statutory maximums, with their source and date. The law summaries in `checks.md` carry the date they were last checked.
+
+This is an engineering review, not legal advice. Have a lawyer review anything that depends on who your users are or where you sell.
+
+#### Usage
+
+```
+/compliance-legal-audit
+/compliance-legal-audit only email and checkout
+/compliance-legal-audit https://example.com
+```
+
+It saves the report to `docs/compliance/YYYY-MM-DD-HHMMSS-legal-audit.md` and ends with numbered questions. Answer them, and it makes the fixes you picked. Claude Code, Codex and Cursor also start it when you ask for a legal or compliance audit of your app.
+
 ## License classifications
 
 | Classification | Examples | Risk Level |
@@ -114,12 +165,13 @@ It saves the file to the project root.
 2. Fix the critical findings (conflicting or missing licenses)
 3. Run `/compliance-notice-generate` to create the attribution files your licenses require
 4. Add the attribution file to your release checklist
+5. Before launch, and after you add signup, payments, email, uploads or a new tracker, run `/compliance-legal-audit`
 
 ## Plugin details
 
 | Field | Value |
 |-------|-------|
-| Version | 1.1.1 |
+| Version | 1.2.0 |
 | Author | [Charles Jones](https://charlesjones.dev) |
 | License | MIT |
 | Repository | [ai-agent-plugins](https://github.com/charlesjones-dev/ai-agent-plugins) |
