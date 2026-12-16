@@ -5,7 +5,7 @@
   },
   "metadata": {
     "description": "Plugins for prompt writing, code audits, release checks, git workflows and writing cleanup in Claude Code, Codex and Cursor.",
-    "version": "3.24.1"
+    "version": "3.24.2"
   },
   "plugins": [
     {
@@ -36,7 +36,7 @@
       "name": "ai-compliance",
       "source": "plugins/ai-compliance",
       "description": "Audits the licenses of your open-source dependencies, flags copyleft and missing-license risks, generates NOTICE or ATTRIBUTION files, and checks an app's code for legal risks that often catch small apps at launch: age screening (COPPA), Google Fonts (GDPR), session replay (CIPA), marketing email (CAN-SPAM), auto-renewal terms at checkout and DMCA setup for user uploads",
-      "version": "1.2.1"
+      "version": "1.2.2"
     },
     {
       "name": "ai-seo",

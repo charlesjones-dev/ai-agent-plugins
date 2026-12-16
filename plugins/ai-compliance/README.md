@@ -171,7 +171,7 @@ It saves the report to `docs/compliance/YYYY-MM-DD-HHMMSS-legal-audit.md` and en
 
 | Field | Value |
 |-------|-------|
-| Version | 1.2.1 |
+| Version | 1.2.2 |
 | Author | [Charles Jones](https://charlesjones.dev) |
 | License | MIT |
 | Repository | [ai-agent-plugins](https://github.com/charlesjones-dev/ai-agent-plugins) |

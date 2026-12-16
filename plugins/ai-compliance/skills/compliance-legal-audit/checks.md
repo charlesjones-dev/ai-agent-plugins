@@ -20,14 +20,20 @@ Search patterns are starting points for `grep -rniE`. Exclude `node_modules`, lo
 - Every place an account is created: signup routes, OAuth callbacks, invite acceptance, admin-created accounts.
 - The Terms and Privacy pages: a minimum-age or eligibility clause, and a children's privacy section.
 
-**Confirm.** A role, plan or feature that is labeled for children creates actual knowledge, even when the privacy policy says "we don't knowingly collect data from children". That contradiction is a finding on its own.
+**Confirm.** Keep the two triggers apart, and name the right one in the report:
+- **Directed to children.** A role, plan or feature labeled for children shows that children under 13 are part of the intended audience. That makes the service, or that part of it, directed to children (16 CFR 312.2 "or portion thereof", FTC COPPA FAQ D.3).
+- **Actual knowledge.** The operator knows that a particular user is under 13, for example from an age or birth date the user entered, or from a parent who reports a child's age or grade (FAQ H.1).
+
+Either one contradicts a privacy policy that says "we don't knowingly collect data from children". That contradiction is a finding on its own.
 
 **Earlier runs missed:** a kids' role that only a search for role names found. An age check on the signup form that the invite flow skipped.
 
 **Fix:**
 - General audience: add an eligibility clause to the Terms (13+, or 18+ for a business tool). Show and link the Terms at signup.
-- Mixed audience: ask for birth year neutrally (no default, no hint about the "right" answer). Enforce the check on the server, in every path that creates an account. Block users under 13, and set a cookie so a second try fails.
-- Directed to children: verifiable parental consent and a COPPA notice. Recommend a lawyer.
+- A neutral age screen, for either case below: ask for month and year of birth, the FTC's example of a neutral screen, or a full birth date. A birth year alone can't tell a 12-year-old from a 13-year-old for part of each year. If the month and year leave it unclear, treat the user as under 13. Ask before collecting any other personal information. Use no default and give no hint about the "right" answer: no drop-down that stops at 13-year-olds, no "I am over 12" checkbox, and no text that says users under 13 can't join. Enforce the check on the server, in every path that creates an account, and set a cookie so a second try with another age fails (FAQ D.7 and H.3).
+- General audience that chooses to keep children out: the neutral age screen, then block users under 13 (FAQ H.3).
+- Mixed audience (directed to children, but not as its primary audience): the neutral age screen, but don't block users under 13 altogether. Collect no personal information from them until a parent gives verifiable consent, for example with a version of the feature that collects none (FAQ D.4 and D.6).
+- Directed to children as its primary audience: verifiable parental consent and a COPPA notice. Recommend a lawyer.
 
 ### C2. Fonts and other assets loaded from third-party servers (GDPR)
 
@@ -211,10 +217,13 @@ Terms that users never see are hard to enforce. Check that signup and checkout s
 
 ### E7. AI features (EU AI Act Article 50)
 
-Article 50 of the EU AI Act has applied since 2026-08-02. It requires these disclosures:
-- chatbots must tell users they're talking to an AI, unless it's obvious;
-- AI-generated audio, images, video and text must be marked in a machine-readable way;
-- deepfakes must be disclosed.
+Article 50 of the EU AI Act has applied since 2026-08-02. Each duty falls on a named role:
+- **Providers** (Article 50(1)): an AI system that interacts directly with people must tell them they're talking to an AI, unless it's obvious.
+- **Providers** (Article 50(2)): a system that generates synthetic audio, images, video or text must mark its output in a machine-readable way.
+- **Deployers** (Article 50(3)): an emotion recognition or biometric categorisation system must be disclosed to the people it's used on.
+- **Deployers** (Article 50(4)): deepfake images, audio and video must be disclosed as generated or manipulated. So must AI-generated text published to inform the public on matters of public interest.
+
+A provider develops an AI system, or has one developed, and places it on the market or puts it into service under its own name. A deployer uses an AI system under its authority (Article 3(3) and (4)). An app that calls a model API can be a provider of its own AI system, a deployer, or both. Don't decide the app's role. Describe what the AI feature does, say which duties would follow from each role, and flag the role for a lawyer.
 
 The marking duty has one transition rule. Regulation (EU) 2026/1744, the AI omnibus, gave generative systems placed on the market before 2026-08-02 until 2026-12-02 to mark their output (new Article 111(4) of the AI Act). A system placed on the market on or after 2026-08-02 gets no extra time. Some guides still give 2027-02-02. That was the date in the Commission's proposal, and the adopted text didn't keep it.
 
