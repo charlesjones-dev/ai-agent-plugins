@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.24.0] - 2026-12-16
+
+### Added
+
+#### AI-Compliance Plugin (v1.1.1 → v1.2.0)
+
+- **`/compliance-legal-audit`** — audits an app's code for legal risks that often catch small apps at launch. The six core checks are a missing age gate (COPPA), Google Fonts loaded from Google (GDPR), session replay without consent (CIPA), marketing email without an unsubscribe link or postal address (CAN-SPAM), renewal terms missing next to the checkout button (California Automatic Renewal Law) and no DMCA process for user uploads. Extended checks cover privacy-policy drift, tracker consent and Global Privacy Control, pixels and chat widgets, terms acceptance, exposed user data, AI disclosure under the EU AI Act, account deletion, EU withdrawal rights and marketing texts, each only where the feature exists.
+- The audit checks whether each feature exists before judging it. Each item gets a status (FOUND, PARTIAL, NOT FOUND, N/A, CAN'T VERIFY FROM CODE or REFERRED), `file:line` evidence, a confidence level and a fix. A separate list covers what only the user can check outside the repo, such as the DMCA agent directory, a hosted checkout page or a vendor's replay setting. It audits the deployed branch when the checkout is behind, checks the built output and the live site, not only config, and traces every caller of checkout, signup and upload code. It also covers user-supplied image URLs, edge-injected scripts such as Cloudflare Zaraz, and Merchant of Record checkouts.
+- `checks.md` holds a short summary of each law with the date it was last checked (2026-12-16), the search patterns, and the false negatives that earlier runs hit. Penalties appear only as statutory maximums with their source. The report says it is an engineering review, not legal advice, and the skill changes no source files until the user picks fixes.
+
+### Changed
+
+- Marketplace metadata version bumped `3.23.0` → `3.24.0`.
+
 ## [3.23.0] - 2026-12-13
 
 ### Added
@@ -2110,7 +2124,8 @@ New plugin for Swift / iOS / macOS development whose primary job is to catch rel
 
 - README.md, CLAUDE.md, individual plugin READMEs, and MIT license
 
-[Unreleased]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.23.0...HEAD
+[Unreleased]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.24.0...HEAD
+[3.24.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.23.0...v3.24.0
 [3.23.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.22.0...v3.23.0
 [3.22.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.21.1...v3.22.0
 [3.21.1]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.21.0...v3.21.1
