@@ -116,7 +116,7 @@ Run only where the feature exists:
 - Each item gets a status: FOUND, PARTIAL, NOT FOUND, N/A, CAN'T VERIFY FROM CODE, or REFERRED when another audit covers it.
 - Each item gets `file:line` evidence, a confidence level and a fix.
 - A separate list covers what only you can check outside the repo, such as the Copyright Office's DMCA agent directory, the text on a hosted checkout page, or a replay setting in a vendor's dashboard.
-- Penalty figures appear only as statutory maximums, with their source and date. The law summaries in `checks.md` carry the date they were last checked.
+- Each penalty figure says what the statute sets: a maximum, a fixed amount per violation or a minimum, with its source and date. None of them is a typical outcome. The law summaries in `checks.md` carry the date they were last checked.
 
 This is an engineering review, not legal advice. Have a lawyer review anything that depends on who your users are or where you sell.
 
@@ -171,7 +171,7 @@ It saves the report to `docs/compliance/YYYY-MM-DD-HHMMSS-legal-audit.md` and en
 
 | Field | Value |
 |-------|-------|
-| Version | 1.2.0 |
+| Version | 1.2.1 |
 | Author | [Charles Jones](https://charlesjones.dev) |
 | License | MIT |
 | Repository | [ai-agent-plugins](https://github.com/charlesjones-dev/ai-agent-plugins) |

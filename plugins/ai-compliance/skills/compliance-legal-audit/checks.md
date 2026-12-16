@@ -2,7 +2,7 @@
 
 The checklist for `/compliance-legal-audit`. Each item says when it applies, what the law generally requires, what to search for, how to confirm, what earlier runs missed, and the usual fix.
 
-**Facts last checked: 2026-12-16.** The law summaries are short and general. They come from the statutes, regulators' guidance and law-firm summaries available on that date. Re-check any fact older than about six months before you rely on it for a FOUND item. Exposure figures are statutory maximums, not typical outcomes.
+**Facts last checked: 2026-12-16.** The law summaries are short and general. They come from the statutes, regulators' guidance and law-firm summaries available on that date. Re-check any fact older than about six months before you rely on it for a FOUND item. Each penalty figure says what the statute sets: a maximum, a fixed amount per violation or a minimum. None of them is a typical outcome.
 
 Search patterns are starting points for `grep -rniE`. Exclude `node_modules`, lock files and build output from source searches, and search build output separately. Short words match code that has nothing to do with the check (`age` in `page`, `parent` in `parentNode`, `child` in a logger's `.child()`), so read each hit in context before you count it.
 
@@ -10,7 +10,7 @@ Search patterns are starting points for `grep -rniE`. Exclude `node_modules`, lo
 
 ### C1. Age screening and children's data (COPPA)
 
-**Applies when** the app collects personal information (an account, an email, a photo, a persistent identifier used for tracking) and either is directed to children under 13 or learns that a user is under 13. A general-audience app with no sign of a young audience doesn't need an age gate under COPPA. It still needs Terms that set a minimum age.
+**Applies when** the app collects personal information (an account, an email, a photo, a persistent identifier used for tracking) and either is directed to children under 13 or learns that a user is under 13. Whether a service is directed to children depends on the service itself, not only on what its builder intended. The FTC weighs its subject matter, visual content, animated characters, child-oriented activities and incentives, music, the age of its models, child celebrities, language, ads aimed at children, evidence about who actually uses it, and its intended audience (16 CFR 312.2). A general-audience app with no sign of a young audience doesn't need an age gate under COPPA. It still needs Terms that set a minimum age.
 
 **What the law generally requires.** An operator of a service directed to children under 13, or with actual knowledge that it collects personal information from a child under 13, must give notice to parents and get verifiable parental consent first. A mixed-audience service may screen ages neutrally and treat users under 13 differently. The FTC's amended COPPA Rule took effect on 2025-06-23, with compliance required by 2026-04-22. Maximum civil penalty: $53,088 per violation (FTC 2025 level, not raised in 2026 per the FTC notice of 2026-09-15). Several US states and the UK have their own age and design rules. Flag them for a lawyer, don't assess them.
 
@@ -56,7 +56,7 @@ Search patterns are starting points for `grep -rniE`. Exclude `node_modules`, lo
 
 **Applies when** any session replay, heatmap, keystroke or chat-recording tool loads, including through a tag manager.
 
-**What the law generally requires.** Plaintiffs in California sue under the California Invasion of Privacy Act. They claim that a third-party replay or chat tool "wiretaps" the visitor's communication with the site without consent (Penal Code §631). Statutory damages are $5,000 per violation (§637.2), so these suits are filed as class actions. Masked inputs lower the risk but don't remove it. Notice and consent before recording are the main defenses. SB 690 (2026) targeted CIPA's pen-register claims against website trackers (§638.51). Check its current status before citing it. It doesn't cover the §631 wiretap claims brought against session replay. In the EU and UK, replay needs opt-in consent under ePrivacy and GDPR.
+**What the law generally requires.** Plaintiffs in California sue under the California Invasion of Privacy Act. They claim that a third-party replay or chat tool "wiretaps" the visitor's communication with the site without consent (Penal Code §631). A plaintiff can recover the greater of $5,000 per violation or three times actual damages (§637.2(a)). The $5,000 is a fixed amount, not a cap, and the plaintiff doesn't need to show actual damages (§637.2(c)), so these suits are filed as class actions. Masked inputs lower the risk but don't remove it. Notice and consent before recording are the main defenses. SB 690 (2026) targeted CIPA's pen-register claims against website trackers (§638.51). Check its current status before citing it. It doesn't cover the §631 wiretap claims brought against session replay. In the EU and UK, replay needs opt-in consent under ePrivacy and GDPR.
 
 **Search:**
 - Vendors: `hotjar|fullstory|logrocket|clarity\.ms|smartlook|mouseflow|contentsquare|quantummetric|glassbox|heapanalytics|heap\.io|openreplay|rrweb|inspectlet|luckyorange`.
@@ -111,12 +111,12 @@ Not law, but it decides delivery: since 2024, Gmail and Yahoo require bulk sende
 
 ### C5. Auto-renewal terms at checkout (California Automatic Renewal Law)
 
-**Applies when** the app sells a subscription, a membership, a free trial that converts to paid, or any plan that renews or charges again automatically. The California law covers consumer purchases. A tool sold only to businesses may fall outside it, but who the buyers are is a question for the user and a lawyer. Until the user answers, treat it as applying. The disclosure costs little either way.
+**Applies when** the app sells a subscription, a membership, a free trial that converts to paid, or any plan that renews or charges again automatically. The California law protects consumers in California: it covers offers made to a consumer in the state (§17602(a)), and a consumer is an individual who buys for personal, family or household purposes (§17601). A tool sold only to businesses may fall outside it, but who the buyers are is a question for the user and a lawyer. Until the user answers, treat it as applying. The disclosure costs little either way.
 
 **Merchant of Record.** With a Merchant of Record (Paddle, Polar, Lemon Squeezy, FastSpring, an app store), the MoR is the seller in law and runs the checkout, the receipt and often cancellation. That shifts some of these duties to the MoR, but the app's own pricing page and buttons are still the app's. Note which provider is the MoR and what its hosted pages show.
 
 **What the law generally requires.** California's Automatic Renewal Law (Business and Professions Code §17600 and following) requires these steps:
-- Show the renewal terms "clearly and conspicuously" before the purchase, in visual proximity to the request for consent: that it renews until cancelled, the cancellation policy, the recurring charge, the renewal period and any minimum term.
+- Show the renewal terms "in a clear and conspicuous manner" before the purchase and "in visual proximity" to the request for consent (§17602(a)(1)): that it renews until cancelled, the cancellation policy, the recurring charge, the renewal period and any minimum term. §17601 defines clear and conspicuous as larger type than the surrounding text, or contrasting type, font or color, or set off by symbols or other marks, so that it calls attention to the language. An offer with a free trial must also explain the price charged after the trial ends.
 - Get the consumer's affirmative consent to those terms.
 - Send an acknowledgment after purchase with the terms and how to cancel.
 - Let consumers who signed up online cancel online.
@@ -127,7 +127,7 @@ Amendments in AB 2863 took effect on 2025-07-01, per law-firm summaries:
 - notice before price changes;
 - "click to cancel" rules that limit save offers.
 
-Goods or services sent without the required consent can be treated as an unconditional gift (§17603). Many other states have similar laws. The FTC's 2024 "click-to-cancel" rule was vacated by the Eighth Circuit in July 2025. The federal ROSCA law still applies. Check the current status of the FTC rule before citing it.
+Goods, wares, merchandise or products sent under an automatic renewal without the required consent are deemed an unconditional gift to the consumer (§17603). The section's text names goods and products, not services. Many other states have similar laws. The FTC's 2024 "click-to-cancel" rule was vacated by the Eighth Circuit in July 2025. The federal ROSCA law still applies. Check the current status of the FTC rule before citing it.
 
 **Search:**
 - Checkout entry points: `checkout|createCheckout|startCheckout|subscribe|upgrade|billing|portal|paywall|purchase`, and the payment SDK (`stripe|polar|paddle|lemonsqueezy|chargebee|revenuecat|storekit|play.?billing`).
@@ -153,11 +153,11 @@ Goods or services sent without the required consent can be treated as an uncondi
 
 **Applies when** users can upload or post content that the app stores: images, files, posts, comments, profile pictures. It also applies to content the app stores at a user's request and then publishes, such as share links to screenshots of third-party pages, generated reports or user-edited documents. It matters most when other users or the public can see the content.
 
-**What the law generally requires.** The DMCA safe harbor (17 U.S.C. §512(c)) protects a service from liability for users' infringing content only if it meets all of these conditions:
-- it registers a designated agent with the US Copyright Office, through the online directory, for a $6 fee, renewed every three years;
-- it shows the agent's name, address, phone number and email on its site;
-- it removes material quickly after a valid notice;
-- it adopts and reasonably implements a policy that ends repeat infringers' accounts (§512(i)).
+**What the law generally requires.** The DMCA safe harbor for material stored at a user's direction (17 U.S.C. §512(c)) limits a service's liability for copyright infringement in that material. It has more conditions than a code review can check. The service must not know that the material infringes, or be aware of facts that make the infringement apparent. It must not receive a financial benefit directly attributable to infringing activity that it has the right and ability to control (§512(c)(1)(A) and (B)). These turn on facts outside the code. The conditions a code review can check are:
+- a designated agent registered with the US Copyright Office through its online directory, for $6 per designation, which expires after three years unless renewed (§512(c)(2));
+- the agent's name, address, phone number and email shown on the site, where the public can reach them (§512(c)(2));
+- a way to remove material, or disable access to it, quickly after a valid notice (§512(c)(1)(C));
+- a policy, adopted, reasonably implemented and told to users, that ends repeat infringers' accounts in appropriate circumstances (§512(i)(1)(A)).
 
 Without the safe harbor, the service can face secondary liability. Statutory damages for willful infringement go up to $150,000 per work (17 U.S.C. §504(c)). In the EU, the Digital Services Act requires hosting services to offer a notice-and-action mechanism.
 
@@ -194,7 +194,7 @@ CIPA wiretap suits also target ad pixels and third-party chat widgets. A Meta Pi
 
 ### E4. Accessibility (ADA, Unruh Act, European Accessibility Act)
 
-Inaccessible sites draw ADA Title III demand letters and lawsuits in the US. California's Unruh Civil Rights Act sets minimum statutory damages of $4,000 per violation. The European Accessibility Act has applied since 2025-06-28 to e-commerce and other consumer services sold in the EU. Microenterprises are exempt for services. Don't audit WCAG here. Note whether the app sells to consumers, mark the item REFERRED, and recommend `/accessibility-audit` from the ai-accessibility plugin.
+Inaccessible sites draw ADA Title III demand letters and lawsuits in the US. California's Unruh Civil Rights Act sets damages of at least $4,000 per violation, a minimum (Civil Code §52(a)). The European Accessibility Act has applied since 2025-06-28 to e-commerce and other consumer services sold in the EU. Microenterprises are exempt for services. Don't audit WCAG here. Note whether the app sells to consumers, mark the item REFERRED, and recommend `/accessibility-audit` from the ai-accessibility plugin.
 
 ### E5. User data exposed to the public
 
@@ -211,10 +211,12 @@ Terms that users never see are hard to enforce. Check that signup and checkout s
 
 ### E7. AI features (EU AI Act Article 50)
 
-From 2026-08-02, per law-firm summaries, the EU AI Act requires these disclosures:
+Article 50 of the EU AI Act has applied since 2026-08-02. It requires these disclosures:
 - chatbots must tell users they're talking to an AI, unless it's obvious;
 - AI-generated audio, images, video and text must be marked in a machine-readable way;
 - deepfakes must be disclosed.
+
+The marking duty has one transition rule. Regulation (EU) 2026/1744, the AI omnibus, gave generative systems placed on the market before 2026-08-02 until 2026-12-02 to mark their output (new Article 111(4) of the AI Act). A system placed on the market on or after 2026-08-02 gets no extra time. Some guides still give 2027-02-02. That was the date in the Commission's proposal, and the adopted text didn't keep it.
 
 Other obligations depend on the system's risk class, so flag them for a lawyer rather than assessing them. Search for AI SDKs (`openai|anthropic|@ai-sdk|gemini|replicate|elevenlabs`) and the screens that show their output.
 

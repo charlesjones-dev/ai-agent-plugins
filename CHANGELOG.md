@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.24.1] - 2026-12-16
+
+### Fixed
+
+#### AI-Compliance Plugin (v1.2.0 → v1.2.1)
+
+Corrections to the law summaries in `/compliance-legal-audit`, checked against the statute and regulation texts on 2026-12-16.
+
+- **Penalty figures** — `checks.md`, `SKILL.md` and the plugin README said every penalty figure is a statutory maximum. Each figure is now labeled by what the statute sets. CAN-SPAM, COPPA and willful copyright infringement set maximums. CIPA sets the greater of $5,000 per violation or three times actual damages (Penal Code §637.2(a)), a fixed amount that needs no proof of actual damages. The Unruh Act sets a minimum of $4,000 per violation (Civil Code §52(a)).
+- **C1, COPPA** — says how the FTC decides whether a service is directed to children: by the service's subject matter, content, audience evidence, intended audience and other factors in 16 CFR 312.2, not only by what its builder intended.
+- **C5, California Automatic Renewal Law** — quotes §17602(a)(1) exactly ("in a clear and conspicuous manner" and "in visual proximity" to the request for consent), adds §17601's definition of clear and conspicuous and the free-trial price disclosure, and says the law covers offers to consumers in California. The unconditional-gift rule (§17603) now names goods, wares, merchandise and products, as the statute does, instead of goods or services.
+- **C6, DMCA** — the four items (designated agent, agent contact details on the site, prompt takedown, repeat-infringer policy) are now the conditions a code review can check, not the whole test. The §512(c) safe harbor also requires that the service lack knowledge of the infringement and get no directly attributable financial benefit from infringement it can control. The repeat-infringer policy comes from §512(i).
+- **E7, EU AI Act** — cites Article 50 itself instead of law-firm summaries, and adds the transition rule from Regulation (EU) 2026/1744: generative systems placed on the market before 2026-08-02 had until 2026-12-02 to mark their output in a machine-readable way. The 2027-02-02 date in some guides came from the Commission's proposal, which the adopted text didn't keep.
+- Marketplace metadata version bumped `3.24.0` → `3.24.1`.
+
 ## [3.24.0] - 2026-12-16
 
 ### Added
@@ -2124,7 +2139,8 @@ New plugin for Swift / iOS / macOS development whose primary job is to catch rel
 
 - README.md, CLAUDE.md, individual plugin READMEs, and MIT license
 
-[Unreleased]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.24.0...HEAD
+[Unreleased]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.24.1...HEAD
+[3.24.1]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.24.0...v3.24.1
 [3.24.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.23.0...v3.24.0
 [3.23.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.22.0...v3.23.0
 [3.22.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.21.1...v3.22.0
