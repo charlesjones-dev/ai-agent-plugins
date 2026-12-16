@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.24.2] - 2026-12-16
+
+### Fixed
+
+#### AI-Compliance Plugin (v1.2.1 → v1.2.2)
+
+More corrections to the law summaries in `/compliance-legal-audit`, checked against the regulation texts and the FTC's COPPA FAQ on 2026-12-16.
+
+- **C1, COPPA triggers** — the Confirm step said a role, plan or feature labeled for children creates actual knowledge. It now names the two triggers separately. A child-labeled part of the service makes it, or that part, directed to children (16 CFR 312.2, FTC COPPA FAQ D.3). Actual knowledge means the operator knows that a particular user is under 13 (FAQ H.1).
+- **C1, age screen and blocking** — the fix asked for a birth year and said to block users under 13 on a mixed-audience service. It now asks for month and year of birth, the FTC's example of a neutral screen, or a full birth date, because a birth year alone can't tell 12 from 13. A general-audience service may block users under 13 (FAQ H.3). A mixed-audience service may not block them altogether, and must collect no personal information from them without verifiable parental consent (FAQ D.4 and D.6).
+- **E7, EU AI Act roles** — names the role each Article 50 duty falls on. Providers carry the chatbot notice (50(1)) and the machine-readable marking (50(2)). Deployers carry the emotion recognition and biometric categorisation notice (50(3)) and the deepfake and public-interest text disclosure (50(4)). The audit now flags the app's role for a lawyer instead of assuming it.
+- Marketplace metadata version bumped `3.24.1` → `3.24.2`.
+
 ## [3.24.1] - 2026-12-16
 
 ### Fixed
@@ -2139,7 +2152,8 @@ New plugin for Swift / iOS / macOS development whose primary job is to catch rel
 
 - README.md, CLAUDE.md, individual plugin READMEs, and MIT license
 
-[Unreleased]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.24.1...HEAD
+[Unreleased]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.24.2...HEAD
+[3.24.2]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.24.1...v3.24.2
 [3.24.1]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.24.0...v3.24.1
 [3.24.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.23.0...v3.24.0
 [3.23.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.22.0...v3.23.0
