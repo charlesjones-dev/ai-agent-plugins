@@ -1,9 +1,9 @@
 # Sources
 
-One record per law fact that the modules cite as `(S: id)`. Don't read this file in a normal run. Open it to re-check a fact behind a FOUND item when the record is older than six months, or its status is `pending`, `stayed` or `upcoming`.
+One record per law fact that the modules cite as `(S: id)`. Don't read the whole file in a run. For each FOUND or PARTIAL item, read only the rows of the IDs it cites, quote the checked date, and re-check a fact when its record is more than six months old, its status is `pending`, `stayed` or `upcoming`, or its "how" is `secondary`.
 
 - **Status:** `in force`, `upcoming` (enacted, not yet in force), `pending` (a court or regulator hasn't decided), `stayed` (in force but enforcement is limited by a court), `platform rule` (a contract a platform enforces) or `guidance`.
-- **How:** `primary` means a primary or official text was read. `mirror` means a full-text copy was read because the official site refused the request. `secondary` means only law-firm or press summaries were found. Re-check `secondary` facts against a primary source before relying on them in a FOUND item.
+- **How:** `primary` means a primary or official text was read. `mirror` means a full-text copy was read because the official site refused the request. `secondary` means only law-firm or press summaries were found. Re-check `secondary` facts against a primary source before relying on them in a FOUND or PARTIAL item.
 
 | ID | Authority and provision | Status | In force from | Checked | How | Source |
 |---|---|---|---|---|---|---|
@@ -17,7 +17,7 @@ One record per law fact that the modules cite as `(S: id)`. Don't read this file
 | ca-arl | California Automatic Renewal Law, Bus. & Prof. Code §17600 and following, as amended by AB 2863 | in force | AB 2863 for contracts from 2025-07-01 | 2026-12-16 | mirror | https://leginfo.legislature.ca.gov/faces/billTextClient.xhtml?bill_id=202320240AB2863 |
 | ca-cipa-632 | Cal. Penal Code §632 and §632.7: recording confidential communications | in force | before 2026 | 2026-12-16 | secondary | https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=PEN&sectionNum=632. |
 | ca-cipa-637-2 | Cal. Penal Code §631 and §637.2(a): wiretap claims and damages | in force | before 2026 | 2026-12-16 | primary | https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=PEN&sectionNum=637.2. |
-| ca-sb1119 | California SB 1119 (Adam's Law, approved 2026-09-10), Bus. & Prof. Code §21810 and following: replaces SB 243's duties for minors | upcoming | 2027-07-01 | 2026-12-16 | secondary | https://leginfo.legislature.ca.gov/faces/billTextClient.xhtml?bill_id=202520260SB1119 |
+| ca-sb1119 | California SB 1119 (Adam's Law, Ch. 190, approved 2026-09-10), Bus. & Prof. Code §21810 and following; removal of SB 243's duties for minors on 2027-01-01 (default date, not confirmed) | upcoming | 2027-07-01 | 2026-12-16 | secondary | https://leginfo.legislature.ca.gov/faces/billTextClient.xhtml?bill_id=202520260SB1119 |
 | ca-sb122 | California SB 122 (Stats. 2026, Ch. 23): sales and use tax on digital products, including SaaS | upcoming | 2027-01-01 | 2026-12-16 | primary | https://cdtfa.ca.gov/formspubs/l1036.pdf |
 | ca-sb243 | California SB 243 (Ch. 677), Bus. & Prof. Code §22601 and following: companion chatbots; §22605 remedy needs injury in fact | in force | 2026-01-01 | 2026-12-16 | primary | https://leginfo.legislature.ca.gov/faces/billTextClient.xhtml?bill_id=202520260SB243 |
 | ca-sb446 | California SB 446: breach notice within 30 days | in force | 2026-01-01 | 2026-12-16 | secondary | https://leginfo.legislature.ca.gov/faces/billTextClient.xhtml?bill_id=202520260SB446 |
@@ -34,7 +34,7 @@ One record per law fact that the modules cite as `(S: id)`. Don't read this file
 | cjeu-c234-25 | CJEU C-234/25 Sky Österreich v VKI (2026-07-09): streaming is a digital service | in force | 2026-07-09 | 2026-12-16 | primary | https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A62025CJ0234 |
 | cjeu-c654-25 | CJEU C-654/25 (Google Fonts damages), AG opinion 2026-11-05 | pending | not decided | 2026-12-16 | primary | https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:62025CC0654 |
 | co-hb26-1223 | Colorado HB26-1223 (Ch. 379): sales and use tax on software delivered by any means, including remote access | upcoming | 2027-01-01 | 2026-12-16 | primary | https://leg.colorado.gov/bills/hb26-1223 |
-| co-sb26-189 | Colorado SB 26-189 (Ch. 131): consequential AI decisions; enforcement restrained in X.AI LLC v. Weiser, No. 1:26-cv-01515 (D. Colo.) | stayed | 2027-01-01 | 2026-12-16 | secondary | https://leg.colorado.gov/bills/sb26-189 |
+| co-sb26-189 | Colorado SB 26-189 (Ch. 131): consequential AI decisions; enforcement restrained in X.AI LLC v. Weiser, No. 1:26-cv-01515 (D. Colo.); a stipulated order holds back enforcement until 14 days after a preliminary-injunction ruling | upcoming | 2027-01-01 | 2026-12-16 | secondary | https://leg.colorado.gov/bills/sb26-189 |
 | coppa-faq | FTC, Complying with COPPA: Frequently Asked Questions (D.3, D.4, D.6, D.7, H.1, H.3) | guidance | current | 2026-12-16 | primary | https://www.ftc.gov/business-guidance/resources/complying-coppa-frequently-asked-questions |
 | coppa-rule | COPPA Rule, 16 CFR 312, as amended (90 FR 16918) | in force | 2025-06-23; compliance 2026-04-22 | 2026-12-16 | primary | https://www.ecfr.gov/current/title-16/chapter-I/subchapter-C/part-312 |
 | de-ddg-5 | Germany, Digitale-Dienste-Gesetz §5: imprint | in force | 2024-05-14 | 2026-12-16 | primary | https://www.gesetze-im-internet.de/ddg/__5.html |
@@ -45,7 +45,7 @@ One record per law fact that the modules cite as `(S: id)`. Don't read this file
 | eu-dsa | Digital Services Act, Regulation (EU) 2022/2065, Articles 3, 11 to 19 | in force | 2024-02-17 | 2026-12-16 | primary | https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A32022R2065 |
 | eu-eaa | European Accessibility Act, Directive (EU) 2019/882 | in force | 2025-06-28 | 2026-12-16 | secondary | https://eur-lex.europa.eu/eli/dir/2019/882/oj/eng |
 | eu-ecd-art5 | E-commerce Directive 2000/31/EC, Article 5 | in force | 2002 | 2026-12-16 | primary | https://eur-lex.europa.eu/eli/dir/2000/31/oj/eng |
-| eu-eprivacy | ePrivacy Directive 2002/58/EC, Article 5(3): consent to store or read information on a device | in force | 2011 (as amended) | 2026-12-16 | primary | https://eur-lex.europa.eu/eli/dir/2002/58/oj/eng |
+| eu-eprivacy | ePrivacy Directive 2002/58/EC, Article 5(3), as amended by Directive 2009/136/EC, Article 2(5): consent to store or read information on a device | in force | 2011-05-25 | 2026-12-16 | primary | https://eur-lex.europa.eu/legal-content/EN/ALL/?uri=CELEX%3A32009L0136 |
 | eu-odr-repeal | Regulation (EU) 2024/3228: ODR Regulation repealed | in force | 2025-07-20 | 2026-12-16 | primary | https://eur-lex.europa.eu/eli/reg/2024/3228/oj/eng |
 | eu-oss | EU VAT non-Union One Stop Shop for digital services | in force | 2021-07-01 | 2026-12-16 | secondary | https://vat-one-stop-shop.ec.europa.eu/one-stop-shop_en |
 | fcc-26-67 | FCC 26-67: exclusive opt-out methods and narrowed revoke-all rule, replacing the delayed revoke-all rule | in force | 2026-11-25 | 2026-12-16 | secondary | https://www.nelsonmullins.com/insights/alerts/fcc-download/all/fcc-adopts-overhaul-of-tcpa-consent-revocation-rules-revoke-all-narrowed-exclusive-opt-out-methods-permitted-and-fraud-alert-exemption-expanded |
@@ -87,6 +87,7 @@ One record per law fact that the modules cite as `(S: id)`. Don't read this file
 | uk-ico-fee | UK data protection fee, SI 2018/480, and UK GDPR Article 3 | in force | 2018 | 2026-12-16 | primary | https://www.legislation.gov.uk/uksi/2018/480/regulation/1 |
 | uk-osa | UK Online Safety Act 2023: illegal-content risk assessment for user-to-user services | in force | 2025-03-16 | 2026-12-16 | primary | https://www.ofcom.org.uk/online-safety/illegal-and-harmful-content/helping-small-services-navigate-the-online-safety-act |
 | uk-pecr-22 | UK PECR regulation 22: consent for marketing email | in force | 2003 | 2026-12-16 | secondary | https://ico.org.uk/for-organisations/direct-marketing-and-privacy-and-electronic-communications/guide-to-pecr/electronic-and-telephone-marketing/electronic-mail-marketing/ |
+| uk-pecr-6 | UK PECR regulation 6: consent to store or read information on a device | in force | 2011-05-26 | 2026-12-16 | secondary | https://www.legislation.gov.uk/uksi/2003/2426/regulation/6 |
 | uk-pecr-a1 | UK PECR Schedule A1 (SI 2026/82): statistics and preference exemptions | in force | 2026-02-05 | 2026-12-16 | primary | https://www.legislation.gov.uk/uksi/2003/2426/schedule/A1 |
 | uk-vat-nets | UK VAT for non-established sellers of digital services | in force | 2015-01-01 | 2026-12-16 | primary | https://www.gov.uk/guidance/the-vat-rules-if-you-supply-digital-services-to-private-consumers |
 | us-2258a | 18 USC 2258A, as amended by Pub. L. 118-59 (REPORT Act) | in force | 2024-05-07 | 2026-12-16 | primary | https://www.govinfo.gov/content/pkg/PLAW-118publ59/html/PLAW-118publ59.htm |

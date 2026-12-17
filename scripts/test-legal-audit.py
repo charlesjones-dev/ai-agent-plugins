@@ -16,7 +16,8 @@ links (every file in references/ is linked from SKILL.md, and every relative lin
 resolves), check IDs (unique, and every ID the text names exists), source citations
 (well formed, every `(S: id)` has a record, every record is used, and a line that cites
 an `upcoming` record states its start date), and the record fields (status, how it was
-checked, a real ISO date and an https URL).
+checked, a real ISO date and an https URL). It warns, without failing, when an `upcoming`
+record's start date has passed, so the record gets updated.
 
 Exits 1 and lists every failure. Standard library only.
 """
@@ -41,13 +42,24 @@ CHECK_MAX_WORDS = 650
 STATUSES = {"in force", "upcoming", "pending", "stayed", "platform rule", "guidance"}
 HOW = {"primary", "mirror", "secondary"}
 SOURCE_REF = re.compile(r"\(S: ([a-z0-9-]+(?:, [a-z0-9-]+)*)\)")
-ANY_SOURCE_REF = re.compile(r"\(S:[^)]*\)")
-ID_MENTION = re.compile(r"\b([CELPKUAM]\d{1,2})\b")
+OPENER = "(S:"
+ID_MENTION = re.compile(r"\b([A-Z]\d{1,2})\b")
 INCLUDED_IDS = re.compile(r"\(includes ([A-Z]\d+(?: and [A-Z]\d+)*)\)")
 LINK = re.compile(r"\]\(([^)#\s]+)(?:#[^)]*)?\)")
 CHECK_HEADING = re.compile(r"^## ([A-Z]\d+)\. ", re.M)
 
 failures = []
+warnings = []
+
+
+def valid_date(text):
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
+        return False
+    try:
+        date.fromisoformat(text)
+    except ValueError:
+        return False
+    return True
 
 
 def fail(message):
@@ -79,8 +91,10 @@ def check_skill():
             fail(f"description has {len(inner)} characters, over {DESCRIPTION_MAX_CHARS}")
         if not quoted and (": " in value or " #" in value or value[0] in "&*!|>%@`[{\"'"):
             fail("description is an unquoted YAML scalar that YAML can't parse; quote it")
-        if quoted and value[0] == '"' and '"' in inner:
-            fail("description has a double quote inside double quotes")
+        if quoted and value[0] == '"' and ('"' in inner or "\\" in inner):
+            fail("description has a double quote or a backslash inside double quotes")
+        if quoted and value[0] == "'" and "'" in inner.replace("''", ""):
+            fail("description has an unescaped single quote inside single quotes")
     if (SKILL_DIR / "checks.md").exists():
         fail("checks.md is back; the checks live in references/")
     linked = {Path(m).name for m in LINK.findall(text) if m.startswith("references/")}
@@ -123,6 +137,8 @@ def check_modules():
     for module, text in texts.items():
         if module.name != "sources.md":
             ids += CHECK_HEADING.findall(text)
+            for included in INCLUDED_IDS.findall(text):
+                ids += included.split(" and ")
     duplicates = sorted({i for i in ids if ids.count(i) > 1})
     if duplicates:
         fail(f"check IDs used twice: {', '.join(duplicates)}")
@@ -159,15 +175,17 @@ def check_sources(cited):
             fail(f"sources.md {source_id} has an empty field")
         if status in ("in force", "upcoming", "stayed") and not re.search(r"\d{4}", since):
             fail(f"sources.md {source_id} is {status} but its in-force column has no date")
-        if status == "upcoming" and not re.search(r"\d{4}-\d{2}-\d{2}", since):
-            fail(f"sources.md {source_id} is upcoming but has no full start date")
+        if status == "upcoming":
+            start = re.search(r"\d{4}-\d{2}-\d{2}", since)
+            if not start or not valid_date(start.group(0)):
+                fail(f"sources.md {source_id} is upcoming but has no valid start date")
+            elif date.fromisoformat(start.group(0)) <= date.today():
+                warnings.append(f"sources.md {source_id} is still upcoming, but its start date {start.group(0)} has passed; update its status")
         if status not in STATUSES:
             fail(f"sources.md {source_id} has status '{status}'")
         if how not in HOW:
             fail(f"sources.md {source_id} has how '{how}'")
-        try:
-            date.fromisoformat(checked)
-        except ValueError:
+        if not valid_date(checked):
             fail(f"sources.md {source_id} has checked date '{checked}'")
         if not url.startswith("https://"):
             fail(f"sources.md {source_id} has no https source")
@@ -191,8 +209,10 @@ def check_upcoming(texts, records):
                         start = re.search(r"\d{4}-\d{2}-\d{2}", record[3])
                         if start and start.group(0) not in line:
                             fail(f"{path.name} cites upcoming {source_id} without its start date {start.group(0)}")
-                    if status in ("pending", "stayed") and not re.search(r"pending|court|stay|re-check", line):
-                        fail(f"{path.name} cites {status} {source_id} without saying it is {status}")
+                    if status == "pending" and "pending" not in line:
+                        fail(f"{path.name} cites pending {source_id} without saying it is pending")
+                    if status == "stayed" and not re.search(r"stay|holds back|restrain", line):
+                        fail(f"{path.name} cites stayed {source_id} without saying enforcement is stayed")
 
 
 def main():
@@ -205,13 +225,17 @@ def main():
         if path.name == "sources.md":
             continue
         citing.append((path, text))
-        for marker in ANY_SOURCE_REF.findall(text):
-            if not SOURCE_REF.fullmatch(marker):
-                fail(f"{path.name} has a malformed citation {marker}")
+        start = text.find(OPENER)
+        while start != -1:
+            if not SOURCE_REF.match(text, start):
+                fail(f"{path.name} has a malformed citation at {text[start:start + 30]!r}")
+            start = text.find(OPENER, start + 1)
         for group in SOURCE_REF.findall(text):
             cited.update(group.split(", "))
     records = check_sources(cited)
     check_upcoming(citing, records)
+    for message in warnings:
+        print(f"WARN: {message}")
     if failures:
         print(f"{len(failures)} failure(s):")
         for message in failures:
