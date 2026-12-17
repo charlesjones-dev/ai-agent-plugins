@@ -7,6 +7,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.26.0] - 2026-12-16
+
+### Changed
+
+#### AI-Compliance Plugin (v1.2.2 → v1.3.0)
+
+`/compliance-legal-audit` now covers the legal traps that catch solo founders who build a SaaS with AI coding agents. Four models (Grok, Claude Fable, GPT and Gemini) researched the gaps independently, then reviewed the merged plan and checked each other's law facts against primary sources.
+
+- **Topic modules** — `checks.md` is replaced by modules in `references/`. The launch module runs on every app. Privacy, commerce, messaging, user content, AI and platforms load only when the code shows the feature, such as a charge call, an upload route or a model SDK. A test script keeps each module short.
+- **Launch checks (new)** — L1, marketing claims and social proof: placeholder testimonials, ratings, user counts and logos, and claims such as "SOC 2", "we never share data" or "we don't train on your data" that the code contradicts (FTC 16 CFR 465, FTC Act §5). L2, legal pages and seller identity: missing pages, template leftovers, stale EU ODR and Privacy Shield text, review gags, the seller's name and address, and a stored record of terms acceptance (CalOPPA, Cal. Bus. & Prof. Code §17538(d), the Consumer Review Fairness Act). L3, personal data in logs, analytics, error trackers and AI prompts. L4, personal data public by default.
+- **Commerce checks (new and extended)** — C5 now covers consent records, the AB 2863 reminder windows, ROSCA's terms before billing information, card-network trial rules and the UK subscription rules that start on 2027-01-01. K4 covers hidden fees, fake countdowns and stock counts, and "was" prices. K1 covers card data on the server and the processor's restricted list. K2 reports tax settings and notes that California and Colorado tax SaaS from 2027-01-01. K3 covers a DPA and subprocessor list for business customers.
+- **User content checks (new)** — U1, intimate-image removal within 48 hours under the Take It Down Act. U2, a way to report and preserve child abuse material (18 USC 2258A, which requires no scanning). U3, EU Digital Services Act basics for hosting services of every size.
+- **AI checks (new and extended)** — A1, bot disclosure and California's companion chatbot laws (SB 243, and SB 1119, which replaces SB 243's duties for minors from 2027-01-01 and adds child-safety duties from 2027-07-01). A2, AI provider terms, retention and training settings against the privacy policy. E7 adds the EU AI Act Article 5 bans that applied on 2026-12-02 and the California AI Transparency Act, which no longer has a user threshold after SB 1000.
+- **Platform checks (new)** — M1, App Store and Google Play review rules. M2, app store age-signal laws in Texas, Utah and California. M3, Google OAuth verification for restricted scopes. M4, scraping and third-party API terms.
+- **Privacy checks (new and extended)** — P1, health, biometric and recording data (Washington MHMDA, FTC Health Breach Notification Rule, Illinois BIPA, Cal. Penal Code §632). P2, consent withdrawal. E8 now traces deletion to files, vendors and backups, and checks that billing stops.
+- **Tripwires** — moving money for others, betting, telehealth, legal or tax advice, decisions about jobs, credit or housing, background checks and adult content are flagged for a specialist. The rest of the audit goes on.
+- **Questions** — at most four, asked after the code scan, each with a default if skipped.
+- **Report** — sorted by urgency, with who enforces each item, the modules loaded and skipped, a "Dates ahead" list, and an outside-the-repo checklist grouped by milestone (`references/outside-repo.md`).
+- **Law facts** — each fact cites a record in `references/sources.md` with its status, date in force, checked date and primary source. The audit re-checks a fact when it is old, pending, stayed or upcoming, or known only from secondary sources.
+
+### Fixed
+
+#### AI-Compliance Plugin
+
+- **E9** — said EU consumers lose the withdrawal right on digital services when they consent to immediate start. That rule covers digital content. A consumer of a service, such as SaaS, keeps the right and pays pro rata if they asked for the service to start (CRD Articles 14 and 16, CJEU C-234/25).
+- **E2** — said UK analytics cookies always need consent. Since 2026-02-05, cookies used only for statistics that improve the service, and preference cookies, need notice and a free opt-out instead (PECR Schedule A1). A third-party tool qualifies only when the provider uses the data for that purpose alone. California's opt-out can be the named link, an alternative link or opt-out signals, as the regulations allow. The CCPA's 100,000 test counts consumers whose data is bought, sold or shared, and the revenue threshold is $28,488,750 from 2027-01-01.
+- **C3** — said to check SB 690's status. It was signed on 2026-09-30 (Chapter 976). From 2027-01-01, it lets only the Attorney General bring §638.51 claims against private parties over websites and apps, and leaves §631 untouched.
+- **E10** — FCC 26-67 replaced the delayed revoke-all rule on 2026-11-25. A sender may name exclusive opt-out methods (an automated opt-out on the call, reply words, or a website or phone number) if every message discloses them. The standard opt-out words all count when reply text is named or no method is named, and opt-outs are honored within 10 business days.
+- **C1** — the amended COPPA Rule's compliance date (2026-04-22) has passed, and its new duties are listed. A child-labeled role is a strong sign, not proof, that a service is directed to children. App store age signals can create actual knowledge.
+- **C2** — the CJEU is deciding the Google Fonts damages questions (C-654/25, Advocate General opinion of 2026-11-05).
+- **E3** — the Supreme Court held on 2026-12-09 that any subscriber of a video provider is a VPPA "consumer" (Salazar v. Paramount Global).
+- **E5** — separates a risky setting from a breach, and no longer suggests querying a production database.
+- **E1** — a privacy policy may name categories of recipients. The strong finding is a promise the code contradicts.
+- **Procedure** — the untrusted-content rule now comes before the first read. The audit uses an existing build instead of starting one, checks a live URL from the repo only when the user confirms it, and redacts personal data from excerpts.
+- Marketplace metadata version bumped `3.25.0` → `3.26.0`.
+
 ## [3.25.0] - 2026-12-16
 
 ### Changed
@@ -2164,7 +2200,8 @@ New plugin for Swift / iOS / macOS development whose primary job is to catch rel
 
 - README.md, CLAUDE.md, individual plugin READMEs, and MIT license
 
-[Unreleased]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.25.0...HEAD
+[Unreleased]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.26.0...HEAD
+[3.26.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.25.0...v3.26.0
 [3.25.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.24.2...v3.25.0
 [3.24.2]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.24.1...v3.24.2
 [3.24.1]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.24.0...v3.24.1

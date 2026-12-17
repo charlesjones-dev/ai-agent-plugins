@@ -1,7 +1,7 @@
 {
   "name": "ai-compliance",
-  "version": "1.2.2",
-  "description": "Audits the licenses of your open-source dependencies, flags copyleft and missing-license risks, generates NOTICE or ATTRIBUTION files, and checks an app's code for legal risks that often catch small apps at launch: age screening (COPPA), Google Fonts (GDPR), session replay (CIPA), marketing email (CAN-SPAM), auto-renewal terms at checkout and DMCA setup for user uploads",
+  "version": "1.3.0",
+  "description": "Audits the licenses of your open-source dependencies, flags copyleft and missing-license risks, generates NOTICE or ATTRIBUTION files, and checks an app's code for legal risks that catch small apps and solo SaaS founders at launch: marketing claims and fake social proof, template legal pages, personal data in logs and AI prompts, checkout and auto-renewal terms, tax setup, card data, children's data, trackers and consent, marketing email and texts, user uploads, AI disclosure, and app store and Google OAuth rules",
   "author": {
     "name": "Charles Jones",
     "url": "https://charlesjones.dev"
@@ -24,6 +24,10 @@
     "coppa",
     "can-spam",
     "dmca",
+    "saas",
+    "launch",
+    "tax",
+    "app-store",
     "skills"
   ]
 }
