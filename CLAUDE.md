@@ -39,6 +39,8 @@ Each plugin has a Claude Code manifest at `plugins/{plugin-name}/.claude-plugin/
 
 `python3 scripts/test-performance-ci.py` runs ai-performance's `performance-ci/scripts/ci_timings.py` against a fake `gh` and sample GitHub Actions runs, jobs and logs. Run it after changing that script.
 
+`python3 scripts/test-legal-audit.py` checks ai-compliance's `/compliance-legal-audit`: the size budgets of `SKILL.md` and each module in `references/`, that `SKILL.md` links every module, and that every `(S: id)` law fact has a dated record in `references/sources.md`. Run it after changing that skill. When a law fact changes, update its record's status and checked date.
+
 ### Plugin Organization
 
 Plugins are organized under the `plugins/` directory:
