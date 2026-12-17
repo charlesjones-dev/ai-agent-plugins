@@ -22,7 +22,7 @@ Without the safe harbor, the service may face secondary liability. Statutory dam
 
 **Applies when** the app is public and mainly hosts user content, such as a community, a gallery, a forum, a marketplace with photos or chat with images. A notes app with no sharing is likely outside it.
 
-**What the law generally requires.** Since 2026-05-19, a covered platform must publish a clear, plain-language process for victims to request removal of non-consensual intimate images, including AI-generated ones. It must remove the image and known identical copies within 48 hours of a valid request. The FTC enforces it, with civil penalties up to $53,088 per violation, a maximum (S: us-take-it-down). The FTC sent warning letters on 2026-05-20.
+**What the law generally requires.** Since 2026-05-19, a covered platform must publish a clear, plain-language process for victims to request removal of non-consensual intimate images, including AI-generated ones. It must remove the image within 48 hours of a valid request and make reasonable efforts to find and remove known identical copies. The FTC enforces it, with civil penalties up to $53,088 per violation, a maximum (S: us-take-it-down).
 
 **Search:** a report or flag control on each public item (`report|flag|abuse|moderat`), a published removal page, an admin queue with timestamps, removal that also finds identical copies (a content hash), and image generation from uploaded photos (`faceswap|undress|img2img`), which is a high-risk feature.
 
@@ -42,7 +42,7 @@ Without the safe harbor, the service may face secondary liability. Statutory dam
 
 **Applies when** EU users are a real audience (step 2, question 1). The duties below apply to hosting services of every size. A public site alone doesn't show a "substantial connection" to the EU, so applicability may stay unresolved (S: eu-dsa).
 
-**What the law generally requires.** A single contact point for authorities and one for users, with an electronic way to reach it. Terms that describe content restrictions and moderation. A notice-and-action mechanism that takes the reason, the URL, the notifier's name and email, and a good-faith statement. A statement of reasons to the user whose content is removed or restricted. Reporting suspected serious crimes that threaten life or safety. A provider with no EU establishment that offers services in the EU must name a legal representative there, with no size exemption. Micro and small platforms are exempt from the extra platform duties and transparency reports (S: eu-dsa).
+**What the law generally requires.** A single contact point for authorities and one for users, with an electronic way to reach it. Terms that describe content restrictions and moderation. A notice-and-action mechanism that takes the reason, the URL, the notifier's name and email (optional for reports of child sexual abuse material), and a good-faith statement. A statement of reasons to the user whose content is removed or restricted. Reporting suspected serious crimes that threaten life or safety. A provider with no EU establishment that offers services in the EU must name a legal representative there, with no size exemption. Micro and small platforms are exempt from the extra platform duties and transparency reports (S: eu-dsa).
 
 **Search:** a contact page with an email for users and authorities, a report form with the fields above, a moderation section in the Terms, and a notice to the user when their content is removed.
 

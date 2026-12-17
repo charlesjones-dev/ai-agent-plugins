@@ -11,16 +11,19 @@ must stay short, every module must be reachable from SKILL.md, and every law fac
 point to a dated record in references/sources.md.
 
 The cases cover size budgets (lines and words for SKILL.md, each module, each check
-section and the frontmatter description), links (every file in references/ is linked
-from SKILL.md, and every relative link resolves), source IDs (every `(S: id)` has a
-record, and every record is used), and the record fields (status, how it was checked,
-an ISO date and an https URL).
+section and the frontmatter description), a frontmatter description that YAML can parse,
+links (every file in references/ is linked from SKILL.md, and every relative link
+resolves), check IDs (unique, and every ID the text names exists), source citations
+(well formed, every `(S: id)` has a record, every record is used, and a line that cites
+an `upcoming` record states its start date), and the record fields (status, how it was
+checked, a real ISO date and an https URL).
 
 Exits 1 and lists every failure. Standard library only.
 """
 
 import re
 import sys
+from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -38,6 +41,9 @@ CHECK_MAX_WORDS = 650
 STATUSES = {"in force", "upcoming", "pending", "stayed", "platform rule", "guidance"}
 HOW = {"primary", "mirror", "secondary"}
 SOURCE_REF = re.compile(r"\(S: ([a-z0-9-]+(?:, [a-z0-9-]+)*)\)")
+ANY_SOURCE_REF = re.compile(r"\(S:[^)]*\)")
+ID_MENTION = re.compile(r"\b([CELPKUAM]\d{1,2})\b")
+INCLUDED_IDS = re.compile(r"\(includes ([A-Z]\d+(?: and [A-Z]\d+)*)\)")
 LINK = re.compile(r"\]\(([^)#\s]+)(?:#[^)]*)?\)")
 CHECK_HEADING = re.compile(r"^## ([A-Z]\d+)\. ", re.M)
 
@@ -65,8 +71,16 @@ def check_skill():
     description = re.search(r"^description: (.+)$", text, re.M)
     if not description:
         fail("SKILL.md has no description")
-    elif len(description.group(1)) > DESCRIPTION_MAX_CHARS:
-        fail(f"description has {len(description.group(1))} characters, over {DESCRIPTION_MAX_CHARS}")
+    else:
+        value = description.group(1)
+        quoted = len(value) > 1 and value[0] == value[-1] and value[0] in "\"'"
+        inner = value[1:-1] if quoted else value
+        if len(inner) > DESCRIPTION_MAX_CHARS:
+            fail(f"description has {len(inner)} characters, over {DESCRIPTION_MAX_CHARS}")
+        if not quoted and (": " in value or " #" in value or value[0] in "&*!|>%@`[{\"'"):
+            fail("description is an unquoted YAML scalar that YAML can't parse; quote it")
+        if quoted and value[0] == '"' and '"' in inner:
+            fail("description has a double quote inside double quotes")
     if (SKILL_DIR / "checks.md").exists():
         fail("checks.md is back; the checks live in references/")
     linked = {Path(m).name for m in LINK.findall(text) if m.startswith("references/")}
@@ -77,6 +91,7 @@ def check_skill():
 
 
 def check_links(path, text):
+    text = re.sub(r"`[^`\n]*`", "", text)
     for target in LINK.findall(text):
         if target.startswith(("http://", "https://", "mailto:")):
             continue
@@ -111,6 +126,15 @@ def check_modules():
     duplicates = sorted({i for i in ids if ids.count(i) > 1})
     if duplicates:
         fail(f"check IDs used twice: {', '.join(duplicates)}")
+    known = set(ids)
+    for module, text in texts.items():
+        for included in INCLUDED_IDS.findall(text):
+            known.update(included.split(" and "))
+    for path, text in [(SKILL_DIR / "SKILL.md", (SKILL_DIR / "SKILL.md").read_text()), *texts.items()]:
+        if path.name == "sources.md":
+            continue
+        for mention in sorted(set(ID_MENTION.findall(text)) - known):
+            fail(f"{path.name} names check {mention}, which no module defines")
     return texts
 
 
@@ -118,7 +142,10 @@ def check_sources(cited):
     text = (REFS / "sources.md").read_text()
     records = {}
     for line in text.splitlines():
-        if not line.startswith("| ") or line.startswith("| ID ") or line.startswith("|---"):
+        if line.startswith("|") and not line.startswith(("| ", "|---")):
+            fail(f"sources.md row isn't a table row: {line[:60]}")
+            continue
+        if not line.startswith("| ") or line.startswith("| ID "):
             continue
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
         if len(cells) != 7:
@@ -134,7 +161,9 @@ def check_sources(cited):
             fail(f"sources.md {source_id} has status '{status}'")
         if how not in HOW:
             fail(f"sources.md {source_id} has how '{how}'")
-        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", checked):
+        try:
+            date.fromisoformat(checked)
+        except ValueError:
             fail(f"sources.md {source_id} has checked date '{checked}'")
         if not url.startswith("https://"):
             fail(f"sources.md {source_id} has no https source")
@@ -142,20 +171,39 @@ def check_sources(cited):
         fail(f"(S: {source_id}) has no record in sources.md")
     for source_id in sorted(records.keys() - cited):
         fail(f"sources.md {source_id} is never cited")
+    return records
+
+
+def check_upcoming(texts, records):
+    for path, text in texts:
+        for line in text.splitlines():
+            for group in SOURCE_REF.findall(line):
+                for source_id in group.split(", "):
+                    record = records.get(source_id)
+                    if not record or record[2] != "upcoming":
+                        continue
+                    start = re.search(r"\d{4}-\d{2}-\d{2}", record[3])
+                    if start and start.group(0) not in line:
+                        fail(f"{path.name} cites upcoming {source_id} without its start date {start.group(0)}")
 
 
 def main():
     skill = check_skill()
-    check_links(SKILL_DIR / "SKILL.md", skill)
     texts = check_modules()
     cited = set()
+    citing = []
     for path, text in [(SKILL_DIR / "SKILL.md", skill), *texts.items()]:
         check_links(path, text)
         if path.name == "sources.md":
             continue
+        citing.append((path, text))
+        for marker in ANY_SOURCE_REF.findall(text):
+            if not SOURCE_REF.fullmatch(marker):
+                fail(f"{path.name} has a malformed citation {marker}")
         for group in SOURCE_REF.findall(text):
             cited.update(group.split(", "))
-    check_sources(cited)
+    records = check_sources(cited)
+    check_upcoming(citing, records)
     if failures:
         print(f"{len(failures)} failure(s):")
         for message in failures:

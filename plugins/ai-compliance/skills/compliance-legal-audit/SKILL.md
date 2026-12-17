@@ -1,6 +1,6 @@
 ---
 name: compliance-legal-audit
-description: Audit an app's code for legal risks that catch small apps and solo SaaS founders at launch, because nothing breaks when they're wrong. Always checks marketing claims and social proof, legal pages and seller identity, personal data sent to logs, analytics and AI, and public-by-default data. Loads more checks only for features the code has: payments, tax, auto-renewal and cancellation, trackers and consent, children, health and biometric data, email and texts, user uploads, AI features, app stores and Google OAuth. Each item gets applicability, a status, file:line evidence, confidence and a fix, plus a checklist of what to check outside the repo. An engineering review, not legal advice. Report-only until the user picks fixes. Use when the user runs /compliance-legal-audit, asks for a legal or compliance audit of their app or a launch check for legal risks, or asks about COPPA, GDPR, CIPA, CAN-SPAM, auto-renewal, DMCA, sales tax or app store rules in their code.
+description: "Audit an app's code for legal risks that catch small apps and solo SaaS founders at launch, because nothing breaks when they're wrong. Always checks marketing claims and social proof, legal pages and seller identity, personal data sent to logs, analytics and AI, and public-by-default data. Loads more checks only for features the code has: payments, tax, auto-renewal and cancellation, trackers and consent, children, health and biometric data, email and texts, user uploads, AI features, app stores and Google OAuth. Each item gets applicability, a status, file:line evidence, confidence and a fix, plus a checklist of what to check outside the repo. An engineering review, not legal advice. Report-only until the user picks fixes. Use when the user runs /compliance-legal-audit, asks for a legal or compliance audit of their app or a launch check for legal risks, or asks about COPPA, GDPR, CIPA, CAN-SPAM, auto-renewal, DMCA, sales tax or app store rules in their code."
 argument-hint: '[scope, e.g. "only email and checkout" or "skip ai"] [live URL]'
 ---
 
@@ -20,8 +20,8 @@ These rules come from real runs of this audit and from a review of it by four mo
 - **Don't invent problems.** Most apps have a few of these risks, not all of them. Report N/A and NOT FOUND as readily as FOUND.
 - **No finding without evidence.** Every FOUND or PARTIAL cites `file:line` and quotes the code or copy. Never call something fabricated, fake or deceptive unless the code shows it: a placeholder rendered in production, or a promise that the code contradicts. Otherwise ask the user to confirm the claim. If the evidence lives outside the repo, the status is CAN'T VERIFY FROM CODE.
 - **Don't quote penalties as what the user will pay.** Say whether a figure is a maximum, a fixed amount or a minimum, as the module labels it, with its source. Never add up per-visitor or per-email figures.
-- **Law facts carry a source and a date.** Each fact in a module ends with a source ID, such as `(S: ftc-465)`. [references/sources.md](references/sources.md) holds the record for each ID: provision, status, date in force, the date it was last checked and the primary source. Don't read that file in a normal run. Open it for an item that is FOUND when its fact is older than six months, or its status is `pending`, `stayed` or `upcoming`, and re-check that fact against the primary source if you have web access. Say in the report what you re-checked.
-- **A tripwire flags one topic.** When the code shows a regulated activity (see step 2), flag it for a specialist and give no advice on that topic. Run every other check as usual.
+- **Law facts carry a source and a date.** Each fact in a module ends with a source ID, such as `(S: ftc-465)`. [references/sources.md](references/sources.md) holds the record for each ID: provision, status, date in force, the date it was last checked, how it was checked and the source. Don't read the whole file. For each FOUND or PARTIAL item, read only the rows of the IDs it cites (`grep -E '^\| (id-1|id-2) ' references/sources.md`) and quote their checked date in the report. Re-check a fact against its primary source, if you have web access, when its checked date is more than six months old, its status is `pending`, `stayed` or `upcoming`, or its "how" is `secondary`. Say in the report what you re-checked.
+- **A tripwire flags one topic.** When the product does a regulated activity (see step 2), flag the licensing question for a specialist and don't answer it. Every module check still runs, including checks that overlap the activity.
 - **One repo per run.** Audit the repo you're in. If it has no app code, say so, list the app repos it points to, and stop.
 - **Read-only until the user answers, and keep private data out of the report.** Don't edit source files, commit, push or change vendor settings during the audit. The only file you write is the report. Quote code, not data: redact personal data, card data, customer identifiers, secrets and private contract terms from every excerpt.
 
@@ -38,30 +38,30 @@ Build a feature map from the code. For each row, cite the evidence or write "non
 | Feature | Evidence that turns on a module |
 |---|---|
 | Every public app | always: [launch.md](references/launch.md) and [outside-repo.md](references/outside-repo.md) |
-| Accounts, trackers, scripts, children or student signals, health, biometric or recording features | [privacy.md](references/privacy.md) |
-| A charge path: payment SDK, checkout call, pricing page, trial, subscription, refund | [commerce.md](references/commerce.md) |
+| Accounts, third-party scripts, fonts, CDNs or embeds, children or student signals, health, biometric or recording features | [privacy.md](references/privacy.md) |
+| A charge path (payment SDK, checkout call, pricing page, trial, subscription, refund), or team and organization plans that hold customers' own data | [commerce.md](references/commerce.md). Without a charge path, run only K3 |
 | An email or SMS send path, a newsletter or waitlist form, outbound calls | [messaging.md](references/messaging.md) |
 | Uploads, posts, comments, chat between users, public profiles or share links | [content.md](references/content.md) |
 | A model SDK or API, a chat persona, generated text, images, audio or video | [ai.md](references/ai.md) |
-| An iOS or Android app, in-app purchase, a Google OAuth scope beyond sign-in, a scraper or third-party API client | [platforms.md](references/platforms.md) |
+| An iOS or Android app, in-app purchase, a Google OAuth scope beyond sign-in, a scraper in runtime code, or a product built on another platform's API (a marketplace app, a social or data API). Ignore test folders and dev dependencies | [platforms.md](references/platforms.md) |
 
-Load a module only from concrete evidence, such as a charge call, an upload route, an SMS SDK, a health field or a store binary. Never load every module "to be safe". Search for the children and student signals in [privacy.md](references/privacy.md) C1 in every repo, because a child role in a general app is the miss that matters most.
+Load a module only from concrete evidence, such as a charge call, an upload route, an SMS SDK, a health field or a store binary. Never load every module "to be safe". In every repo, search role names, enums, copy and data fields for `child|kid|junior|minor|student|school|classroom|parent|guardian|grade|teen|family` and age fields (`birth|\bdob\b|birthday|year_of_birth`). A child or student role in a general app is the miss that matters most, so a real match loads privacy.md. After step 4, add any module that the built output or the live site triggers.
 
-**Tripwires.** Search the product copy, routes and data model for these activities. A match is a flag for a specialist, not a finding about the law:
+**Tripwires.** Search the product copy, routes and data model for these activities. The signals are starting points: read each hit, and flag a tripwire only when the copy, a route or the data model shows that the product does the activity. A flag goes to a specialist. It is not a finding about the law:
 
 | Activity | Signals |
 |---|---|
-| Moving or holding money for others, lending, crypto or tokens | `wallet`, `escrow`, `payout` to users, `balance`, `p2p`, `loan`, `token sale` |
-| Betting, lotteries, sweepstakes, prize draws | `bet`, `wager`, `raffle`, `sweepstake`, `lottery`, `casino` |
+| Moving or holding money for others, lending, crypto or tokens | `wallet`, `escrow`, `payout` to users, stored user funds, `p2p`, `loan`, `token sale` |
+| Betting, lotteries, sweepstakes, prize draws | `\bbets?\b`, `wager`, `raffle`, `sweepstake`, `lottery`, `casino` |
 | Health care, prescriptions, therapy, diagnosis | `telehealth`, `prescri`, `diagnos`, `therapist` |
 | Legal, tax or investment advice | `legal advice`, `tax return`, `investment advice` |
-| Decisions about jobs, credit, housing, insurance or education | `applicant`, `resume`, `tenant`, `credit score`, `underwrit`, `eligib` |
+| Decisions about jobs, credit, housing, insurance or education | `job applicant`, `candidate screening`, `tenant screening`, `credit score`, `underwrit`, `loan eligib` |
 | Background checks, people search, selling contact data | `background check`, `people search`, `lead list`, `enrich` |
-| Adult content | `nsfw`, `adult`, `18+` |
+| Adult content | `nsfw`, `explicit content`, `adult content` |
 
 For a match, say what the code shows, that the activity may need a license, registration or specialist review, and that the payment processor may restrict it. Then go on with the audit.
 
-**Questions.** After the map, ask at most four questions, only for facts the repo and knowledge base don't answer: (1) where the business is based and which regions it deliberately sells to, (2) consumers, businesses or both, and whether children or students use it, (3) who the seller of record is (own payment account or a Merchant of Record) and whether it takes money yet, (4) whether it handles health, biometric or other sensitive data. If your agent has a tool for clickable questions, use it. Every question has a default you state and use if the user skips it: sells worldwide, consumers, own payment account, no sensitive data. Ask for a legal name or address only when a picked fix needs it (step 6).
+**Questions.** After the map, ask at most four questions, only for facts the repo and knowledge base don't answer: (1) where the business is based and which regions it deliberately sells to, (2) consumers, businesses or both, and whether children or students use it, (3) who the seller of record is (own payment account or a Merchant of Record) and whether it takes money yet, (4) whether it handles health, biometric or other sensitive data. If your agent has a tool for clickable questions, use it. Every question has a default you state and use if the user skips it: based in the US and reachable worldwide, consumers and no children, own payment account, no sensitive data. When a skipped answer decides whether a law applies, record the item as "unresolved, assumed yes" rather than yes. Ask for a legal name or address only when a picked fix needs it (step 6).
 
 ## 3. Run the checks
 
@@ -108,8 +108,8 @@ Keep it short: about 300 lines before the appendix. Use this format:
 **Couldn't check:** ...
 **Fix:** <the change, or the non-code action, with exact copy and placeholders>
 
-## Fine or not applicable
-<one line per NOT FOUND item, and one line per skipped module>
+## Fine, not applicable or referred
+<one line per NOT FOUND, N/A and REFERRED item in a loaded module, with what you searched and, for REFERRED, which audit to run. One line per skipped module. CAN'T VERIFY FROM CODE items go to "Check outside the repo" or "Questions".>
 
 ## Dates ahead
 <at most five enacted rules that start or change within twelve months and touch this app>

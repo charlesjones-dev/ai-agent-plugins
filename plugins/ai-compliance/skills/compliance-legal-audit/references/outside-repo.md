@@ -4,11 +4,12 @@ The code can't show these. Put in the report only the items that the app's featu
 
 ## Before launch
 
-- **Legal entity.** The legal name the Terms, footer and receipts use, and the address to publish. A registered mailbox can stand in for a home address (S: ca-17538d).
+- **Legal entity.** The legal name the Terms, footer and receipts use, and the address to publish. A private mailbox can stand in for a home address only where it meets the statute's conditions (S: ca-17538d).
 - **Claims.** Written permission for each customer quote and logo, and the report behind each badge (L1).
 - **Live site.** The hosted legal pages, if a generator serves them, and scripts that a tag manager or the host injects (C3).
 - **Breach plan.** One page: who decides, who notifies, and the deadlines. GDPR gives 72 hours to notify the authority (S: gdpr-33). California gives 30 days to notify residents (S: ca-sb446). Every US state has a breach law.
 - **Specialist review** for each tripwire match (step 2).
+- **AI providers.** The billing tier and data settings in each provider's dashboard (A2).
 
 ## Before the first payment
 
@@ -42,5 +43,4 @@ The code can't show these. Put in the report only the items that the app's featu
 - **EU representative.** Under GDPR Article 27 for a business with no EU establishment that targets EU users (S: gdpr-27).
 - **UK ICO fee.** A controller outside the UK may owe it if it offers services to people in the UK or monitors them there (S: uk-ico-fee).
 - **Quebec.** The title and contact details of the person in charge of personal information, published on the site (S: qc-law25).
-- **AI providers.** The billing tier and data settings in each provider's dashboard (A2).
 - **Names.** A trademark search for the product name and domain before spending on the brand.

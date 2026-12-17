@@ -1,6 +1,6 @@
 # Platform checks
 
-Load when the repo has an iOS or Android app (`*.xcodeproj`, `Info.plist`, `AndroidManifest.xml`, `app.json` or `app.config.*` with native builds, `capacitor.config`, `pubspec.yaml`), a Google OAuth scope beyond basic sign-in, or a scraper or third-party API client. These rules are platform contracts, not law, but a platform enforces them at once: a rejected build, a blocked consent screen or a revoked key. Source IDs point to [sources.md](sources.md).
+Load when the repo has an iOS or Android app (`*.xcodeproj`, `Info.plist`, `AndroidManifest.xml`, `app.json` or `app.config.*` with native builds, `capacitor.config`, `pubspec.yaml`), a Google OAuth scope beyond basic sign-in, a scraper in runtime code, or a product built on another platform's API (a marketplace app, a social or data API). Ignore test folders and dev dependencies. These rules are platform contracts, not law, but a platform enforces them at once: a rejected build, a blocked consent screen or a revoked key. Source IDs point to [sources.md](sources.md).
 
 ## M1. App store review gates
 
@@ -38,4 +38,4 @@ Load when the repo has an iOS or Android app (`*.xcodeproj`, `Info.plist`, `Andr
 
 ## M4. Scraping and third-party APIs
 
-**Applies when** the app scrapes sites or depends on a third-party API (`puppeteer|playwright|cheerio|scrapy|firecrawl|apify|serpapi|yt-dlp`). Don't judge contract or access law. Name each target host and API, note whether the app stores personal data from them, and put "read each target's terms" on the outside-the-repo list. A platform can revoke a key or block the app at any time, so a business that depends on one API is a risk to name. Marketplace platforms may also require privacy webhooks, such as Shopify's `customers/redact`, `shop/redact` and `customers/data_request`.
+**Applies when** runtime code scrapes sites or the product depends on another platform's API (`puppeteer|playwright|cheerio|scrapy|firecrawl|apify|serpapi|yt-dlp`). Ignore these tools in test folders and dev dependencies. Don't judge contract or access law. Name each target host and API, note whether the app stores personal data from them, and put "read each target's terms" on the outside-the-repo list. A platform can revoke a key or block the app at any time, so a business that depends on one API is a risk to name. Marketplace platforms may also require privacy webhooks, such as Shopify's `customers/redact`, `shop/redact` and `customers/data_request`.
