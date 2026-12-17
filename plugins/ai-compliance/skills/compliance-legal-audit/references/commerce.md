@@ -19,7 +19,7 @@ Load when the code has a charge path: a payment SDK, a checkout call, a pricing 
 - Renewal copy near each button: `renew|recurring|automatically|cancel|per month|/mo|billed|until you cancel|trial`.
 - Consent and records: a checkbox or explicit text tied to the button; Stripe `consent_collection` and `custom_text`; a stored record with time, plan, price and terms version.
 - Reminders: scheduled jobs and webhooks such as `customer.subscription.trial_will_end`, `invoice.upcoming`, and price-change emails.
-- Cancellation: an online path and its steps. A path that obstructs or delays cancellation is a finding: it forces contact with support, asks for information beyond signing in, or sends the user through save offers with no direct cancel button. A short in-account path with one confirm step is fine, and so is a preformatted email the user can send at once.
+- Cancellation: an online path and its steps. A path that obstructs or delays cancellation is a finding: it forces contact with support, asks for more than a sign-in, or runs save offers with no direct cancel button. A short in-account path with one confirm step is fine, as is a preformatted email. Sign-in is allowed with the fallback above.
 
 **Confirm.** A hosted checkout page shows its own text, which the repo may not control. Mark its wording CAN'T VERIFY FROM CODE and list it. **Earlier runs missed** two of five checkout buttons, found only when a later change broke the typecheck. Trace callers before you report.
 
