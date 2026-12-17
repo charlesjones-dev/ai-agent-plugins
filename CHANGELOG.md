@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.25.0] - 2026-12-16
+
+### Changed
+
+#### AI-Workflow Plugin (v4.1.1 → v4.2.0)
+
+- **`/workflow-council`** — every run now starts by asking how many models sit on the council and which ones, unless the command names them. Before, the council asked once, saved the answer and used it silently from then on. The question recommends the council used last, or, the first time, three members: the newest flagship of each provider the route reaches, other than the session's own. The answer is saved, so the next run recommends it and an unattended run uses it.
+- **`/workflow-council`** — a council has at least three members unless the user seats fewer, in the command or in the question. An unattended run tops a smaller saved council up to three from the built-in default. When fewer than three other providers are reachable, the default fills the empty seats with another model family of the session's own provider.
+- **`/workflow-council`** — a member that can't be reached: with someone watching, the council asks whether to go on without it or fill its seat with the next default member. An unattended run fills the seat only when the council would drop below three members, and names both models in the report.
+- **`/workflow-babysit --council`** — step 0 asks the council question every run, with the last council recommended, instead of only when no council is saved.
+- Marketplace metadata version bumped `3.24.2` → `3.25.0`.
+
 ## [3.24.2] - 2026-12-16
 
 ### Fixed
@@ -2152,7 +2164,8 @@ New plugin for Swift / iOS / macOS development whose primary job is to catch rel
 
 - README.md, CLAUDE.md, individual plugin READMEs, and MIT license
 
-[Unreleased]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.24.2...HEAD
+[Unreleased]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.25.0...HEAD
+[3.25.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.24.2...v3.25.0
 [3.24.2]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.24.1...v3.24.2
 [3.24.1]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.24.0...v3.24.1
 [3.24.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.23.0...v3.24.0

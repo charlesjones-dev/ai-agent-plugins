@@ -1,6 +1,6 @@
 ---
 name: workflow-council
-description: "Reviews a change in a loop with models from several providers, by default the newest flagship of each provider the client reaches, other than the session's own. Each round they review read-only and give a verdict and a score. It fixes what they're right about and pushes back with evidence on the rest, until they approve or the round budget runs out. With one member it's a second-opinion loop. The first run asks which models sit on the council and saves the answer, or it asks every run when CLAUDE.md says so. Use when the user says 'council', 'sol loop' or 'second opinion', or asks for a review from another provider's model."
+description: "Reviews a change in a loop with models from several providers. Each run starts by asking how many models and which ones sit on the council, and recommends the last council used or, the first time, three: the newest flagship of each provider the client reaches, other than the session's own. Each round they review read-only and give a verdict and a score. It fixes what they're right about and pushes back with evidence on the rest, until they approve or the round budget runs out. With one member it's a second-opinion loop. Use when the user says 'council', 'sol loop' or 'second opinion', or asks for a review from another provider's model."
 argument-hint: "[members, such as gpt,grok] [--base <ref>] [--setup [repo]] [--rounds N] [--unattended] [PR number] [what to review]"
 ---
 
@@ -10,29 +10,39 @@ Get review from strong models of several providers, and loop until they agree th
 
 User provided: $ARGUMENTS
 
-`--unattended` means nobody is watching, as when the workflow-babysit skill runs the council. Then never ask the user anything. With no saved council, use the built-in default, unless [Ask every run](#ask-every-run) applies. A member that can't be reached is left out and named in the report, and a finding still disputed at the end is declined, with both sides written into the results.
+`--unattended` means nobody is watching, as when the workflow-babysit skill runs the council. Then never ask the user anything. Use the [recommended members](#recommended-members), unless [Ask every run](#ask-every-run) applies. A member that can't be reached is replaced as [The council question](#the-council-question) describes and named in the report, and a finding still disputed at the end is declined, with both sides written into the results.
 
-`--setup` runs the [first-run setup](#first-run-setup) even when a council is saved, saves the answer, and stops. `--setup repo` saves it for the current repository instead of for the user.
+`--setup` asks the [council question](#the-council-question), saves the answer, and stops. `--setup repo` saves it for the current repository instead of for the user.
 
 ## Members
+
+A council has at least three members, besides the agent that runs it. Only the user can seat fewer: by naming the members in the command, by picking fewer in the council question, or by asking for a second opinion.
+
+Take the members from the first of these that applies:
+
+1. **The arguments**, such as `gpt`, `gpt,grok` or `claude,gpt,grok`. "sol loop", or a request for a second opinion from one model, means that one member. "sol loop" means OpenAI's newest GPT Sol model. Ask nothing.
+2. **The [council question](#the-council-question)**, in every run where someone is watching. Ask it at the start of each run, even when a council is saved, so the user chooses how many models sit on the council and which ones.
+3. **With `--unattended`**, nobody can answer. Use the [recommended members](#recommended-members), and say in the report which ones you used and where they came from.
 
 ### Ask every run
 
 When the project's or user's CLAUDE.md says to ask which reviewer or models to use each time, the user's choice can't be saved or guessed:
 
-- Take the members from the arguments, or ask the [setup question](#first-run-setup) (steps 1 and 2 only). Ask it every run, and save nothing.
-- Don't read or write a saved council file, and don't use the built-in default.
+- Ask the council question every run as usual, but don't read or write a saved council file. Recommend the built-in default.
 - With `--unattended`, nobody can answer. If the arguments name no members, run no council, and say in the report that CLAUDE.md asks for a choice each run and nobody was there to make it.
 
-Otherwise take the members from the first of these that applies:
+### Recommended members
 
-1. The arguments, such as `gpt`, `gpt,grok` or `claude,gpt,grok`. "sol loop", or a request for a second opinion from one model, means that one member. "sol loop" means OpenAI's newest GPT Sol model.
-2. The repository's saved council: `.claude/workflow-council.json` in the repository root.
-3. The user's saved council: `~/.claude/workflow-council.json`.
-4. Council members named in the project's or user's CLAUDE.md or AGENTS.md. Older setups use this.
-5. Nothing saved: run the [first-run setup](#first-run-setup). With `--unattended`, don't ask. Use the built-in default instead, and say in the report that no council is saved and that `/workflow-council --setup` saves one.
+The council question recommends, and an unattended run uses, the first of these that exists:
 
-The built-in default is up to three members: the newest flagship model of each provider the route reaches, leaving out the provider of the model running this session, so every member is a second opinion. If more than three providers remain, take the first three the route lists. If no other provider is reachable, use the newest flagship of the session's own provider.
+1. The repository's saved council: `.claude/workflow-council.json` in the repository root.
+2. The user's saved council: `~/.claude/workflow-council.json`.
+3. Council members named in the project's or user's CLAUDE.md or AGENTS.md. Older setups use this.
+4. The built-in default.
+
+If that list has fewer than three members, add members from the built-in default, skipping providers already seated, until there are three.
+
+The built-in default is three members: the newest flagship model of each provider the route reaches, leaving out the provider of the model running this session, so every member is a second opinion. If more than three providers remain, take the first three the route lists. If fewer than three remain, fill the empty seats with the newest flagship of the session's own provider from a model family other than the session's model, then with other models of the providers already seated. If the route reaches fewer than three models in all, use every one it reaches, and say so.
 
 Resolve each member when you run, from the route's model list. Never hardcode a model ID from memory. Use high reasoning effort unless the saved council sets another.
 
@@ -54,22 +64,25 @@ Both files have the same format:
 - `effort` is optional. Use it where the route lets you set an effort. It defaults to `high`.
 - `provider` is optional. It picks the T3 Code provider or the CLI when more than one offers the model, such as Grok through both the Grok and Cursor providers.
 
+The council question saves each answer here, so the next run recommends the same council, and an unattended run, such as `/workflow-babysit --council`, uses it.
+
 If a file isn't valid JSON, or has no `members` list, say so. Then treat that file as missing.
 
-### First-run setup
+### The council question
 
 1. **Find the reachable models**, with the routes in step 2:
    - In T3 Code, call `orchestrator_capabilities`. Every provider that can run child tasks counts, with the newest flagship model in each family.
    - In Claude Code, a Claude subagent is always reachable. Check the CLIs with `command -v codex grok agent cursor-agent`, and check that `agent --version` reports Cursor.
-2. **Ask one question** with the AskUserQuestion tool, with `multiSelect: true`:
-   - Question: "Which models should sit on your council? Pick models from at least two providers." Header: "Council".
-   - Up to four options, one per reachable provider. Label each with the model family and its provider, such as "GPT Sol (OpenAI)". In the description, give the exact model the route offers now and the route, such as "gpt-6.1-sol through T3 Code".
-   - Mark the built-in default members "(Recommended)", and list them first. If more than four providers are reachable, name the others in the question, so the user can type one under "Other".
+2. **Ask one question** with the AskUserQuestion tool, with `multiSelect: true`, before the review starts:
+   - Question: "How many models, and which ones, should sit on this run's council? Each pick is one member. Pick at least three, from at least two providers. To add more, or an exact model ID or effort, type it under Other." Header: "Council".
+   - Up to four options, one model each. Label each with the model family and its provider, such as "GPT Sol (OpenAI)". In the description, give the exact model the route offers now, the route and the effort, such as "gpt-6.1-sol through T3 Code, high effort".
+   - List the [recommended members](#recommended-members) first, and mark each one "(Recommended)". Fill any options left with the newest flagship of other reachable providers. If more models are reachable than fit, name them in the question, so the user can type one under Other.
+   - If the user picks fewer than three, go on with their picks. Don't add members to them.
    - Without the AskUserQuestion tool, ask in plain text with a numbered list, and wait for the answer.
-3. **Save the answer**, unless [Ask every run](#ask-every-run) applies. Then skip this step and step 4. Write `~/.claude/workflow-council.json`, or `.claude/workflow-council.json` in the repository root with `--setup repo`. Save family names, unless the user typed an exact model ID. Save `provider` only when more than one provider offers that model.
-4. **Tell the user in one line** where the council is saved, and that `/workflow-council --setup` or editing the file changes it. Then go on with the review, unless the run was `--setup`.
+3. **Save the answer**, unless [Ask every run](#ask-every-run) applies. With `--setup repo`, write `.claude/workflow-council.json` in the repository root. Otherwise write the saved council file the recommendation came from, or `~/.claude/workflow-council.json` when it came from CLAUDE.md or the built-in default. Save family names, unless the user typed an exact model ID. Save `provider` only when more than one provider offers that model.
+4. **Tell the user in one line** who sits on the council, and where the answer is saved. Then go on with the review, unless the run was `--setup`.
 
-If a member can't be reached, say which one and why, and ask whether to go on with the others (with `--unattended`, go on without it). Never put another model in its place on your own.
+If a member can't be reached, say which one and why. With someone watching, ask whether to go on without it or fill its seat with the next built-in default member from a provider not already seated. With `--unattended`, fill its seat that way only when the council would otherwise drop below three members, and name both models in the report. Never put another model in its place without one of these.
 
 ## Budget
 

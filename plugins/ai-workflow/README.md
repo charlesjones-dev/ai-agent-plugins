@@ -83,29 +83,30 @@ Before merging into staging, make sure the staging database and Redis services a
 
 ### `/workflow-council`
 
-Reviews a change in a loop with models from several providers, until they approve or the round budget runs out. Say "council" for up to three members, or "sol loop" or "second opinion" for one.
+Reviews a change in a loop with models from several providers, until they approve or the round budget runs out. Each run asks how many models sit on the council and which ones. Say "sol loop" or "second opinion" for one.
 
 #### What it does
 
-- Asks on its first run which models sit on your council. It lists only the models this machine can reach (T3 Code's providers, or the CLIs it finds), recommends the newest flagship of each provider other than the one running the session, and saves your answer to `~/.claude/workflow-council.json`. A repo can have its own council in `.claude/workflow-council.json`
+- Asks at the start of each run how many models sit on the council and which ones, unless the command names them. It lists only the models this machine can reach (T3 Code's providers, or the CLIs it finds). It recommends the council you used last, or, the first time, three members: the newest flagship of each provider other than the one running the session
+- Seats at least three members unless you pick fewer, and saves your answer to `~/.claude/workflow-council.json` for the next run. A repo can have its own council in `.claude/workflow-council.json`
 - Saves model families such as "GPT Sol", so the council moves to each new release by itself. An exact model ID in the file pins that model
-- Takes the members from the command first, then the repo's saved council, then yours. It never puts another model in place of one it can't reach
-- Asks every run, and saves nothing, when your CLAUDE.md says to ask which reviewer to use each time. An unattended run then skips the council unless the command names the members
+- Asks about a member it can't reach before it fills that seat with another model
+- Saves nothing when your CLAUDE.md says to ask which reviewer to use each time. An unattended run then skips the council unless the command names the members
 - Reaches each member through T3 Code's `delegate_task` in T3 Code. In plain Claude Code, it uses a subagent for Claude, and each provider's own CLI for the rest: the Codex CLI for OpenAI, the Grok CLI for xAI, and the Cursor CLI for any model Cursor offers. Every member reviews read-only, and the skill stops if one changes a file
 - Sends every member the same brief: the intent, what's out of scope, the checks run, and the diff. Each one replies with a verdict, a score out of 10 and findings ranked blocker, should or nit
 - Checks each finding itself, fixes what's right with the smallest change, pushes back with evidence on the rest, and declines nits as follow-ups. It keeps a ledger of every finding
 - Runs 3 rounds by default, and up to 5 for security, auth, data-loss or concurrency changes while a blocker or should finding stays open. It stops early when a round returns only nits
 - Puts a "Council review" table of scores per round in the PR description, and never pushes during the loop unless you asked it to
-- With `--unattended`, which `/workflow-babysit --council` uses, it asks nothing: it leaves out members it can't reach, and declines findings still disputed at the end, with both sides written down
+- With `--unattended`, which `/workflow-babysit --council` uses, it asks nothing: it uses the saved council, topped up to three members, fills a seat it can't reach only to keep three members, and declines findings still disputed at the end, with both sides written down
 
 #### Usage
 
 ```
-/workflow-council                     # Up to three members on the current change
+/workflow-council                     # Asks how many models and which ones, then reviews the current change
 /workflow-council gpt                 # One member: a second-opinion loop
 /workflow-council gpt,grok 142        # Two members on PR #142
 /workflow-council --rounds 5          # A longer budget
-/workflow-council --setup             # Choose your council again
+/workflow-council --setup             # Choose and save your council without a review
 /workflow-council --setup repo        # Save a council for this repo only
 /workflow-council --base HEAD         # Review only the uncommitted changes
 ```
@@ -186,7 +187,7 @@ ai-git and ai-rules are separate plugins. To keep using the moved skills, instal
 ## Plugin details
 
 - **Name:** AI-Workflow Plugin
-- **Version:** 4.1.1
+- **Version:** 4.2.0
 - **Skills:** `/workflow-babysit`, `/workflow-council`, `/workflow-takeover`, `/workflow-refresh`, and `workflow-pr-comments`, which Claude runs by itself
 - **License:** MIT
 - **Author:** Charles Jones
