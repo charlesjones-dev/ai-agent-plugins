@@ -56,7 +56,7 @@ Load a module only from concrete evidence, such as a charge call, an upload rout
 | Health care, prescriptions, therapy, diagnosis | `telehealth`, `prescri`, `diagnos`, `therapist` |
 | Legal, tax or investment advice | `legal advice`, `tax return`, `investment advice` |
 | Decisions about jobs, credit, housing, insurance or education | `job applicant`, `candidate screening`, `tenant screening`, `credit score`, `underwrit`, `loan eligib` |
-| Background checks, people search, selling contact data | `background check`, `people search`, `lead list`, `enrich` |
+| Background checks, people search, selling contact data | `background check`, `people search`, contact or lead lists sold to others |
 | Adult content | `nsfw`, `explicit content`, `adult content` |
 
 For a match, say what the code shows, that the activity may need a license, registration or specialist review, and that the payment processor may restrict it. Then go on with the audit.

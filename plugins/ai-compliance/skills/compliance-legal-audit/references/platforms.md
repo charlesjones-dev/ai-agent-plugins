@@ -4,6 +4,8 @@ Load when the repo has an iOS or Android app (`*.xcodeproj`, `Info.plist`, `Andr
 
 ## M1. App store review gates
 
+**Applies when** the repo ships an iOS or Android app. A web app skips M1 and M2.
+
 **What the rules generally require.** Read the current guidelines. Apple's page shows its "updated" date (S: apple-guidelines).
 - **Payments (Apple 3.1.1 and 3.1.2).** Digital goods and subscriptions sold inside the app generally use in-app purchase. Rules on links to outside purchase differ by storefront and change often, so read the current text. A subscription paywall shows the price, the period, how to cancel, and links to the Terms and Privacy Policy, with a restore-purchases button.
 - **Login (Apple 4.8).** An app that uses a third-party or social login for the primary account must also offer an equivalent login that limits data to name and email, lets users keep their email private, and collects no app interactions for ads without consent. Some apps are exempt, such as those that use only the company's own accounts.

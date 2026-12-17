@@ -157,6 +157,10 @@ def check_sources(cited):
         records[source_id] = cells
         if not provision or not since:
             fail(f"sources.md {source_id} has an empty field")
+        if status in ("in force", "upcoming", "stayed") and not re.search(r"\d{4}", since):
+            fail(f"sources.md {source_id} is {status} but its in-force column has no date")
+        if status == "upcoming" and not re.search(r"\d{4}-\d{2}-\d{2}", since):
+            fail(f"sources.md {source_id} is upcoming but has no full start date")
         if status not in STATUSES:
             fail(f"sources.md {source_id} has status '{status}'")
         if how not in HOW:
@@ -180,11 +184,15 @@ def check_upcoming(texts, records):
             for group in SOURCE_REF.findall(line):
                 for source_id in group.split(", "):
                     record = records.get(source_id)
-                    if not record or record[2] != "upcoming":
+                    if not record:
                         continue
-                    start = re.search(r"\d{4}-\d{2}-\d{2}", record[3])
-                    if start and start.group(0) not in line:
-                        fail(f"{path.name} cites upcoming {source_id} without its start date {start.group(0)}")
+                    status = record[2]
+                    if status == "upcoming":
+                        start = re.search(r"\d{4}-\d{2}-\d{2}", record[3])
+                        if start and start.group(0) not in line:
+                            fail(f"{path.name} cites upcoming {source_id} without its start date {start.group(0)}")
+                    if status in ("pending", "stayed") and not re.search(r"pending|court|stay|re-check", line):
+                        fail(f"{path.name} cites {status} {source_id} without saying it is {status}")
 
 
 def main():

@@ -45,7 +45,7 @@ Load when the code has a charge path: a payment SDK, a checkout call, a pricing 
 - **Withdrawal function.** Since 2026-06-19, member states require an easy-to-find "withdraw from contract" function for online contracts that carry the right, with a confirmation step and an acknowledgment of receipt on a durable medium, such as an email with the date and time (S: eu-2023-2673).
 - **Order button.** It must say that ordering creates an obligation to pay, such as "Pay now" or "Subscribe and pay" (S: eu-crd). Prices shown to consumers include taxes.
 
-**Search:** the request-to-start consent step and the information shown with it, the withdrawal function and its confirmation email, the final button label (`Subscribe|Start trial|Continue|Get started` fail; German strings without `zahlungspflichtig|kostenpflichtig`), refund wording across the Terms, pricing page, checkout and emails, and consumer prices shown `excl|\+ ?VAT`.
+**Search:** the request-to-start consent step and the information shown with it, the withdrawal function and its confirmation email, the label of the control that submits the paid order (a generic `Subscribe`, `Continue` or `Get started` on that control fails, and so do German labels without `zahlungspflichtig|kostenpflichtig`; a free-trial button is fine when payment comes at a later step), refund wording across the Terms, pricing page, checkout and emails, and consumer prices shown `excl|\+ ?VAT`.
 
 **Fix:** a request-to-start checkbox with pro rata refunds, a withdrawal link in the account and the confirmation email, a button that says the order costs money, and tax-inclusive consumer prices. With a Merchant of Record, its checkout usually handles this. List its pages outside the repo.
 

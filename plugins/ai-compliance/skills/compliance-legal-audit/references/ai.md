@@ -22,7 +22,7 @@ An app that calls a model API can be a provider, a deployer, or both. Don't deci
 **What the law generally requires.**
 - California makes it unlawful to use a bot to mislead a person about its artificial identity to sell something or influence a vote. A clear disclosure is a safe harbor (S: ca-17941).
 - California's companion chatbot law (SB 243), since 2026-01-01, requires an operator to disclose that the companion is AI, publish and follow a protocol for suicide and self-harm, and add safeguards when it knows a user is a minor. A person injured by a violation can sue for the greater of actual damages or $1,000 per violation, plus fees (S: ca-sb243). From 2027-07-01, SB 1119 replaces SB 243's duties for minors with an annual child-safety risk assessment, limits on ads and data sales to children, and a private action for children harmed by a violation (S: ca-sb1119).
-- New York's companion law (General Business Law Article 47) applies since 2025-11-05, and its Attorney General enforces it (S: ny-companion).
+- New York's companion law (General Business Law Article 47) applies since 2025-11-05. It requires telling users at the start, and at least every three hours, that they aren't talking to a person, and a protocol for users who express suicidal thoughts. Its Attorney General enforces it (S: ny-companion).
 
 **Search:** the chat component's first message and label; a human name or photo on a model's replies; "Talk to our team" buttons that open a model; persona prompts `girlfriend|boyfriend|companion|friend|therapist|coach|roleplay|character`; crisis handling `suicid|self.?harm|988|crisis`; age signals near the chat.
 

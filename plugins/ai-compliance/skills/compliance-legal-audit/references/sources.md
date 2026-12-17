@@ -69,7 +69,7 @@ One record per law fact that the modules cite as `(S: id)`. Don't read this file
 | il-bipa | Illinois BIPA, 740 ILCS 14/20, as amended by Public Act 103-0769 | in force | amendment 2024-08-02 | 2026-12-16 | primary | https://www.ilga.gov/documents/legislation/ilcs/documents/074000140K20.htm |
 | lg-muenchen-fonts | LG München I, 3 O 17493/20 (2022-01-20) | in force | 2022-01-20 | 2026-12-16 | secondary | https://www.gesetze-bayern.de/Content/Document/Y-300-Z-GRURRS-B-2022-N-612 |
 | ms-bulk | Microsoft Outlook.com bulk-sender requirements, error 550 5.7.515 | platform rule | 2025-05-05 | 2026-12-16 | primary | https://postmaster.outlook.com/policies.aspx |
-| ny-companion | New York General Business Law Article 47: AI companion models | in force | 2025-11-05 | 2026-12-16 | secondary | https://www.nysenate.gov/legislation/laws/GBS |
+| ny-companion | New York General Business Law Article 47 (§§1700 to 1704): AI companion models | in force | 2025-11-05 | 2026-12-16 | secondary | https://www.nysenate.gov/legislation/laws/GBS |
 | pci-saq-a | PCI DSS v4.0.1 SAQ A eligibility, script-attack criterion | platform rule | 2025-04-01 | 2026-12-16 | primary | https://blog.pcisecuritystandards.org/faq-clarifies-new-saq-a-eligibility-criteria-for-e-commerce-merchants |
 | play-data-safety | Google Play Data safety form | platform rule | current | 2026-12-16 | secondary | https://support.google.com/googleplay/android-developer/answer/10787469 |
 | play-deletion | Google Play account deletion requirements: in-app path and web link | platform rule | 2024-05-31 | 2026-12-16 | primary | https://support.google.com/googleplay/android-developer/answer/13327111 |
@@ -88,7 +88,7 @@ One record per law fact that the modules cite as `(S: id)`. Don't read this file
 | uk-osa | UK Online Safety Act 2023: illegal-content risk assessment for user-to-user services | in force | 2025-03-16 | 2026-12-16 | primary | https://www.ofcom.org.uk/online-safety/illegal-and-harmful-content/helping-small-services-navigate-the-online-safety-act |
 | uk-pecr-22 | UK PECR regulation 22: consent for marketing email | in force | 2003 | 2026-12-16 | secondary | https://ico.org.uk/for-organisations/direct-marketing-and-privacy-and-electronic-communications/guide-to-pecr/electronic-and-telephone-marketing/electronic-mail-marketing/ |
 | uk-pecr-a1 | UK PECR Schedule A1 (SI 2026/82): statistics and preference exemptions | in force | 2026-02-05 | 2026-12-16 | primary | https://www.legislation.gov.uk/uksi/2003/2426/schedule/A1 |
-| uk-vat-nets | UK VAT for non-established sellers of digital services | in force | current | 2026-12-16 | primary | https://www.gov.uk/guidance/the-vat-rules-if-you-supply-digital-services-to-private-consumers |
+| uk-vat-nets | UK VAT for non-established sellers of digital services | in force | 2015-01-01 | 2026-12-16 | primary | https://www.gov.uk/guidance/the-vat-rules-if-you-supply-digital-services-to-private-consumers |
 | us-2258a | 18 USC 2258A, as amended by Pub. L. 118-59 (REPORT Act) | in force | 2024-05-07 | 2026-12-16 | primary | https://www.govinfo.gov/content/pkg/PLAW-118publ59/html/PLAW-118publ59.htm |
 | us-copyright-504 | 17 USC 504(c): statutory damages | in force | 1976 | 2026-12-16 | primary | https://www.law.cornell.edu/uscode/text/17/504 |
 | us-crfa | Consumer Review Fairness Act, 15 USC 45b | in force | 2017-03-14 | 2026-12-16 | primary | https://uscode.house.gov/us/usc/t15/s45b/ |
