@@ -143,6 +143,9 @@ def check_modules():
     duplicates = sorted({i for i in ids if ids.count(i) > 1})
     if duplicates:
         fail(f"check IDs used twice: {', '.join(duplicates)}")
+    for check_id in sorted(set(ids)):
+        if check_id[0] not in ID_LETTERS:
+            fail(f"check {check_id} uses a letter that isn't in ID_LETTERS")
     known = set(ids)
     for module, text in texts.items():
         for included in INCLUDED_IDS.findall(text):
