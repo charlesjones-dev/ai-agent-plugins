@@ -48,6 +48,7 @@ Check each of these before you report it:
 - Tool names that aren't in this session's tool list. Tools get renamed, so a rule can name a tool that no longer exists.
 - Slash commands and skills that aren't in this session's skills list. Plugins rename and remove commands.
 - Model names and IDs older than the models available now.
+- Compressed-writing rules made for older models or to save tokens, such as "sacrifice grammar", "drop articles" or "write in fragments". They can make replies from newer models hard to read. Propose deleting that part and keep the rest of the rule, such as a limit on length.
 - Hosts, services, branches or environments the repo no longer uses, when the repo shows the replacement.
 - Dates in the past attached to "for now", "until" or "temporarily".
 

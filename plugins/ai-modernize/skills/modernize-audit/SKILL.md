@@ -289,7 +289,7 @@ For each selected assessment category:
 2. **Verify findings**: Read the actual code context to confirm each finding
 3. **Assess severity**: Score each finding based on impact, blast radius, and fix complexity
 4. **Document remediation**: Provide specific before/after code examples
-5. **Estimate AI-assisted fix time**: Estimate how long an AI-assisted developer would take to fix each issue
+5. **Estimate AI-assisted fix time**: Estimate each fix from [Time Estimates](#time-estimates)
 
 ### Step 4: Report Generation
 
@@ -344,7 +344,7 @@ Write 2-4 sentences characterizing the overall modernization state, highlighting
 
 **At a Glance**: [X] issues found - [X] critical - [X] high - [X] medium - [X] low
 
-**Modernization Score**: [X]/100 | **AI-Assisted Remediation Estimate**: [X] hours total
+**Modernization Score**: [X]/100 | **AI-Assisted Remediation Estimate**: [X-Y] min total
 
 ---
 
@@ -380,7 +380,7 @@ Write 2-4 sentences characterizing the overall modernization state, highlighting
 - **Impact**: [Technical impact and downstream consequences]
 - **Why Older AI Models Did This**: [Brief explanation of why older models generated this pattern]
 - **Recommendation**: [Specific fix guidance]
-- **AI-Assisted Fix Estimate**: [Time estimate assuming AI-assisted development]
+- **AI-Assisted Fix Estimate**: [X-Y min, from [Time Estimates](#time-estimates)]
 - **Fix Priority**: Immediate
 
 **Remediation**:
@@ -427,19 +427,19 @@ Write 2-4 sentences characterizing the overall modernization state, highlighting
 
 | Category | Findings | Critical | High | Medium | Low | AI-Assisted Fix Estimate |
 |----------|----------|----------|------|--------|-----|--------------------------|
-| SOLID/DRY/KISS Violations | X | X | X | X | X | Xh |
-| Type Safety & Language Misuse | X | X | X | X | X | Xh |
-| Error Handling | X | X | X | X | X | Xh |
-| Security Anti-patterns | X | X | X | X | X | Xh |
-| Performance Anti-patterns | X | X | X | X | X | Xh |
-| Testing Gaps | X | X | X | X | X | Xh |
-| Architecture Debt | X | X | X | X | X | Xh |
-| Frontend Debt | X | X | X | X | X | Xh |
-| Dependency Health | X | X | X | X | X | Xh |
-| AI Hallucination Artifacts | X | X | X | X | X | Xh |
-| Modern Pattern Gaps | X | X | X | X | X | Xh |
-| Configuration & DevOps Debt | X | X | X | X | X | Xh |
-| **Total** | **X** | **X** | **X** | **X** | **X** | **Xh** |
+| SOLID/DRY/KISS Violations | X | X | X | X | X | X-Y min |
+| Type Safety & Language Misuse | X | X | X | X | X | X-Y min |
+| Error Handling | X | X | X | X | X | X-Y min |
+| Security Anti-patterns | X | X | X | X | X | X-Y min |
+| Performance Anti-patterns | X | X | X | X | X | X-Y min |
+| Testing Gaps | X | X | X | X | X | X-Y min |
+| Architecture Debt | X | X | X | X | X | X-Y min |
+| Frontend Debt | X | X | X | X | X | X-Y min |
+| Dependency Health | X | X | X | X | X | X-Y min |
+| AI Hallucination Artifacts | X | X | X | X | X | X-Y min |
+| Modern Pattern Gaps | X | X | X | X | X | X-Y min |
+| Configuration & DevOps Debt | X | X | X | X | X | X-Y min |
+| **Total** | **X** | **X** | **X** | **X** | **X** | **X-Y min** |
 
 [Only include rows for categories that were assessed. Leave out categories skipped as not applicable.]
 
@@ -511,13 +511,13 @@ The Modernization Score (0-100) is calculated across the assessed categories. Ea
 ```
 
 **Improvement**: [What principle/pattern this fixes and why it matters]
-**AI-Assisted Fix Time**: [Estimate]
+**AI-Assisted Fix Time**: [X-Y min]
 
 ---
 
 ## Modernization Roadmap
 
-### Phase 1: Critical Fixes (AI-Assisted Estimate: Xh)
+### Phase 1: Critical Fixes (AI-Assisted Estimate: X-Y min)
 
 - [ ] [Fix referencing finding M-00X]
 - [ ] [Fix referencing finding M-00X]
@@ -525,7 +525,7 @@ The Modernization Score (0-100) is calculated across the assessed categories. Ea
 
 **Expected Impact**: Eliminate critical security risks and blocking issues
 
-### Phase 2: High Priority Modernization (AI-Assisted Estimate: Xh)
+### Phase 2: High Priority Modernization (AI-Assisted Estimate: X-Y min)
 
 - [ ] [Fix referencing high-severity findings]
 - [ ] [Fix referencing high-severity findings]
@@ -533,7 +533,7 @@ The Modernization Score (0-100) is calculated across the assessed categories. Ea
 
 **Expected Impact**: Significant code quality and maintainability improvements
 
-### Phase 3: Architecture & Pattern Modernization (AI-Assisted Estimate: Xh)
+### Phase 3: Architecture & Pattern Modernization (AI-Assisted Estimate: X-Y min)
 
 - [ ] [Fix referencing medium-severity findings]
 - [ ] [Fix referencing medium-severity findings]
@@ -541,7 +541,7 @@ The Modernization Score (0-100) is calculated across the assessed categories. Ea
 
 **Expected Impact**: Modern architecture patterns, improved developer experience
 
-### Phase 4: Polish & Best Practices (AI-Assisted Estimate: Xh)
+### Phase 4: Polish & Best Practices (AI-Assisted Estimate: X-Y min)
 
 - [ ] [Low-severity improvements]
 - [ ] [Modern pattern adoption]
@@ -557,13 +557,13 @@ The Modernization Score (0-100) is calculated across the assessed categories. Ea
 
 | Phase | Findings | AI-Assisted Estimate | Priority |
 |-------|----------|---------------------|----------|
-| Phase 1: Critical Fixes | X findings | Xh | Immediate |
-| Phase 2: High Priority | X findings | Xh | Within 1 week |
-| Phase 3: Architecture | X findings | Xh | Within 1 month |
-| Phase 4: Polish | X findings | Xh | Within 2 months |
-| **Total** | **X findings** | **Xh** | |
+| Phase 1: Critical Fixes | X findings | X-Y min | Immediate |
+| Phase 2: High Priority | X findings | X-Y min | Within 1 week |
+| Phase 3: Architecture | X findings | X-Y min | Within 1 month |
+| Phase 4: Polish | X findings | X-Y min | Within 2 months |
+| **Total** | **X findings** | **X-Y min** | |
 
-*All estimates assume AI-assisted development using current frontier models. Actual time may vary based on codebase complexity, testing requirements, and developer familiarity.*
+*Estimates cover a coding agent making the fixes and running the repo's checks. The total is estimated as one batch, so it can be lower than the sum of the phases. Not included: [code review, CI, deploys, data migration runs, testing on devices].*
 
 ---
 
@@ -583,7 +583,7 @@ This modernization assessment identified **X critical**, **Y high**, **Z medium*
 
 - **Modernization Score**: X/100
 - **Critical Issues**: X findings requiring immediate attention
-- **Total AI-Assisted Remediation Estimate**: Xh
+- **Total AI-Assisted Remediation Estimate**: X-Y min
 - **Recommendation**: [Prioritized next steps referencing roadmap phases]
 </template>
 
@@ -596,24 +596,27 @@ When determining finding severity, apply these criteria:
 - **MEDIUM**: Measurable code quality issues that affect developer productivity or could become problems at scale. Includes DRY violations, inconsistent patterns, missing tests for important flows, or outdated syntax.
 - **LOW**: Best practice improvements and modernization opportunities. Includes adopting newer syntax, minor performance tweaks, code organization improvements, or documentation gaps.
 
-## AI-Assisted Time Estimation Guidelines
+## Time Estimates
 
-All time estimates MUST assume AI-assisted development (using current frontier models). Guidelines:
+Estimate the time a coding agent needs to make the fix and run the repo's checks. When the user's or project's instructions have their own estimate rules or times, such as an Estimates section in CLAUDE.md, use those instead of this table.
 
-| Task Type | Manual Estimate | AI-Assisted Estimate | Speedup |
-|-----------|----------------|---------------------|---------|
-| Simple refactor (rename, extract function) | 15-30 min | 2-5 min | 5-6x |
-| Add input validation to an endpoint | 30-60 min | 5-10 min | 5-6x |
-| Fix N+1 query with eager loading | 30-60 min | 5-15 min | 4-5x |
-| Add comprehensive error handling to a module | 1-2 hours | 10-20 min | 5-6x |
-| Extract service layer from route handlers | 2-4 hours | 20-45 min | 5-6x |
-| Add TypeScript types to untyped module | 1-3 hours | 15-30 min | 4-6x |
-| Write integration tests for an API endpoint | 1-2 hours | 15-30 min | 4-5x |
-| Refactor component to modern patterns | 1-2 hours | 10-25 min | 4-6x |
-| Security hardening (headers, CORS, cookies) | 2-4 hours | 20-40 min | 5-6x |
-| Dependency updates with breaking changes | 2-8 hours | 30-90 min | 4-5x |
+These times were measured on about 1,400 Claude Code tasks across 33 repos in November and December 2026, most of them on Opus 5.5. Half of the tasks fell inside the typical range, and 1 in 10 took longer than the slow time.
 
-Use these as guidelines, adjusting for the specific complexity of each finding.
+| Size of the fix | Typical | Slow |
+|-----------------|---------|------|
+| Up to 50 changed lines: rename, config change, input check, one N+1 query | 1-6 min | 9 min |
+| 51-200 lines in about 7 files: error handling, types or tests for one module | 3-8 min | 13 min |
+| 201-600 lines in about 12 files: extract a service layer, harden security across routes | 5-12 min | 20 min |
+| 601-1,500 lines in about 20 files: migrate a group of components | 7-20 min | 30 min |
+| 1,501-4,000 lines in about 40 files: a pattern change across the codebase | 16-34 min | 55 min |
+| Over 4,000 lines in 55 or more files | 23-47 min | 65 min |
+| Dependency bump or security patch, even with few changed lines | 3-11 min | 15 min |
+| Database schema change or data migration code | 5-24 min | 36 min |
+
+- Predict the files and lines the fix changes, then pick the row. For a major upgrade that breaks code, use the row for the size of the code changes, when that is higher than the dependency row.
+- Estimate each phase and the total by their combined size. Don't add up the findings' estimates, because fixes overlap and the padding adds up.
+- Never give a manual or human-developer estimate.
+- List what an agent can't speed up on its own line, without a made-up number: code review, CI, deploys, data migration runs and testing on devices.
 
 ## Best Practices
 
@@ -637,7 +640,7 @@ Before finalizing a modernization assessment, verify:
 - Are all findings verified against actual source code (not assumptions)?
 - Do all findings include exact file paths and line numbers?
 - Are before/after code examples using actual code from the codebase?
-- Are AI-assisted time estimates realistic and consistent?
+- Do the time estimates follow [Time Estimates](#time-estimates), in minutes, with the total estimated as one batch?
 - Is the Modernization Score calculation transparent and defensible?
 - Does the roadmap follow a logical progression from critical to low priority?
 - Have existing strengths been acknowledged?

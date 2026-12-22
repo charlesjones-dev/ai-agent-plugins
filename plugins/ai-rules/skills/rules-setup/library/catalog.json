@@ -674,6 +674,26 @@
       ]
     },
     {
+      "id": "check-effort",
+      "title": "How much to check",
+      "group": "checks",
+      "summary": "Claude tests what it changed, runs the full suite once at the end, checks more on risky work, and judges other agents' objections by their evidence",
+      "heading": "## How much to check",
+      "aliases": [],
+      "requires": [],
+      "current": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-22",
+          "changes": "First release.",
+          "sha256": "f660619932d0f105d25be6ef0d7439927e83c0be43a1a43b4d1c6746b85e7d76"
+        }
+      ],
+      "modules": [],
+      "options": []
+    },
+    {
       "id": "performance-changes",
       "title": "Performance changes",
       "group": "checks",

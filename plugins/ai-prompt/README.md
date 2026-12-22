@@ -34,6 +34,8 @@ I'm undecided about the joke at the end. The draft is in toast.txt.
 
 The skill identifies what a specialist would check, which original material to use and how to tell whether the result works. It puts the experiment in the prompt for the next agent. Here, timing can settle what fits. You decide whether to keep the joke.
 
+For a task with no natural end, such as visual polish or a score to beat, the prompt also gets a time budget, a limit on review rounds and how much testing to do. It uses the limits you gave and leaves the others as blanks for you to fill in.
+
 ```text
 Shorten the wedding toast in toast.txt to two minutes. Keep the train story
 and check its details against the draft. Try two cuts of the introduction.
@@ -79,7 +81,7 @@ Add the team marketplace or copy this folder to `~/.cursor/plugins/local/ai-prom
 
 - **Name:** AI-Prompt Plugin
 - **Skills:** `/prompt-reframe`, `/prompt-sharpen`
-- **Version:** 1.0.0
+- **Version:** 1.1.0
 - **License:** MIT
 - **Author:** Charles Jones
 

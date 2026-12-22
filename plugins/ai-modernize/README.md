@@ -90,6 +90,7 @@ Reports are saved to `docs/modernize/` in the repository, with timestamped filen
 - File paths and line numbers for each finding
 - Before/after code examples for remediation
 - Phased modernization roadmap with prioritized checklist
+- Fix times in minutes, from a table measured on about 1,400 Claude Code tasks, or from your own Estimates rules in CLAUDE.md. Code review, CI and deploys are listed apart, without a made-up number
 - A "Why Older AI Models Did This" note on each finding
 
 ## Supported technology stacks
@@ -104,7 +105,7 @@ The plugin auto-detects the stack and adds language-specific checks for:
 
 | Field | Value |
 |-------|-------|
-| Version | 2.0.0 |
+| Version | 2.1.0 |
 | Author | [Charles Jones](https://charlesjones.dev) |
 | License | MIT |
 | Repository | [ai-agent-plugins](https://github.com/charlesjones-dev/ai-agent-plugins) |

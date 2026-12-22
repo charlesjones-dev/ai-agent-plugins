@@ -196,7 +196,7 @@
     {
       "name": "ai-rules",
       "source": "./plugins/ai-rules",
-      "description": "Adds, upgrades and removes versioned sections of standing instructions in CLAUDE.md through a wizard: code ownership, public and private repos, steps Claude does for the user, reply format, plain wording, messages to other people, PR and commit hygiene, estimates, personal data, Claude in Chrome, iOS simulators, local checks, performance changes, conclusions from checks and T3 Code rules. You pick the sections, modules and settings, and upgrades merge new versions into sections you edited. Also audits your CLAUDE.md files, going further than /doctor prompt-audit, for rules that restate Claude Code's own behavior, belong in a setting or hook, sit in the wrong file, or cost context for little gain, and cleans up their structure",
+      "description": "Adds, upgrades and removes versioned sections of standing instructions in CLAUDE.md through a wizard: code ownership, public and private repos, steps Claude does for the user, reply format, plain wording, messages to other people, PR and commit hygiene, estimates, personal data, Claude in Chrome, iOS simulators, local checks, how much to check, performance changes, conclusions from checks and T3 Code rules. You pick the sections, modules and settings, and upgrades merge new versions into sections you edited. Also audits your CLAUDE.md files, going further than /doctor prompt-audit, for rules that restate Claude Code's own behavior, belong in a setting or hook, sit in the wrong file, or cost context for little gain, and cleans up their structure. Measures how long your own Claude Code tasks take, so the estimates section fits your work",
       "version": "2.4.0",
       "keywords": [
         "ai",
@@ -229,7 +229,7 @@
       "name": "ai-modernize",
       "source": "./plugins/ai-modernize",
       "description": "Finds technical debt and anti-patterns in code written with older AI models or vibe coding, and saves a scored report with a prioritized roadmap. Takes its settings as arguments, and --defaults skips the setup questions for quick or unattended runs",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "keywords": [
         "ai",
         "modernization",
@@ -384,7 +384,7 @@
       "name": "ai-slop",
       "source": "./plugins/ai-slop",
       "description": "Audits a codebase's user-facing copy, layouts and metadata for AI-written tells and factual errors, such as a privacy policy that misses the trackers the code loads, reviews a web, iOS or Android screen for AI-generated design and fixes it in ordered passes once you approve a direction, rewrites a file or pasted text to remove AI writing patterns, prunes code comments that narrate the code or excuse a workaround, prunes tests that break on every refactor, check that a removed feature is gone or can never fail, and rebuilds a feature an agent just wrote as a simpler second version, keeping the first until you choose",
-      "version": "1.5.0",
+      "version": "1.6.0",
       "keywords": [
         "ai",
         "ai-slop",
@@ -500,7 +500,7 @@
       "name": "ai-prompt",
       "source": "./plugins/ai-prompt",
       "description": "Helps you name a problem or turn a task into a prompt with specific evidence, methods and checks. Both commands return text you can copy without doing the task or changing files",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "keywords": [
         "ai",
         "prompts",
