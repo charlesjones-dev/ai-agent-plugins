@@ -43,6 +43,7 @@ Several of these changes follow Anthropic's [Getting the most out of Opus 5.6](h
 ### Fixed
 
 - **`scripts/test-rules-library.py`** — the status test builds its sample upgrade from the Estimates section's first release, so a real new version of that section no longer clashes with it.
+- **`scripts/check-manifests.py`** — reads files as UTF-8, so it runs on Windows.
 
 ## [3.26.0] - 2026-12-16
 

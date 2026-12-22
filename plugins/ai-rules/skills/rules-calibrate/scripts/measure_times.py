@@ -219,6 +219,10 @@ def main():
             for task in tasks:
                 if task["calls"]:
                     folders |= task["cwd"]
+    gone = sum(1 for folder in folders if not os.path.isdir(folder))
+    if gone and not args.repos:
+        print(f"Skipped {gone} session folders that no longer exist, such as deleted worktrees. "
+              "Use --repos with the folder that holds your repos to find their commits.", file=sys.stderr)
     rows = match(sessions, read_commits(find_repos(folders, args.repos), since))
     models = collections.Counter(r["model"] for r in rows)
     rows = [r for r in rows if args.model in r["model"]]

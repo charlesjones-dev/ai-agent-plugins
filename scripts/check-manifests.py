@@ -76,7 +76,7 @@ def problem(msg):
 
 def load(path):
     try:
-        return json.loads(path.read_text())
+        return json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
         problem(f"{path.relative_to(ROOT)}: missing")
     except json.JSONDecodeError as e:
@@ -85,7 +85,7 @@ def load(path):
 
 
 def frontmatter(skill_md):
-    text = skill_md.read_text()
+    text = skill_md.read_text(encoding="utf-8")
     if not text.startswith("---"):
         return ""
     parts = text.split("---", 2)
@@ -119,7 +119,7 @@ def check_command_map():
     for skill_md in ROOT.glob("plugins/*/skills/*/SKILL.md"):
         skills.setdefault(skill_md.parent.name, set()).add(skill_md.parent.parent.parent.name)
     rows = 0
-    for n, line in enumerate(COMMAND_MAP.read_text().splitlines(), 1):
+    for n, line in enumerate(COMMAND_MAP.read_text(encoding="utf-8").splitlines(), 1):
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
         if not line.lstrip().startswith("|") or len(cells) < 4 or cells[0] == "Old" or set(cells[0]) <= set("-: "):
             continue
@@ -211,7 +211,7 @@ def main():
             problem(f"{rel}: name must match the folder name and use lowercase letters, digits and hyphens")
         manual_only = re.search(r"^disable-model-invocation:\s*true\s*$", fm, re.M) is not None
         openai_yaml = skill_md.parent / "agents" / "openai.yaml"
-        has_policy = openai_yaml.exists() and openai_yaml.read_text() == OPENAI_YAML
+        has_policy = openai_yaml.exists() and openai_yaml.read_text(encoding="utf-8") == OPENAI_YAML
         if manual_only and not has_policy:
             problem(f"{rel}: disable-model-invocation is true, so agents/openai.yaml must contain:\n"
                     + "    " + OPENAI_YAML.replace("\n", "\n    ").rstrip())
@@ -226,7 +226,7 @@ def main():
             if not path.exists():
                 problem(f"{rel}: missing shared copy")
             else:
-                texts.append(path.read_text())
+                texts.append(path.read_text(encoding="utf-8"))
         if len(texts) == len(copies) and len(set(texts)) > 1:
             problem(f"{' and '.join(copies)} must be identical; edit both copies")
 
