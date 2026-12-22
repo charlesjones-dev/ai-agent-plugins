@@ -35,6 +35,7 @@ Briefly explain what would make this specific task more rigorous before giving t
 End in chat with one fenced text block containing only a self-contained prompt for the eventual agent. Include the original task and limits, then incorporate the relevant evidence, methods and checks above. Keep the same deliverable. Add no projects, permissions, purchases or extra reports.
 
 - For choices evidence can settle, ask the agent to run the smallest permitted experiment on a representative example. Specify what to hold constant and what to observe. Have the agent recommend an option based on the observations. If a test is unavailable, outside scope or inconclusive, have the agent say what remains unknown. Never imply a test already ran.
+- For a task with no natural end, such as visual polish, open-ended tuning or a score to beat, add a line that limits the work: a time budget, the most rounds of review and how much testing to do. Use the limits the user gave. Leave each missing one as a blank to fill in, such as `[time budget, for example 60 minutes]`, and list the blanks before the rewrite. Never choose the number yourself. Leave this out of a task with a clear finish.
 - For product decisions and personal preferences, have the agent explain the trade-offs and leave the choice to the user. For example, a timed reading can test whether a speech fits the slot. The speaker decides whether it should be funny.
 
 Stop after the block.

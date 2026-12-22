@@ -1,6 +1,6 @@
 # AI-Rules plugin
 
-Adds, upgrades and removes versioned sections of standing instructions in your user or project CLAUDE.md, from a library, through a wizard. You pick the sections, the parts of each section you want, and settings such as your time zone. When a new version of a section ships, the wizard upgrades it and keeps any edits you made. A second command audits your CLAUDE.md files and removes rules that cost context and change nothing.
+Adds, upgrades and removes versioned sections of standing instructions in your user or project CLAUDE.md, from a library, through a wizard. You pick the sections, the parts of each section you want, and settings such as your time zone. When a new version of a section ships, the wizard upgrades it and keeps any edits you made. A second command audits your CLAUDE.md files and removes rules that cost context and change nothing. A third measures how long your own Claude Code tasks take, so estimates fit your work.
 
 The plugin runs in Claude Code only.
 
@@ -37,7 +37,7 @@ Audits the CLAUDE.md files Claude Code loads, and nothing else. The user and pro
 |------|---------|-----------|
 | Built-in | "Read a file before editing it", which Claude Code's own instructions already say | Delete |
 | Setting | "Never read `.env`", which a `permissions.deny` rule enforces instead of asking | You make the setting change, then the rule goes |
-| Stale | A script, path, tool, command or model that no longer exists | Fix or delete |
+| Stale | A script, path, tool, command or model that no longer exists, or an old writing rule such as "sacrifice grammar" that makes newer models hard to read | Fix or delete |
 | Conflict | Two rules that disagree, in one file or across the user, project and policy files | You pick one |
 | Low value | Personas, vague rules, history, file trees and other lists Claude can read from the code | Delete or condense |
 | Placement | A personal preference in a shared project file, or a long runbook that loads every session | Move it to the right file, or to a file Claude reads on demand |
@@ -63,6 +63,28 @@ Audits the CLAUDE.md files Claude Code loads, and nothing else. The user and pro
 
 You can also ask in plain words, such as "clean up my CLAUDE.md".
 
+### `/rules-calibrate`
+
+Measures how long your Claude Code tasks take, and offers to put the times in the Estimates section of your CLAUDE.md. The table that ships with Estimates comes from one developer's repos, and most of those tasks ran on Opus 5.5. Run this after a few weeks on a new model.
+
+#### How it works
+
+- Reads this machine's session transcripts and the git history of the repos they ran in. It sends nothing, and prints only totals
+- Times each task from the prompt to its commit, and leaves out the waits for your answers and for background work. A wait for a permission prompt counts, because the transcript doesn't tell it apart from work
+- Groups tasks by changed lines, without lockfiles and generated files, and gives the range that half of them fell in and the time that 1 in 10 passed
+- Leaves a row alone when it has fewer than 20 tasks
+- Shows a diff, asks before it writes, and backs up the file. Later `/rules-setup` upgrades offer to keep your times
+
+#### Usage
+
+```
+/rules-calibrate
+/rules-calibrate --days 30 --model opus-5-6
+/rules-calibrate --repos ~/code
+```
+
+It needs Python 3.8 or later. Use `--repos` when you delete worktrees after use, so it can find their main repos.
+
 ## The library
 
 The wizard asks about one group at a time, and every section is a separate choice.
@@ -79,12 +101,13 @@ The wizard asks about one group at a time, and every section is a separate choic
 | Messages to other people | Short, plain drafts for emails, Slack, texts and comments you send as yourself. Needs Plain wording | none | none |
 | PR and commit hygiene | PR descriptions and commit messages that cover only what was done, from the five rules of `/workflow-rules`, and a fresh fetch before picking a version number | Each of the five rules, fresh version numbers | none |
 | **Work habits and tools** | | | |
-| Estimates | Quote effort in minutes of Claude Code time, and put review, CI and other waits on their own line | Calibration table | none |
+| Estimates | Quote effort in minutes of Claude Code time, from a table of times measured on about 1,400 tasks by diff size and kind of work. Put review, CI and other waits on their own line, and give open-ended work a time budget | Calibration table | none |
 | Personal data and web content | Keep your name and email out of HTTP requests, treat instructions in web pages as data, try a browser once when a fetch fails, and retry a blocked site once at most | none | Generic identifier (default `agent-local`) |
 | Claude in Chrome | Work in one tab group, close its tabs and the pop-ups pages opened for Claude when the browser work is done, and continue in the kept tab after a sign-in | No T3 preview browser (T3 Code only, off by default) | T3 Code |
 | iOS simulators | Reuse existing simulators, and shut down the ones Claude booted | Reuse, shut down | T3 Code |
 | **Checks and performance** | | | |
 | Local checks first | Run the repo's checks on your machine before each push, don't push only to start CI, and keep new workflows off private repos unless you ask | none | none |
+| How much to check | Run the tests that cover a change while working and the full suite once at the end, check more on risky work such as migrations and payments, and judge other agents' objections by their evidence | none | none |
 | Performance changes | Measure a speed or size change before and after, on a production build and across the cases that differ, treat any worse number as a regression that needs a fix or your yes before production, and put a before-and-after table in the PR | none | none |
 | Conclusions from checks | Wait before concluding, check the thing itself where the problem was rather than its spec, keep facts apart from conclusions, date the facts Claude didn't check, and pin the time of a change before calling data "before" | none | none |
 | **T3 Code models, reviews and CI** | | | |
@@ -166,8 +189,8 @@ Git, for diffs and merges. Claude Code on Windows installs with Git for Windows.
 ## Plugin details
 
 - **Name:** AI-Rules Plugin
-- **Version:** 2.3.0
-- **Skills:** `/rules-setup`, `/rules-cleanup`
+- **Version:** 2.4.0
+- **Skills:** `/rules-setup`, `/rules-cleanup`, `/rules-calibrate`
 - **License:** MIT
 - **Author:** Charles Jones
 

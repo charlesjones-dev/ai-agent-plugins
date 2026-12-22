@@ -1,6 +1,6 @@
 {
   "name": "ai-prompt",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Helps you name a problem or turn a task into a prompt with specific evidence, methods and checks. Both commands return text you can copy without doing the task or changing files",
   "author": {
     "name": "Charles Jones",

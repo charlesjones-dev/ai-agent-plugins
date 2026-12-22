@@ -7,6 +7,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.27.0] - 2026-12-22
+
+Several of these changes follow Anthropic's [Getting the most out of Opus 5.6](https://claude.dev/blog/getting-the-most-out-of-opus-5-6/).
+
+### Added
+
+#### AI-Rules Plugin (v2.3.0 → v2.4.0)
+
+- **`/rules-calibrate`** — measures how long your own Claude Code tasks take, from this machine's session transcripts and git history, and offers to put the times in the Estimates section of your CLAUDE.md. It sends nothing and prints only totals. `--model` counts one model's tasks, so you can measure a new model after a few weeks of use. Needs Python 3.8 or later.
+- **How much to check (1.0.0)** — a new section in the `/rules-setup` library. Claude runs the tests that cover a change while it works and the full suite once at the end, checks more on risky work such as migrations and payments, and judges another agent's objection by its evidence. Limits you set and permission checks still hold.
+- **`scripts/test-rules-calibrate.py`** — runs the measuring script on sample transcripts and a sample git repo.
+
+#### AI-Prompt Plugin (v1.0.0 → v1.1.0)
+
+- **`/prompt-sharpen`** — a prompt for a task with no natural end, such as visual polish or a score to beat, now gets a time budget, a limit on review rounds and how much testing to do. Limits you didn't give stay as blanks for you to fill in.
+
+#### AI-Slop Plugin (v1.5.0 → v1.6.0)
+
+- **`/slop-design`** — on a screen it rated heavy, a fresh subagent that hasn't seen the work critiques the screenshots once before the last round.
+
+### Changed
+
+#### AI-Rules Plugin (v2.3.0 → v2.4.0)
+
+- **Estimates (1.1.0)** — the calibration table now holds times measured on about 1,400 Claude Code tasks across 33 repos. It has 11 rows by diff size and kind of work, each with a typical range (half of the tasks) and a slow time (1 in 10 took longer). The old table had 6 rows and ran low on small work: 62% of the measured tasks that its two smallest rows cover took longer than the row said. Claude now predicts the files and lines first, then picks the row.
+- **Estimates (1.1.0), Opus 5.6** — Opus 5.6 checks its work more by default, so Claude quotes the upper half of a range on it, and two to three times the range for visual work. Open-ended work, such as a game or a score to beat, gets a time budget and a limit on rounds instead of an estimate. Most of the measured tasks ran on Opus 5.5.
+- **`/rules-cleanup`** — flags compressed-writing rules made for older models, such as "sacrifice grammar", because they can make replies from newer models hard to read.
+
+#### AI-Modernize Plugin (v2.0.0 → v2.1.0)
+
+- **`/modernize-audit`** — fix times are now ranges in minutes from the same measured table. The old table wasn't measured, and it compared each time with a manual estimate, which is gone. The total is estimated as one batch, waits such as code review and CI are listed without a number, and your own estimate rules in CLAUDE.md come first.
+- Marketplace metadata version bumped `3.26.0` → `3.27.0`.
+
+### Fixed
+
+- **`scripts/test-rules-library.py`** — the status test builds its sample upgrade from the Estimates section's first release, so a real new version of that section no longer clashes with it.
+- **`scripts/check-manifests.py`** — reads files as UTF-8, so it runs on Windows.
+
 ## [3.26.0] - 2026-12-16
 
 ### Changed
@@ -2200,7 +2238,8 @@ New plugin for Swift / iOS / macOS development whose primary job is to catch rel
 
 - README.md, CLAUDE.md, individual plugin READMEs, and MIT license
 
-[Unreleased]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.26.0...HEAD
+[Unreleased]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.27.0...HEAD
+[3.27.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.26.0...v3.27.0
 [3.26.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.25.0...v3.26.0
 [3.25.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.24.2...v3.25.0
 [3.24.2]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.24.1...v3.24.2

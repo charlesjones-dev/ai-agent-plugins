@@ -162,7 +162,8 @@ Reviews one screen for the signs of AI-generated design and fixes it the way a d
 5. Rates the screen heavy, light or clean. A clean screen gets at most three small refinements with exact values, and nothing else changes
 6. Proposes a direction taken from the product: its character, the one or two spots on the screen where color and detail belong, and one signature detail. Then it waits for you to steer
 7. Fixes the screen in nine passes: spacing, color, icons, copy, type, layout, details, visuals and motion
-8. Runs the project's checks, compares before and after screenshots when it has them, and reports each change with its old and new values
+8. Runs the project's checks, and compares before and after screenshots when it has them. On a screen it rated heavy, a fresh subagent that hasn't seen the work critiques the result once before the last round
+9. Reports each change with its old and new values
 
 On iOS it follows Apple's Human Interface Guidelines: semantic colors with light and dark appearances, Dynamic Type text styles, SF Symbols, safe areas, 44 pt touch targets, system materials instead of fake glows, native navigation and sheets, and Reduce Motion. On Android it follows Material 3: color scheme roles and dynamic color, the type scale, the 8 dp grid, 48 dp touch targets, shape tokens, window size classes for phones, foldables and tablets, edge-to-edge insets, and "Remove animations". Each platform has its own signs, such as the template purple theme left in an Android project or a hamburger menu forced into an iOS app.
 
@@ -207,7 +208,7 @@ Cursor: add this repository as a team marketplace, or copy this folder to `~/.cu
 
 - **Name:** AI-Slop Plugin
 - **Skills:** `/slop-audit`, `/slop-rewrite`, `/slop-comments`, `/slop-tests`, `/slop-rebuild`, `/slop-design`
-- **Version:** 1.5.0
+- **Version:** 1.6.0
 - **License:** MIT
 - **Author:** Charles Jones
 

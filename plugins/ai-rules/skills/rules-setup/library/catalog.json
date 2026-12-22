@@ -486,20 +486,26 @@
       "heading": "## Estimates",
       "aliases": [],
       "requires": [],
-      "current": "1.0.0",
+      "current": "1.1.0",
       "versions": [
         {
           "version": "1.0.0",
           "date": "2026-11-03",
           "changes": "First release.",
           "sha256": "2cb9a324336b7e11cfcb03f2aeaeaba853d5d255b81a1755cf105be501300c5e"
+        },
+        {
+          "version": "1.1.0",
+          "date": "2026-12-22",
+          "changes": "The calibration table now holds times measured on about 1,400 tasks, by diff size and kind of work, with a slow-case time for each row. Small fixes went up from \"under 1 min\" to 1-6 min. New rules cover Opus 5.6, visual work and open-ended work, which gets a time budget instead of an estimate.",
+          "sha256": "246a7cc6aa09441a9bbd8b84567eb793f3a9a2bc556b201aaad150622ff40d1f"
         }
       ],
       "modules": [
         {
           "id": "calibration",
           "title": "Calibration table",
-          "summary": "A measured example and a table of typical Claude Code times",
+          "summary": "Measured Claude Code times by diff size and kind of work, with rules for Opus 5.6 and open-ended work",
           "default": true,
           "requires": [],
           "since": "1.0.0"
@@ -666,6 +672,26 @@
           "since": "1.0.0"
         }
       ]
+    },
+    {
+      "id": "check-effort",
+      "title": "How much to check",
+      "group": "checks",
+      "summary": "Claude tests what it changed, runs the full suite once at the end, checks more on risky work, and judges other agents' objections by their evidence",
+      "heading": "## How much to check",
+      "aliases": [],
+      "requires": [],
+      "current": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-22",
+          "changes": "First release.",
+          "sha256": "f660619932d0f105d25be6ef0d7439927e83c0be43a1a43b4d1c6746b85e7d76"
+        }
+      ],
+      "modules": [],
+      "options": []
     },
     {
       "id": "performance-changes",

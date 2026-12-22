@@ -197,6 +197,8 @@ def check_status():
         try:
             catalog = rules.load_catalog()
             sec = rules.section(catalog, "estimates")
+            # Start from the first release, so the fixture doesn't depend on the section's real versions.
+            sec["versions"] = sec["versions"][:1]
             # A fake 1.1.0 with one changed line, a new module and a new option with no default.
             old = rules.read_template("estimates", "1.0.0")
             new = old.replace("Quote implementation work in minutes", "Quote implementation work only in minutes")
