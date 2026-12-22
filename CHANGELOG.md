@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.27.0] - 2026-12-22
+
+### Changed
+
+#### AI-Rules Plugin (v2.3.0 → v2.4.0)
+
+- **Estimates (1.1.0)** — the calibration table now holds times measured on about 1,400 Claude Code tasks across 33 repos, taken from local session transcripts and matched to their commits. It has 11 rows by diff size and kind of work, each with a typical range (half of the tasks) and a slow time (1 in 10 took longer). The old table had 6 rows and ran low on small work: 62% of the measured tasks that its two smallest rows cover took longer than the row said. A new step tells Claude to predict the files and lines first, then pick the row.
+- **Estimates (1.1.0), Opus 5.6** — Opus 5.6 checks its work more by default, so Claude quotes the upper half of a range on it, and two to three times the range for visual work. Open-ended work, such as a game, a 3D scene or a score to beat, gets a time budget and a limit on rounds instead of an estimate. The comparisons come from Anthropic's [Getting the most out of Opus 5.6](https://claude.dev/blog/getting-the-most-out-of-opus-5-6/). Most of the measured tasks ran on Opus 5.5.
+- Marketplace metadata version bumped `3.26.0` → `3.27.0`.
+
+### Fixed
+
+- **`scripts/test-rules-library.py`** — the status test builds its sample upgrade from the Estimates section's first release, so a real new version of that section no longer clashes with it.
+
 ## [3.26.0] - 2026-12-16
 
 ### Changed
@@ -2200,7 +2214,8 @@ New plugin for Swift / iOS / macOS development whose primary job is to catch rel
 
 - README.md, CLAUDE.md, individual plugin READMEs, and MIT license
 
-[Unreleased]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.26.0...HEAD
+[Unreleased]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.27.0...HEAD
+[3.27.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.26.0...v3.27.0
 [3.26.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.25.0...v3.26.0
 [3.25.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.24.2...v3.25.0
 [3.24.2]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.24.1...v3.24.2
