@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.28.0] - 2026-12-22
+
+### Changed
+
+#### AI-Rules Plugin (v2.4.0 → v2.5.0)
+
+- **Reply format (2.3.0)** — says each rule about T3 scheduled task runs and launched threads once, where Claude needs it. The rules themselves are the same.
+- **T3 Code phase threads (1.3.1)** — shorter wording for the same rule: each brief says that the phase thread asks you directly.
+- Marketplace metadata version bumped `3.27.0` → `3.28.0`.
+
+### Fixed
+
+#### AI-Rules Plugin (v2.4.0 → v2.5.0)
+
+- **Reply format (2.3.0), T3 scheduled tasks** — the rules named an `update_scheduled_task` tool that T3 Code doesn't have. An update is a `schedule_task` call with a `scheduledTaskId`. A one-time check-in now uses T3 Code's one-time schedule instead of a repeating interval, and its run no longer deletes its own task, because T3 Code does that after the run succeeds.
+- **Reply format (2.3.0), blocked actions** — with click answers on, the section banned typed **Reply:** lines, but "Steps Claude does for the user" asks for one when the permission check blocks an action twice. That item is now the one exception.
+
+### Removed
+
+#### AI-Rules Plugin (v2.4.0 → v2.5.0)
+
+- **Personal data and web content (2.0.0)** — the general rule against personal details in web requests, because Claude Code's own instructions now have it. One line stays for what they leave out: the config files of third-party tools, and asking you before giving a site contact info, with your generic identifier as the suggestion.
+- **T3 Code CI waits (2.0.0)** — the rule against waiting for checks with `sleep` or a polling loop, because T3 Code's own instructions now have it.
+
 ## [3.27.0] - 2026-12-22
 
 Several of these changes follow Anthropic's [Getting the most out of Opus 5.6](https://claude.dev/blog/getting-the-most-out-of-opus-5-6/).
@@ -2238,7 +2262,8 @@ New plugin for Swift / iOS / macOS development whose primary job is to catch rel
 
 - README.md, CLAUDE.md, individual plugin READMEs, and MIT license
 
-[Unreleased]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.27.0...HEAD
+[Unreleased]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.28.0...HEAD
+[3.28.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.27.0...v3.28.0
 [3.27.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.26.0...v3.27.0
 [3.26.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.25.0...v3.26.0
 [3.25.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.24.2...v3.25.0

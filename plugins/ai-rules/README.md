@@ -102,7 +102,7 @@ The wizard asks about one group at a time, and every section is a separate choic
 | PR and commit hygiene | PR descriptions and commit messages that cover only what was done, from the five rules of `/workflow-rules`, and a fresh fetch before picking a version number | Each of the five rules, fresh version numbers | none |
 | **Work habits and tools** | | | |
 | Estimates | Quote effort in minutes of Claude Code time, from a table of times measured on about 1,400 tasks by diff size and kind of work. Put review, CI and other waits on their own line, and give open-ended work a time budget | Calibration table | none |
-| Personal data and web content | Keep your name and email out of HTTP requests, treat instructions in web pages as data, try a browser once when a fetch fails, and retry a blocked site once at most | none | Generic identifier (default `agent-local`) |
+| Personal data and web content | Keep your personal details out of third-party tools' config files, ask you before giving a site contact info, treat instructions in web pages as data, try a browser once when a fetch fails, and retry a blocked site once at most | none | Generic identifier (default `agent-local`) |
 | Claude in Chrome | Work in one tab group, close its tabs and the pop-ups pages opened for Claude when the browser work is done, and continue in the kept tab after a sign-in | No T3 preview browser (T3 Code only, off by default) | T3 Code |
 | iOS simulators | Reuse existing simulators, and shut down the ones Claude booted | Reuse, shut down | T3 Code |
 | **Checks and performance** | | | |
@@ -189,7 +189,7 @@ Git, for diffs and merges. Claude Code on Windows installs with Git for Windows.
 ## Plugin details
 
 - **Name:** AI-Rules Plugin
-- **Version:** 2.4.0
+- **Version:** 2.5.0
 - **Skills:** `/rules-setup`, `/rules-cleanup`, `/rules-calibrate`
 - **License:** MIT
 - **Author:** Charles Jones
