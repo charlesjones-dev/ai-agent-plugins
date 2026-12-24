@@ -1,6 +1,6 @@
 {
   "name": "ai-compliance",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Audits the licenses of your open-source dependencies, flags copyleft and missing-license risks, generates NOTICE or ATTRIBUTION files, and checks an app's code for legal risks that catch small apps and solo SaaS founders at launch: marketing claims and fake social proof, template legal pages, personal data in logs and AI prompts, checkout and auto-renewal terms, tax setup, card data, children's data, trackers and consent, marketing email and texts, user uploads, AI disclosure, and app store and Google OAuth rules",
   "author": {
     "name": "Charles Jones",

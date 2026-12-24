@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.29.0] - 2026-12-24
+
+### Added
+
+#### AI-Compliance Plugin (v1.3.0 → v1.4.0)
+
+- **`/compliance-legal-audit`, California age signals** — the app store age check (M2) now covers what AB 1043, as amended by AB 1856, asks of developers from January 1, 2027: the request at download and launch, the July 1, 2027 deadline for copies already installed, what a received signal means for the product's website, the limits on sharing it, and the rule against requesting a signal no law requires. A store app offered in California that makes no request is now a finding.
+- **`/compliance-legal-audit`, age signal code review** — for apps that already make the request, M2 checks the platform's own region check, Apple's entitlement, failed calls recorded as done, the bracket in logs or analytics, sign-in paths that skip an under-13 result, and the privacy policy's wording.
+- **`/compliance-legal-audit`, Alabama and Louisiana** — their app store laws join Texas and Utah in M2, with start dates and Alabama's pending rules. M2 also cites the CCPA's opt-in rule for users under 16.
+- **`/compliance-legal-audit`, outside the repo** — Apple's new age rating declarations, due January 12, 2027, the Declared Age Range capability, and device checks.
+
+### Changed
+
+#### AI-Compliance Plugin (v1.3.0 → v1.4.0)
+
+- **`/compliance-legal-audit`** — the platform module also loads for desktop apps in a store, and for a backend or website that shares accounts with a store app. The AB 1043 record now comes from the chaptered bill text instead of secondary summaries.
+- Marketplace metadata version bumped `3.28.0` → `3.29.0`.
+
 ## [3.28.0] - 2026-12-22
 
 ### Changed
@@ -2262,7 +2280,8 @@ New plugin for Swift / iOS / macOS development whose primary job is to catch rel
 
 - README.md, CLAUDE.md, individual plugin READMEs, and MIT license
 
-[Unreleased]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.28.0...HEAD
+[Unreleased]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.29.0...HEAD
+[3.29.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.28.0...v3.29.0
 [3.28.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.27.0...v3.28.0
 [3.27.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.26.0...v3.27.0
 [3.26.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.25.0...v3.26.0

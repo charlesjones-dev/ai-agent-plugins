@@ -95,7 +95,7 @@ It always runs the launch checks. It loads each other module only when the code 
 | Messaging | email, SMS or calls | Unsubscribe link and postal address (CAN-SPAM), consent before the first email outside the US, mailbox-provider rules, and marketing texts and AI voice calls (TCPA) |
 | User content | uploads, posts or chat | DMCA setup, intimate-image removal within 48 hours (Take It Down Act), a way to report and preserve child abuse material, and EU Digital Services Act basics |
 | AI | a model SDK or API | AI disclosure and output marking (EU AI Act, California), companion chatbot laws, and AI provider terms and data settings against the privacy policy |
-| Platforms | an iOS or Android app, extra Google OAuth scopes, a runtime scraper or a product built on another platform's API | App Store and Google Play review rules, app store age signals, Google OAuth verification for restricted scopes, and third-party API terms |
+| Platforms | an iOS or Android app, a desktop app in a store, a backend or website that shares accounts with a store app, extra Google OAuth scopes, a runtime scraper or a product built on another platform's API | App Store and Google Play review rules, app store age signals (California's AB 1043 from January 1, 2027, plus Texas, Alabama, Utah and Louisiana), Google OAuth verification for restricted scopes, and third-party API terms |
 
 It also flags regulated activities, such as moving money for others, betting, telehealth or decisions about jobs and credit, for a specialist, and goes on with the rest of the audit.
 
@@ -162,7 +162,7 @@ It saves the report to `docs/compliance/YYYY-MM-DD-HHMMSS-legal-audit.md` and en
 
 | Field | Value |
 |-------|-------|
-| Version | 1.3.0 |
+| Version | 1.4.0 |
 | Author | [Charles Jones](https://charlesjones.dev) |
 | License | MIT |
 | Repository | [ai-agent-plugins](https://github.com/charlesjones-dev/ai-agent-plugins) |

@@ -35,6 +35,8 @@ The code can't show these. Put in the report only the items that the app's featu
 ## Before an app store or Google OAuth launch
 
 - **Store declarations.** App Store Connect privacy labels, the Play Data safety form and Apple's EU trader status (M1).
+- **Age rating answers.** Apple's new Shared Location and Dating and Relationships declarations, due by 2027-01-12 (S: apple-age-rating), and the Age Assurance answer if the app requests an age range.
+- **Age signals.** The Declared Age Range capability on the App ID, and a check on a real device: Apple's sandbox age scenarios, and a build installed from Google Play (M2).
 - **Google verification.** The OAuth consent screen's verification status, and a CASA assessment for restricted scopes (M3).
 
 ## Before the first business customer or a push into the EU, UK or Canada
