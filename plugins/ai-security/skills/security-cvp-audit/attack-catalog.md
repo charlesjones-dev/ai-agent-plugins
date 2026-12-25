@@ -1,12 +1,15 @@
 # Attack catalog
 
-Raw material for step 3. Pick the items that apply, then rewrite each in the repo's own terms. Don't paste the list verbatim.
+Raw material for the attacker goals in stage 2. Pick the items that apply, then rewrite each in the repo's own terms. Don't paste the list verbatim.
 
 ## Every project
 
 - **Secrets:** keys committed to the repo or its history, keys shipped in client bundles or app binaries, tokens or keys written to logs.
 - **Dependencies:** whether open advisories are reachable from this code.
 - **CI/CD:** `${{ github.event.* }}` interpolated into `run:`, `pull_request_target` checking out PR code, unpinned third-party actions, broad `GITHUB_TOKEN` permissions, secrets reachable from fork PRs, publish workflows without provenance or OIDC.
+
+- **Broken rules:** state what must always hold in this project (every record is read through its owner, a balance never rises on a withdrawal, a token works once, the checked file is the installed file) and look for a path or input that breaks it. Try negative, zero, huge, repeated, missing and out-of-order input, and two requests at once.
+- **Needless exposure:** code the default configuration lets a stranger reach although nothing needs it, work done before sign-in, and pairs of options where one silently turns off the protection the other promises.
 
 ## Web app, SaaS, API
 
@@ -32,7 +35,7 @@ Raw material for step 3. Pick the items that apply, then rewrite each in the rep
 7. **OAuth:** PKCE, state checks, redirect handling, refresh and revocation, scopes requested versus needed.
 8. **Build config:** secrets in committed xcconfig files or the compiled binary.
 
-Verification note: `swift test` on a SwiftPM package is the friendliest option inside the sandbox. `xcodebuild test` doesn't run there, and without the optional Apple launch line, neither do `xcodegen` and `xcodebuild` builds. The audit model may then use an alternative harness, such as `swiftc` plus `xcrun xctest` on macOS, under the prompt's output contract: each test stays at `docs/security/tests/<path>.disabled`, staged `.swift` copies go in a `mktemp -d` directory and are deleted after each run, and build scripts and run logs go in `docs/security/harness/` with no `.swift` file there. A result counts as Confirmed only if the test would also compile and run unchanged in the real project. For each proof, the report gives the `xcodebuild test` command that runs it through the real project, and the fix session runs it.
+To prove these in the sandbox, see the Apple section of [proof-tests.md](references/proof-tests.md).
 
 ## Libraries and packages (npm, PyPI, SwiftPM, crates, gems)
 
@@ -41,6 +44,14 @@ Verification note: `swift test` on a SwiftPM package is the friendliest option i
 3. **Network:** fetching caller-supplied URLs (SSRF once embedded in a server), headless browsers loading untrusted pages (sandbox flags, `file://` access, reaching the local network), disabled TLS verification.
 4. **Package contents:** what a publish would ship (files listed by `npm pack --dry-run` or the built sdist and wheel, source maps, stray `.env` files), install scripts.
 5. **Downstream impact:** for each finding, which consumer configurations are exposed.
+
+## Apps that call a model
+
+1. **Steering:** text from users, web pages, documents or tool results that reaches a prompt and changes what the model does.
+2. **Borrowed authority:** tools that act with the server's rights instead of the user's, and approval steps the text can skip.
+3. **Leaks:** secrets or another user's data in the prompt, the reply, logs or a rendered link or image.
+4. **Trusting the output:** model text used unchecked in a query, shell, page, file path or access decision.
+5. **Cost:** prompts that loop, fan out or run up the bill.
 
 ## CLI tools, Claude Code plugins, hooks, MCP servers
 

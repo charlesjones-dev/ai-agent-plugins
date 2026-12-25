@@ -19,7 +19,7 @@ Once it's fixed, the release notes credit you unless you'd rather stay anonymous
 
 ## Scope
 
-This policy covers the marketplace catalogs, the plugins in `plugins/`, and the docs and examples in this repository.
+This policy covers the marketplace catalogs, the plugins in `plugins/`, and the docs and examples in this repository. The projects in `plugins/ai-security/evals/fixtures/` are test data and vulnerable on purpose, so they're out of scope.
 
 ## Using these plugins safely
 

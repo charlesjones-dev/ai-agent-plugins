@@ -7,6 +7,45 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.30.0] - 2026-12-25
+
+An overhaul of ai-security, and Claude desktop app support in ai-rules. No command was renamed or removed. **If you used `/security-supply-chain` or `/security-init` before, run them again** (see Fixed).
+
+### Added
+
+#### AI-Security Plugin (v3.0.1 → v4.0.0)
+
+- **Codex and Cursor support** — for every command except `/security-cvp-audit` and `/security-init`, which need Claude Code.
+- **`/security-advisory`** — helps an open-source maintainer check a vulnerability report, prepare a fix with a regression test, draft a private GitHub advisory and plan the disclosure. It sends nothing without a yes.
+- **`/security-audit`** — takes a depth (`quick`, `standard` or `deep`), reviews only what changed with `--changes`, and exports SARIF with `--sarif`. It makes several independent passes, searches for the same mistake elsewhere after each confirmed finding, rates severity against your threat model, and checks results from Semgrep, gitleaks, OSV-Scanner and CodeQL.
+- **Tests** — `scripts/test-security-audit.py`, and an eval suite that measures whether the audits find and fix planted bugs without false alarms.
+
+#### AI-Rules Plugin (v2.5.0 → v2.6.0)
+
+- **Claude desktop app** — `/rules-setup` asks which apps you use, and one CLAUDE.md can hold rules for T3 Code and the desktop app side by side. Reply format, Steps Claude does for the user and iOS simulators have rules for the desktop app. The T3 Code rules are the same.
+
+### Changed
+
+#### AI-Security Plugin (v3.0.1 → v4.0.0)
+
+- **`/security-cvp-audit`** — audits, triages and fixes in one sandboxed session, and stops before committing. It no longer writes prompts to paste into other sessions. Prompts you saved still work. It recommends Claude Opus 5.6.
+- **Audit reports** — use JSON schema 1.2, say whether a test or a source trace confirms each finding, and stay out of git by default. Reports in 1.0 and 1.1 still work. A tool that accepts only 1.1 needs an update.
+- **`/security-scan-dependencies`** — looks vulnerabilities up in the OSV database, and treats a missing header as hardening. The 0 to 100 score and the OWASP compliance table are gone, because the scan never measured them.
+- **`/security-supply-chain`** — also supports npm, Yarn and Bun.
+- **Narrower tool pre-approval** — some steps now ask for permission.
+
+### Fixed
+
+#### AI-Security Plugin (v3.0.1 → v4.0.0)
+
+- **`/security-supply-chain`** — wrote settings to `.npmrc`, where pnpm 11 and later ignore them. It now uses `pnpm-workspace.yaml` and checks that the setting is active.
+- **`/security-init`** — hid CI workflows, lockfiles and folders such as `packages/` from audits. It now denies secret files only, and offers to remove the old rules.
+- **`/security-scan-dependencies`** — cited a withdrawn CVE, and used a fetch tool that doesn't return response headers.
+
+#### AI-Rules Plugin (v2.5.0 → v2.6.0)
+
+- **Claude in Chrome** — the rule against T3 Code's preview browser no longer covers the desktop app's own browser.
+
 ## [3.29.0] - 2026-12-24
 
 ### Added
@@ -2280,7 +2319,8 @@ New plugin for Swift / iOS / macOS development whose primary job is to catch rel
 
 - README.md, CLAUDE.md, individual plugin READMEs, and MIT license
 
-[Unreleased]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.29.0...HEAD
+[Unreleased]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.30.0...HEAD
+[3.30.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.29.0...v3.30.0
 [3.29.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.28.0...v3.29.0
 [3.28.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.27.0...v3.28.0
 [3.27.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.26.0...v3.27.0

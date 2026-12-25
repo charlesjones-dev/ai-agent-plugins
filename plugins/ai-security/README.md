@@ -1,260 +1,237 @@
 # AI-Security plugin
 
-Reviews your code for security problems, plans a sandboxed audit on a stronger model, checks a live website, and protects your development setup.
+Audits code for security problems, proves what it can with failing tests, and tracks each finding from one audit to the next. It also helps open-source maintainers handle vulnerability reports in private, checks a live website, and protects your development setup. It runs in Claude Code, Codex and Cursor.
 
-## Quick start
+## Install
 
-Install from this marketplace:
+Claude Code:
 
 ```text
 /plugin marketplace add charlesjones-dev/ai-agent-plugins
 /plugin install ai-security@ai-agent-plugins
 ```
 
-Then open the repository you want to review and run:
+Codex:
 
-```text
-/ai-security:security-audit
+```bash
+codex plugin marketplace add charlesjones-dev/ai-agent-plugins
+codex plugin add ai-security@ai-agent-plugins
 ```
 
-To review a smaller part of the project, describe the scope:
+Cursor: add this repository as a team marketplace, or copy this folder to `~/.cursor/plugins/local/ai-security`. See the [Cursor install steps](../../README.md#cursor).
 
-```text
-/ai-security:security-audit ./server, exclude generated files
-```
+Then open the repository you want to review and run `/security-audit` (`$ai-security:security-audit` in Codex).
 
 ## Choose a command
 
-| Command | Use it to |
-| --- | --- |
-| `/ai-security:security-audit` | Review source code and save a report explaining possible problems, supporting evidence, and suggested fixes. |
-| `/ai-security:security-cvp-audit` | Plan an audit for a sandboxed session on a stronger model that proves each finding with a failing test, plus a prompt for verifying and fixing what it proves. Takes an optional focus and `--model <audit-model-id>`. |
-| `/ai-security:security-scan-dependencies` | Check a live website for visible outdated libraries, known vulnerabilities, and browser protection settings. Pass the URL and scope, or it asks for them. |
-| `/ai-security:security-init` | Set up Claude Code file-access rules for sensitive files such as credentials and environment files. |
-| `/ai-security:security-supply-chain` | Configure a pnpm project to delay installing newly published packages and keep automated builds aligned with its lockfile. |
+| You want to | Command | Runs in |
+| --- | --- | --- |
+| Audit a repository | `/security-audit [quick\|standard\|deep] [paths]` | All three |
+| Review a branch, or what changed since the last audit | `/security-audit --changes [base]` | All three |
+| Audit, triage and fix in one sandboxed session, where only a failing test confirms a finding | `/security-cvp-audit [focus]` | Claude Code |
+| Prove and fix findings you already have | `/security-cvp-audit fix [IDs]` | Claude Code |
+| Handle a vulnerability report, or draft a private advisory | `/security-advisory [report, finding ID or GHSA ID]` | All three |
+| Check how your project receives reports | `/security-advisory setup` | All three |
+| Check a live site's libraries and headers | `/security-scan-dependencies [URL] [scope]` | All three |
+| Make installs wait before they take new package releases | `/security-supply-chain [1d\|3d\|7d]` | All three |
+| Stop Claude Code from reading secret files | `/security-init` | Claude Code |
 
-Some hosts also accept short names, such as `/security-audit`.
+### Next to Claude Code's own tools
 
-The two setup commands show proposed configuration changes for approval. After using `security-init`, restart Claude Code for its settings to take effect. You don't need this step to run an audit. The supply-chain command checks pnpm compatibility before making changes.
+In Claude Code, Anthropic's [Claude Security plugin](https://code.claude.com/docs/en/claude-security) is the general scanner: it scans a repository or a change, verifies findings, suggests patches and has a GitHub Action. The built-in `/security-review` checks the pending changes on your branch. Start with those for a quick answer.
 
-## What to expect from an audit
+Use this plugin when you want one of these:
 
-By default, the audit reviews the current repository, including application code, background jobs, configuration, and dependencies. It checks suspected problems against the code and uses small local tests where practical. It doesn't need live infrastructure, vendor dashboards or a full test environment unless you ask for that scope.
+- a failing test for a confirmed finding, which becomes the regression test for its fix;
+- a record of every entry point and check, with what was read and what wasn't;
+- one list of findings across both audit commands, where each earlier finding gets an outcome and one that disappears doesn't count as fixed;
+- help with private disclosure as a maintainer;
+- the same audit in Codex or Cursor.
 
-Reports are saved inside your repository:
+You can combine them. `/security-audit` reads SARIF files from other scanners as leads, including the one the Claude Security plugin writes.
 
-```text
-docs/security/YYYY-MM-DD-HHMMSS-security-audit.md
-docs/security/YYYY-MM-DD-HHMMSS-security-audit.json
-```
+## Audits
 
-Git treats them like any other new file, so committing them is up to you. They describe weaknesses in your code, so think before committing them to a public repository. In a clone where `/security-cvp-audit` added `/docs/security/` to `.git/info/exclude`, git ignores them. See [What it writes](#what-it-writes).
+### Depth
 
-Start with the Markdown summary and table of contents, then jump to the findings you need. The matching JSON keeps the full evidence and commands for deeper review or automation. Reports explain:
+| | `quick` | `standard` (default) | `deep` |
+|---|---|---|---|
+| Discovery passes | 1 | 2 | 4 |
+| Reads | The riskiest entry points | Every entry point | Every entry point, the riskiest ones twice |
+| Proof tests | When one fits easily | High and Critical findings, where practical | Every confirmed finding, where practical |
+| Use it | For a first look | Between releases | For a first full audit, before a major release, or for code that handles money, sign-in or untrusted files |
 
-- What was reviewed, and which areas still need attention.
-- Confirmed problems, their likely impact, and recommended next steps.
-- Uncertain concerns, kept apart from confirmed problems and optional improvements.
-- Changes since a previous audit, when a previous report is selected or supplied.
+Each pass starts fresh and looks for something different: every entry point, an attacker's goals and the rules that must always hold, code that shouldn't be reachable, and what the other passes missed. Every candidate then goes through a separate step that tries to disprove it. After a finding is confirmed, the audit searches for the same mistake elsewhere.
 
-The audit uses at most two reviewers at a time by default and closes its workers when they finish. If the host can't manage workers reliably, the main assistant does the review itself. Reviewers add their evidence to one final report.
-
-You can ask the audit to compare against a specific report:
-
-```text
-/ai-security:security-audit compare against docs/security/<previous-report>.md
-```
-
-**Complete** means the agreed review work is finished. It can still say **follow-up remains** when a concern needs a production setting or vendor fact that the code can't answer. Those concerns stay visible with next steps. **Partial** means review work is unfinished, such as unread routes or required tests that were skipped.
-
-A finding that disappears from a report wasn't necessarily fixed. The comparison should explain what happened to it. Suggested fixes still need review and testing.
-
-Python 3.9+ is needed for automatic report checking and formatting. Without it, the assistant can produce a partial report and explain which checks it skipped.
-
-## Planning a sandboxed audit
-
-`/security-cvp-audit` plans a security audit for a separate, sandboxed session, so the strongest model you can use spends its time finding and proving bugs instead of learning the repo. Use it only on code you own or are authorized to test.
-
-It reads the repo, makes sure git ignores the audit's files under `docs/security/`, and writes two prompts and a checklist:
-
-- **An audit prompt** to paste into a new, sandboxed Claude Code session. It names this repo's attacker goals, files, banned commands, secret paths, production hosts and test commands.
-- **A launch checklist** for that session: dependencies, a clean working tree, a one-line launch that turns on auto mode and a strict sandbox, and a probe that confirms the sandbox is on.
-- **A fix prompt** for phase 3, which verifies each finding and fixes the ones you pick.
-
-CVP refers to [Anthropic's Cyber Verification Program](https://support.claude.com/en/articles/14604842-real-time-cyber-safeguards-on-claude-opus-and-sonnet), which gives qualifying users stronger cyber capabilities and fewer blocked requests. You don't need to be enrolled. The skill asks what authorizes the audit and writes only that into the prompt.
-
-### Which audit to use
-
-- `/security-audit` runs the audit in the current session and keeps Markdown and JSON reports that track findings across runs.
-- `/security-cvp-audit` plans an audit for a sandboxed session on a stronger model, which proves each finding with a failing test, and a separate session that fixes the findings you pick.
-- Claude Code's built-in `/security-review` checks the pending changes on your branch.
-
-### The three phases
-
-| Phase | Where it runs | Model tier | Sandboxed? | Network? | Output |
-|---|---|---|---|---|---|
-| 1. Plan (`/security-cvp-audit`) | A normal Claude Code session in the repo | Planning model: Opus-class | No | Only optional `gh` reads of GitHub alerts | Audit prompt, launch checklist and fix prompt, saved to `~/.claude/cvp-audit-prompts/`, plus a local ignore rule for the audit's files |
-| 2. Audit | A new session in the repo, launched in auto mode with a strict sandbox | Audit model: the strongest security-capable model you can use | Yes, strict | None. Third-party services are mocked | A report in `docs/security/`, one failing proof test per finding, archived as a `.disabled` file under `docs/security/tests/`, and any alternative-harness scripts and logs in `docs/security/harness/`. Nothing is fixed or committed |
-| 3. Fix | A normal session in the repo | Fixing model: Opus-class | No | Yes, for GitHub, CI and deploys, plus read-only provider checks you approve | Verified findings, a fix per change you pick with its proof test restored as the regression test, and an updated report |
-
-Opus-class means the current Opus model or one at least as capable (as of October 2026, Claude Opus 5.5). The audit model can be any model your account offers. Some with stronger security capabilities require enrollment in the Cyber Verification Program.
-
-### How the plan works
-
-1. Classifies the project (web app or API, Apple app, library, CLI or Claude Code plugin, Home Assistant integration, static site) and works out the owner from LICENSE, the manifest and the remote
-2. Asks what authorizes the audit: enrollment in the Cyber Verification Program, ownership or maintenance of the code, or an authorized third-party engagement. It never claims enrollment you didn't state
-3. Does read-only recon: entry points, auth and tenancy, untrusted-input sinks, billing, secrets (names only), integrations, CI and supply chain, deploy config, the test harness, earlier audits and project MCP servers. Earlier audits include the newest `/security-audit` report, whose findings it sorts into a retest list, open findings not to re-report, and items to settle. With `gh` signed in, it also reads open Dependabot and code-scanning alerts. On a large repo, a read-only Explore subagent does the breadth sweep while the skill reads the auth, tenancy, webhook and encryption code itself
-4. Picks 5 to 9 attacker goals from [`attack-catalog.md`](skills/security-cvp-audit/attack-catalog.md) and rewrites each in the repo's own actors, assets and files
-5. Fills in [`prompt-template.md`](skills/security-cvp-audit/prompt-template.md): the rules for this repo, up to 8 files to read first, the goals, a retest section for earlier findings, open alerts, and how to prove each finding. That means the test framework, a file name with a `cvp` marker placed by the repo's convention, an existing test whose mocking to copy, the libraries to mock, the single-file run command for each package, and an output contract: where the report, each test and any harness files end up, plus a check the audit runs before it finishes. It checks that every path it cites exists
-6. Fills in [`fix-prompt-template.md`](skills/security-cvp-audit/fix-prompt-template.md) for phase 3
-7. Adds the ignore rule to `.git/info/exclude` unless git already ignores the audit's files, saves both prompts outside the repo, copies the audit prompt to the clipboard, and replies with the path to each prompt, a checklist for the audit session and one for the fix session, and any warnings, such as a stale workspace build or tests that bind localhost ports. It doesn't print the prompts. Open the files to read or edit them
+A deep audit makes four passes where a quick one makes one, and uses more tokens to match. The audit shows the size of the code and the planned passes, and asks before it starts a standard or deep run, unless you named the depth.
 
 ```text
-/ai-security:security-cvp-audit
-/ai-security:security-cvp-audit billing
-/ai-security:security-cvp-audit src/auth --model <audit-model-id>
+/security-audit
+/security-audit deep src/api, exclude generated files
+/security-audit --changes main
+/security-audit compare against docs/security/<previous-report>.md
 ```
 
-The focus is optional: an area or a path. Most goals then land there, with enough of the surrounding map to find paths in. `--model` fills in the launch line. Without it, the checklist says `claude --model <audit-model>`, and you pick the strongest model your account offers for security work (`/model` lists them).
+### What you get
 
-### Phase 2: run the audit
+```text
+docs/security/YYYY-MM-DD-HHMMSS-security-audit.md     the report to read
+docs/security/YYYY-MM-DD-HHMMSS-security-audit.json   the full record
+docs/security/YYYY-MM-DD-HHMMSS-security-audit.sarif  with --sarif
+```
 
-Follow the printed checklist. In short:
+- **Confirmed findings**, each marked as proven by a test or confirmed by tracing the source, with its impact, what an attacker needs and a next step.
+- **Uncertain concerns**, kept apart from confirmed findings.
+- **Coverage and limits:** what was read, what wasn't, and why.
+- **What happened to earlier findings.**
 
-1. Outside the sandbox, install dependencies and check that `git status` is clean
-2. Start the audit session in the repo with the checklist's launch line:
-   ```bash
-   claude --model <audit-model-id> --permission-mode auto --settings '{"sandbox":{"enabled":true,"autoAllowBashIfSandboxed":true,"allowUnsandboxedCommands":false,"failIfUnavailable":true}}'
-   ```
-3. Check that the status bar shows `⏵⏵ auto mode on`, and that `/status` lists `Command line arguments` under setting sources
-4. Ask Claude to run `touch ~/sandbox-probe`. It should fail with `Operation not permitted` on macOS, or `Read-only file system` on Linux and WSL2
-5. Paste the prompt, and deny any network access you can't explain
-6. When it finishes, check that `git status` lists nothing and that the checklist's `find` check prints nothing
+**Complete** means the planned review is finished. It can still say that follow-up remains, when a concern depends on a production setting the code can't show. **Partial** means planned work is unfinished. Neither means the code is secure.
 
-The launch line replaces the `/sandbox` panel. Its settings last for that session only and write no file:
+### Reports stay out of git
 
-- `enabled` turns on the sandbox.
-- `autoAllowBashIfSandboxed` runs sandboxed commands without prompts (auto-allow).
-- `allowUnsandboxedCommands: false` turns on strict sandbox mode, so Claude can't retry a blocked command outside the sandbox. Set this way, it also makes the sandbox admin-required (Claude Code v2.1.285 or later): Claude Code ignores the repo's own `.claude/settings.json` and `.claude/settings.local.json` entries that would loosen it, such as `excludedCommands`, `allowWrite` and `allowedDomains`.
-- `failIfUnavailable` makes Claude Code exit at startup if the sandbox can't start, instead of running commands unsandboxed.
+Reports describe weaknesses you haven't fixed yet. The audit adds `/docs/security/` to `.git/info/exclude`, a local ignore file that is never committed, and tells you. If git already tracks other files there, it ignores only new audit reports. If your repository already commits its audit reports, it changes nothing and says so. To commit a report anyway, use `git add -f`.
 
-For an Apple app whose only harness is `xcodebuild`, the checklist also offers an optional launch line that adds the per-user temp folder (`getconf DARWIN_USER_TEMP_DIR`) to `sandbox.filesystem.allowWrite`. Foundation writes its temp files there rather than in `$TMPDIR`, so without it `xcodegen` and `xcodebuild` fail before compiling. With it, `xcodegen` and `xcodebuild build-for-testing` work, given DerivedData under `$TMPDIR` and `-disable-sandbox` for the compiler's macro plugins. `xcodebuild test` still doesn't, because the simulator and `testmanagerd` are out of reach. The extra folder is shared by every app you run, which is why the line is optional.
+### Threat model
 
-`/sandbox` won't open in that session, because command-line settings outrank the file it saves to. If you use [ai-statusline](../ai-statusline/), turn on its sandbox indicator to see when your settings turn the sandbox on.
+Severity depends on what your project protects and from whom. The audit reads `docs/security/threat-model.md`, or one you already keep for another scanner in `.claude-security/` or `.oss-scanner/`. Without one, it drafts one and offers to save it. The file can also hold your severity rubric and how you want reports and fixes written. See the [template](skills/security-audit/references/threat-model.md).
 
-The audit model maps the attack surface, hunts each goal, proves each finding with a failing test, and writes a report. It doesn't fix anything or commit. The prompt ends with an output contract that describes the end state rather than steps, so it holds however the runs went:
+A threat model can change a severity. It can't hide a finding.
 
-- the report at the exact path the prompt names;
-- each test, helper and fixture at `docs/security/tests/<path it runs from>.disabled`, whether or not it ever sat in the source tree;
-- anything else it keeps, such as alternative-harness scripts and run logs, in `docs/security/harness/`, with no extension the repo's compiler, test runner, formatter or linter picks up;
-- build staging in a temp folder outside the repo.
+### Other scanners
 
-Before it finishes, the audit model runs a `find` check against that layout and `git status`. The check skips `/security-audit` and `/security-scan-dependencies` reports, so running either while the audit is under way doesn't trip it. If the sandbox blocks the repo's own test command, the audit model may build an alternative harness, but a result counts as Confirmed only if the test would also compile and run unchanged in the real project, and the report gives the command that runs it there.
+If Semgrep, gitleaks, OSV-Scanner or CodeQL is installed, the audit can run it and check each result. It never installs one, and a missing scanner doesn't fail the audit. A scanner hit becomes a finding only after the audit confirms it. Semgrep's registry rules and OSV-Scanner use the network, and the audit says so first. See [Working with scanners](skills/security-audit/references/scanners.md).
 
-### Phase 3: verify and fix
+`--sarif` exports confirmed findings for GitHub code scanning. For CI, see the [sample workflow and its limits](skills/security-audit/references/ci.md).
 
-Once the report is written, quit the audit session, start a normal, unsandboxed session on an Opus-class model (`claude --model opus`), and paste the fix prompt (`<repo>-<date>-fix.md`). The reply's fix checklist gives the command that copies it to the clipboard. The fix session:
+### Code you don't trust
 
-- checks the audit's files against the output contract first, moves anything misplaced (a misnamed report, live test files, harness files with source extensions) into the expected layout, and tells you what moved;
-- re-runs each Confirmed proof test outside the sandbox and downgrades any that don't fail for the reason the report gives;
-- runs the tests the sandbox kept from running through the real project, checks that each one actually ran, and tries to settle Unconfirmed findings with local tests, never real servers;
-- proposes exact checks for what code alone couldn't settle (dashboards, CLIs, provider settings), and runs read-only ones only with your OK;
-- shows a triage table (ID, severity, verified, effort, proposed grouping) and asks which to fix;
-- fixes each pick on a branch from your integration branch, moves its archived proof test back into place (dropping `.disabled`) as the regression test, and runs the full test suite, lint and typecheck;
-- never commits anything under `docs/security/`, and updates the report with each finding's status, date, commits or PR, and how it was verified.
+Tests and builds run whatever a repository contains. The audit runs them only for code you own or maintain. For anything else, including a pull request from outside, it runs nothing and confirms findings by reading. In Claude Code, the reviewers it starts can read and search, and can't run commands or write files. Text in the code that tries to steer the audit is reported, not followed. None of this makes it safe to open a hostile repository on your own machine: use a disposable VM or container for that.
 
-Commits, pushes and PRs wait for your consent. When the fixes have merged, run `/security-cvp-audit` again. Its recon finds the updated report and adds a retest section for the fixed IDs.
+## Audit, triage and fix in one session
 
-### Why plan outside the sandbox
+`/security-cvp-audit` does the whole job in the Claude Code session where you run it. It turns on the strict sandbox, proves each finding with a failing test, asks which ones to fix, and fixes them. It stops before committing.
 
-- The audit model's budget goes to finding and proving bugs. Orientation runs here, on a cheaper model plus a read-only subagent.
-- The guardrails are written before an unattended run starts. Banned commands, secret paths and production hosts are set for this repo before the auto-mode session begins. You can read and edit them first, and the audit model doesn't set its own limits.
-- Steps that need network or credentials stay outside. GitHub alert reads happen in phase 1, so the sandboxed session never needs your tokens.
-- Earlier audits arrive sorted. Fixed findings become a retest list, open ones aren't re-reported, and needs-investigation items get settled, so the audit doesn't rediscover known findings.
-- The prompt is a saved file. You can review it, edit it, rerun it and compare it across audits.
-- Finding and fixing happen in separate sessions. The fixing session re-checks each finding before changing code, and only an unsandboxed session can push branches, open PRs and watch CI and deploys.
+```text
+/security-cvp-audit
+/security-cvp-audit billing
+/security-cvp-audit continue
+/security-cvp-audit fix CVP-02 SEC-0007
+```
 
-### Trade-offs
+1. **Setup.** It checks the model, who authorized the audit, the working tree, the sandbox settings and the MCP servers. It changes nothing yet.
+2. **Plan.** It maps the repository, picks 5 to 9 attacker goals, and shows you the goals, the test command, what it won't run, and what it changes on your machine. You say yes once.
+3. **Sandbox.** It turns the strict sandbox on for this project if it isn't on yet, then tries to write outside it. If that write isn't blocked, it runs nothing and gives you one command to restart with. `/security-cvp-audit continue` then picks up where it stopped.
+4. **Hunt.** Fresh reviewers look for bugs from several angles. The main session writes a failing test for each one. No test means the finding stays unconfirmed.
+5. **Challenge.** A reviewer who didn't find the bug tries to disprove it.
+6. **Triage.** You get one table and pick what to fix.
+7. **Fix.** On a local branch, each proof test becomes the regression test. It runs your checks, has a fresh reviewer look at the change, and shows you the diff. Commits, pushes and pull requests wait for your yes.
 
-- The chosen goals can anchor the audit model on what recon noticed. The prompt's method still requires a full attack-surface map before hunting, which offsets this.
-- The prompt goes stale as the code changes. If the code has moved since you generated it, run the skill again.
-- If budget doesn't matter, a short prompt with only the rules may find more bugs off the map.
+`fix` skips the audit and starts at step 6, with the findings of an earlier run of this command or of `/security-audit`. `--model <id>` says which model the audit should run on.
 
-### Requirements
+### The model
 
-- Claude Code v2.1.285 or later, with the sandbox and auto mode. Earlier versions let the audited repo's own settings loosen a sandbox set on the command line. The sandbox runs on macOS, Linux and WSL2. Linux and WSL2 also need `bubblewrap` and `socat`. On native Windows, Claude Code runs commands unsandboxed, so run the audit in WSL2. Auto mode needs a supported model, and an organization admin can turn it off. If your audit model doesn't offer auto mode, launch with `--permission-mode acceptEdits` instead. Auto-allow still runs sandboxed commands without prompts. Managed settings outrank `--settings`, so if your organization sets the sandbox keys, theirs apply.
-- Access to a strong audit model. Some require enrollment, such as models offered through the Cyber Verification Program.
-- Optionally, `gh` signed in, to include open Dependabot and code-scanning alerts.
-- Dependencies installed before launch, so the sandboxed session doesn't need the network.
+Run it on Claude Opus 5.6 (`/model claude-opus-5-6`), the recommended model as of December 2026. CVP is [Anthropic's Cyber Verification Program](https://support.claude.com/en/articles/14604842-cyber-verification-program), which gives qualifying users stronger cyber capabilities and fewer blocked requests. You don't need to be enrolled. Without it, the model may decline part of the work, and the report says which findings that left unconfirmed. The program's tiers don't cover Fable models.
+
+Program access covers your own code and products by default. Security work for a customer needs Anthropic's separate approval.
+
+### The sandbox
+
+**You can start with `/sandbox` already on.** The command checks that first and leaves it on. The audit itself needs no network. If a setup step does, such as installing dependencies or reading GitHub alerts, it asks once: allow the named hosts for that step, run the command yourself, or skip it. After setup it uses no network. Turn on **Strict sandbox mode** too, on the Overrides tab of `/sandbox`, so that nothing is retried outside.
+
+If the sandbox is off, it writes three settings to `.claude/settings.local.json`, which Claude Code reloads while the session runs: the sandbox is on, sandboxed commands don't ask, and nothing can be retried outside it. It never turns the sandbox off or loosens it. You do that with `/sandbox`, or in your own terminal, from the repository:
+
+```bash
+python3 <plugin folder>/skills/security-cvp-audit/scripts/sandbox.py off
+```
+
+That puts your earlier settings back. You may need it in the fix step for tests that open ports, `xcodebuild test`, or `gh`.
+
+- The sandbox runs on macOS, Linux and WSL2. Linux and WSL2 need `bubblewrap` and `socat`.
+- It limits shell commands. Claude's file tools follow your permission rules, and MCP servers run outside it. Add deny rules for secret files first, for example with `/security-init`.
+- A repository's own `.claude/settings.json` can loosen a sandbox that was turned on this way. The plan lists such entries. The restart command makes Claude Code ignore them (v2.1.285 or later).
+- **It limits accidents. It isn't a boundary against a hostile repository.** For code you don't trust, run the same command inside a disposable [VM or container](https://code.claude.com/docs/en/sandbox-environments).
 
 ### What it writes
 
-| File | Written in | Contents |
-|---|---|---|
-| `~/.claude/cvp-audit-prompts/<repo>-<date>.md` | Phase 1 | The audit prompt. Repos with more than about three independent deployables get one prompt per surface, with a suffix |
-| `~/.claude/cvp-audit-prompts/<repo>-<date>-fix.md` | Phase 1 | The fix prompt for phase 3 |
-| `.git/info/exclude` | Phase 1 | The ignore rule described below, unless git already ignores the audit's files |
-| `docs/security/<date>-security-cvp-audit.md` | Phase 2 | The audit report |
-| `docs/security/tests/<path>.disabled` | Phase 2 | One proof test per finding, stored under the repo-relative path it runs from, with `cvp` in its file name |
-| `docs/security/harness/` | Phase 2 | Only if the audit needed an alternative harness: its scripts and run logs |
+| File | Contents |
+|---|---|
+| `docs/security/<date-time>-security-cvp-audit.md` and `.json` | The report, and the record that `continue`, `fix` and later audits read |
+| `docs/security/tests/<path it runs from>.disabled` | One failing test for each finding you haven't fixed. The suffix keeps test runners and linters away |
+| `docs/security/harness/` | Scripts and logs, when the project's own test command can't run in the sandbox |
+| `.claude/settings.local.json` | The sandbox settings |
+| `.git/info/exclude` | Local ignore rules for these files |
 
-Phase 1 doesn't change any file git tracks. Claude Code protects `~/.claude/`, so expect an approval prompt for the prompt files (in auto mode, the classifier reviews them instead).
+These files map your weak spots. Git ignores them, so keep them out of issues and chats too.
 
-These files are sensitive. They map your attack surface: entry points, weak spots to try, where secrets live and which hosts are production. Don't commit them, and don't post them in issues, chats or gists.
+## Handling a vulnerability report
 
-Git ignores the audit's files, so the report and tests stay local, even in an open-source repo. The rule goes in `.git/info/exclude` rather than `.gitignore`, so it's never committed and nothing in the repo hints at the files. It applies to this clone and all its worktrees. If you copy the files into another clone, add the rule there too. The rule depends on whether your repo already commits files in `docs/security/`:
+`/security-advisory` is for open-source maintainers. Give it a report, or the ID of a finding from an audit.
 
-- If git tracks nothing there, the rule is one `/docs/security/` line. It also keeps other new files in that folder out of commits from this clone, including `/security-audit` and `/security-scan-dependencies` reports, and the reply says so. To commit one of those anyway, use `git add -f`, or replace the line with the three below.
-- If git tracks files there, the repo commits that folder, so the rule covers only the audit's own paths: `/docs/security/*cvp*audit*`, `/docs/security/tests/` and `/docs/security/harness/`. Your other reports stay committable. If an earlier run already added `/docs/security/`, the warnings say to replace it with these.
+1. **Checks the claim** against your code and threat model: whether it is real, whether it is a security problem in your project, which releases have it, and where else the same mistake is.
+2. **Drafts a reply** to the reporter, for you to send.
+3. **Prepares a fix** on a local branch with a regression test, narrow or for the whole class of bug.
+4. **Drafts a GitHub security advisory** in `docs/security/advisories/`, which it keeps out of git. It offers to create it as a private draft on GitHub.
+5. **Plans the disclosure**, with common deadlines. From January 1, 2027, Anthropic's own window is 30 days for High and Critical findings and 45 days for the rest.
 
-Files git already tracks at the audit's paths stay tracked, and the skill lists them in its warnings.
-
-Proof tests fail by design, so the audit doesn't leave one in the source tree, where a commit would turn CI red. The `.disabled` suffix keeps the usual test, type-check and lint patterns from matching the archived copies. Most of those tools don't read git's ignore rules, so a live source file anywhere under `docs/security/` could still be compiled, formatted or linted, and the contract allows none. Each one keeps its original path, so the fix session restores it with a single `mv` once its fix is in.
-
-### Authorization and safety
-
-- Use this only on code you own or are authorized to test. The skill asks what authorizes the audit and writes only that into the prompt. It doesn't claim Cyber Verification Program enrollment unless you say you're enrolled, and it stops if you have no authorization.
-- The audit prompt limits scope to this repository, bans network requests to production and third parties, requires every third-party service to be mocked, and forbids changing application code, committing and switching branches.
-- Recon in phase 1 is read-only. It doesn't run the app, tests, builds, installs or anything that loads secrets, and it cites a committed secret by path and line, never by value. Phase 1 changes no file git tracks. Its one write inside the repo is the ignore rule in `.git/info/exclude`.
-- MCP servers run outside the sandbox. Recon flags project MCP servers that start without a prompt, the checklist says to turn them off with `/mcp` before pasting the prompt, and the audit prompt tells the audit model not to call MCP tools.
-- Strict sandbox mode stops Claude from retrying a blocked command outside the sandbox. The sandbox covers shell commands only: Claude's Read, Edit and Write tools follow your permission rules instead, and sandboxed commands can read most of your machine by default. Add deny rules for secret files before launching (`/security-init` in this plugin writes them), and see `sandbox.credentials` in the [sandboxing docs](https://code.claude.com/docs/en/sandboxing).
+It never files, sends, pushes or publishes anything without your yes for that one action. `/security-advisory setup` checks your `SECURITY.md` and whether private vulnerability reporting is on.
 
 ## Scanning a website
 
-Pass the URL and a scope after the command:
-
 ```text
-/ai-security:security-scan-dependencies https://example.com all
-/ai-security:security-scan-dependencies example.com frontend,headers
+/security-scan-dependencies https://example.com all
+/security-scan-dependencies example.com frontend,headers
 ```
 
-The scope is one or more of `frontend`, `cms`, `headers` and `all`. The command asks for whatever you leave out. With both supplied it asks nothing, so scheduled or headless runs should pass both. An unattended run given only a URL scans everything. The report is saved to `docs/security/YYYY-MM-DD-HHMMSS-dependency-scan.md`.
+Scan only a site you own, or one whose owner agreed to it. The scope is one or more of `frontend`, `cms`, `headers` and `all`. The command asks for whatever you leave out. With both supplied it asks nothing, so a scheduled run should pass both.
+
+It makes ordinary page requests, finds library versions, and looks each one up in the [OSV](https://osv.dev/) database, which receives the package name and version. A missing security header is listed as hardening, not as a vulnerability. The report goes to `docs/security/YYYY-MM-DD-HHMMSS-dependency-scan.md`.
+
+## Protecting your setup
+
+**`/security-supply-chain`** makes pnpm, npm, Yarn or Bun wait before it installs a newly published release, three days by default. It writes the setting to the file your version reads, asks the package manager for the value to prove it is active, and lists CI steps that ignore the lockfile.
+
+> If you ran this command before 4.0.0 on a pnpm project, run it again. It wrote to `.npmrc`, and pnpm 11 and later read the setting only from `pnpm-workspace.yaml`. Those versions wait one day by default, whatever `.npmrc` says.
+
+**`/security-init`** adds Claude Code deny rules for secret files such as `.env`, private keys and cloud credentials. Earlier versions also blocked CI workflows, lockfiles and folders such as `packages/`, which hid code from audits. Run it again to remove those rules. Deny rules stop Claude's file tools, not every program a shell command can start.
 
 ## Limits
 
-Results depend on the available code, tools, and review time. Audits can miss problems or make mistakes. They don't certify compliance or guarantee an identical result on every run. Use them alongside your existing tests and reviews.
+An audit can miss problems and make mistakes. Two audits of the same code can find different things. No result certifies compliance or proves that the code is secure. Use it next to tests, code review and deterministic scanners.
 
-A website scan sees what the site exposes publicly. It can't establish the security of private server code or infrastructure.
+The website scan sees what a visitor sees. It says nothing about server code or anything behind a login.
 
-## Updating and automation
+## Testing this plugin
 
-Source edits don't update an installed plugin. Once a new version is available through your configured marketplace, refresh the marketplace, update the plugin, and reload plugins or start a new session as your host requires.
+`evals/` holds small projects with planted bugs, safe code that looks unsafe, and a comment that tries to steer the reviewer. They measure whether a change to the audit keeps finding the bugs without raising false alarms. The fixtures are test data and vulnerable on purpose, so don't reuse their code.
 
-### Coming from ai-cvp
+```bash
+claude plugin eval plugins/ai-security --scaffold --ablation none --allow-tools Bash Write Edit --no-publish --max-cost-usd 20
+```
 
-ai-cvp's `/cvp-defense-audit` is now `/security-cvp-audit` in this plugin, and the ai-cvp plugin is removed. Claude Code users who only had ai-cvp run `/plugin install ai-security@ai-agent-plugins` once. New reports are named `<date>-security-cvp-audit.md`, and recon still reads earlier `<date>-cvp-security-audit.md` reports. Saved prompts stay in `~/.claude/cvp-audit-prompts/`.
+Each run is a real audit on your own account. `python3 scripts/test-security-audit.py` tests the report script without a model.
 
-### Upgrading from 1.x
+## Upgrading
 
-Version 2.0 changes the audit report format. New reports use JSON schema 1.1. Existing schema 1.0 reports keep their original completion rules. See the [report format guide](skills/security-audit/references/artifacts.md). Automations that previously launched the `security-auditor` helper directly should invoke `/ai-security:security-audit` for a complete audit.
+### From 3.x to 4.0
 
-## Detailed guidance
+- No command was renamed or removed.
+- New audits write JSON schema 1.2. Versions 1.0 and 1.1 still validate, render and work as a baseline. A tool that accepts only 1.1 needs an update. See the [report format](skills/security-audit/references/artifacts.md).
+- `/security-audit` keeps new reports out of git, and runs two passes by default.
+- `/security-cvp-audit` runs in one session. It no longer writes an audit prompt and a fix prompt for you to paste into other sessions. `--model` now names the model the session should be on, `claude-opus-5-6` by default. Prompts you saved in `~/.claude/cvp-audit-prompts/` still work, and new audits read the reports they produced.
+- The website report has a new, shorter layout without a score, percentages or an OWASP compliance table.
+- Run `/security-supply-chain` again on pnpm projects, and `/security-init` again where you used it.
+- Some steps ask for permission where they didn't before.
 
-- [Audit workflow](skills/security-audit/SKILL.md) and [review methodology](skills/security-audit/references/methodology.md)
-- [Report format and tools](skills/security-audit/references/artifacts.md)
-- [Sandboxed audit planning](skills/security-cvp-audit/SKILL.md), its [attack catalog](skills/security-cvp-audit/attack-catalog.md), and the [audit](skills/security-cvp-audit/prompt-template.md) and [fix](skills/security-cvp-audit/fix-prompt-template.md) prompt templates
-- [Website scanning](skills/security-scan-dependencies/SKILL.md)
-- [Claude Code file-access setup](skills/security-init/SKILL.md)
-- [pnpm supply-chain setup](skills/security-supply-chain/SKILL.md)
+### From ai-cvp
 
-**Version:** 3.0.1 · **Author:** Charles Jones · **License:** [MIT](../../LICENSE)
+ai-cvp's `/cvp-defense-audit` is now `/security-cvp-audit` in this plugin. Claude Code users who only had ai-cvp run `/plugin install ai-security@ai-agent-plugins` once. It still reads earlier `<date>-cvp-security-audit.md` reports.
+
+### From 1.x
+
+Automations that started the `security-auditor` helper directly should run `/security-audit` instead.
+
+## Contributing
+
+Bug reports and fixes are welcome. See [CONTRIBUTING.md](../../CONTRIBUTING.md).
+
+**Version:** 4.0.0 · **Author:** Charles Jones · **License:** [MIT](../../LICENSE)

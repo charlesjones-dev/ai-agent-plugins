@@ -1,7 +1,7 @@
 {
   "name": "ai-security",
-  "version": "3.0.1",
-  "description": "Audits a repository for security problems and saves Markdown and JSON reports that track findings across audits, plans a sandboxed audit on a stronger model that proves each finding with a failing test, scans a live site's dependencies, and sets up file-access deny rules for secrets and pnpm supply-chain hardening",
+  "version": "4.0.0",
+  "description": "Audits a repository, or only what changed in it, for security problems: independent discovery passes, a pass that tries to disprove each candidate, failing-test proofs where they're practical, and Markdown, JSON and SARIF reports that track findings across audits. Also audits, triages and fixes in one sandboxed Claude Code session, helps open-source maintainers triage, fix and privately disclose vulnerabilities, checks a live site's dependencies, and sets up secret-file rules and a waiting period for new packages",
   "author": {
     "name": "Charles Jones",
     "url": "https://charlesjones.dev"
@@ -11,23 +11,25 @@
   "keywords": [
     "ai",
     "security",
-    "compliance",
-    "auditing",
-    "auditor",
+    "security-audit",
     "vulnerability",
+    "code-review",
     "owasp",
-    "scanning",
-    "defensive",
-    "supply-chain",
-    "dependencies",
-    "pnpm",
-    "sandbox",
-    "auto-mode",
-    "cyber-verification-program",
-    "cvp",
+    "asvs",
     "threat-modeling",
+    "attack-surface",
     "proof-of-concept",
     "regression-tests",
+    "sarif",
+    "security-advisory",
+    "responsible-disclosure",
+    "open-source",
+    "supply-chain",
+    "dependencies",
+    "sandbox",
+    "cyber-verification-program",
+    "cvp",
+    "defensive",
     "skills"
   ]
 }

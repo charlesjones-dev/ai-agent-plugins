@@ -81,4 +81,5 @@ The table below keeps this format, so a script can check it:
 | `/ai-learn:learn`, `/ai-learn:learn-review` | Learning output style: `/config` (built-in) | removed | Plugin removed in July 2026. In `/config`, set "Output style" to "Learning" |
 | `/ai-plugins:plugins-scaffold`, `/ai-plugins:scaffold-plugin`, `skills-scaffold` | ask Claude Code to create the plugin (built-in) | removed | Plugin removed in 2.0.0. `/scaffold-plugin` was renamed `/plugins-scaffold` in 1.2.0 |
 | `docs/aeo-audit/`, `docs/geo-audit/` | `docs/seo-audit/` | changed | `/seo-audit` writes new reports here since 3.0.0, and still reads the old folders for trends. Old reports stay where they are. In `.gitignore`, add the new folder next to the old line rather than replacing it |
+| `~/.claude/cvp-audit-prompts/` | `/ai-security:security-cvp-audit` | changed | Since ai-security 4.0.0 the command audits, triages and fixes in one session and writes no prompt files |
 | `docs/security/<date>-cvp-security-audit.md` | `docs/security/<date>-security-cvp-audit.md` | changed | Report name from `/security-cvp-audit` since 3.0.0. Old reports keep their names |

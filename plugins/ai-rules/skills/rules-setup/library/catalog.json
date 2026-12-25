@@ -181,7 +181,7 @@
       "requires": [
         "reply-format"
       ],
-      "current": "1.4.0",
+      "current": "1.5.0",
       "versions": [
         {
           "version": "1.0.0",
@@ -212,6 +212,12 @@
           "date": "2026-12-09",
           "changes": "One yes covers an offer through the production release. A limit in the task's brief needs your yes to lift, and the offer names it first. Before an offer, Claude checks the repo's rules, measures the numbers it quotes and finds every reader of data it would delete.",
           "sha256": "82ab69347d23cacaa35b2b9f3719af14c48ae7c50d63b549502df1ffe4daae48"
+        },
+        {
+          "version": "1.5.0",
+          "date": "2026-12-25",
+          "changes": "With click answers and the new Claude desktop app setting on: after a blocked action, the exact words go in the button's line, because that app's labels are short.",
+          "sha256": "9c846df24a9e013568d43854bf808cbaaa6760048a0709d7e5415c511dfe1b2d"
         }
       ],
       "modules": [],
@@ -230,6 +236,14 @@
           "default": "yes",
           "prompt": "Do you want to answer Claude's questions with clicks?",
           "since": "1.3.0"
+        },
+        {
+          "id": "desktop",
+          "title": "Claude desktop app",
+          "kind": "yes-no",
+          "default": "detect",
+          "prompt": "Do you use Claude Code in the Claude desktop app?",
+          "since": "1.5.0"
         }
       ]
     },
@@ -241,7 +255,7 @@
       "heading": "## Reply format",
       "aliases": [],
       "requires": [],
-      "current": "2.3.0",
+      "current": "2.4.0",
       "versions": [
         {
           "version": "1.0.0",
@@ -290,6 +304,12 @@
           "date": "2026-12-22",
           "changes": "Fixes the T3 scheduled task rules for T3 Code's current tools: an update is a schedule_task call, and a one-time check-in uses a one-time schedule that T3 Code deletes after the run. With click answers on, Claude asks with a typed Reply line in one case only: an action that the permission check blocked twice. Rules that were repeated are said once.",
           "sha256": "5e0e8c8e2f60b3f23d8dd2755b7672075c741d18f13147bac7aa2f350cc8dac3"
+        },
+        {
+          "version": "2.4.0",
+          "date": "2026-12-25",
+          "changes": "Adds rules for the Code tab of the Claude desktop app, next to the T3 Code rules: questions go in the app's next-step box, a finished session is one you can archive, and later check-ins use the app's scheduled tasks. Turn on the new Claude desktop app setting to get them. The T3 Code rules are the same.",
+          "sha256": "f2404cd6e7bcfe3937075cdce4eb70f8aaff256e7d4cfd6e9e66c26b73ea97d9"
         }
       ],
       "modules": [
@@ -364,6 +384,14 @@
           "default": "yes",
           "prompt": "Do you want to answer Claude's questions with clicks?",
           "since": "2.0.0"
+        },
+        {
+          "id": "desktop",
+          "title": "Claude desktop app",
+          "kind": "yes-no",
+          "default": "detect",
+          "prompt": "Do you use Claude Code in the Claude desktop app?",
+          "since": "2.4.0"
         }
       ]
     },
@@ -567,7 +595,7 @@
       "heading": "## Claude in Chrome",
       "aliases": [],
       "requires": [],
-      "current": "1.2.0",
+      "current": "1.2.1",
       "versions": [
         {
           "version": "1.0.0",
@@ -586,6 +614,12 @@
           "date": "2026-12-09",
           "changes": "Claude closes pop-ups and other tabs that pages opened for it, also outside its tab group.",
           "sha256": "31bc1b47cbe95164fb143f817977e9c21149d2c5a964a8b3d63a5afcf0926b5d"
+        },
+        {
+          "version": "1.2.1",
+          "date": "2026-12-25",
+          "changes": "The rule against T3 Code's preview browser now says that it doesn't cover the Claude desktop app's own browser.",
+          "sha256": "4f26c43f4d9d5392fd53c5be29c30a0551d82e2b8e8977f78ca6f34b1d0f2ecc"
         }
       ],
       "modules": [
@@ -619,13 +653,19 @@
       "heading": "## iOS simulators",
       "aliases": [],
       "requires": [],
-      "current": "1.0.0",
+      "current": "1.1.0",
       "versions": [
         {
           "version": "1.0.0",
           "date": "2026-11-03",
           "changes": "First release.",
           "sha256": "7e9042dd3b802fbceab4a4f183fe443ce1ab5da5f207e75c45df59b818058616"
+        },
+        {
+          "version": "1.1.0",
+          "date": "2026-12-25",
+          "changes": "With the new Claude desktop app setting on: Claude notes which simulators are booted before the app's attach step, and shuts down the one that step booted.",
+          "sha256": "75fde8471d4ff4c25f17f66d6c093df688692f12dcfa0d05c3352f6a83147b10"
         }
       ],
       "modules": [
@@ -653,6 +693,14 @@
           "kind": "yes-no",
           "default": "detect",
           "prompt": "Do you use T3 Code?"
+        },
+        {
+          "id": "desktop",
+          "title": "Claude desktop app",
+          "kind": "yes-no",
+          "default": "detect",
+          "prompt": "Do you use Claude Code in the Claude desktop app?",
+          "since": "1.1.0"
         }
       ]
     },

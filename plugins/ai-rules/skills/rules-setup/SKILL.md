@@ -122,7 +122,7 @@ Ask "What would you like to do?" (Header: "Rules setup"). After a flow finishes 
 
 1. Ask which installed sections to change (multi-select, grouped as in Add).
 2. Ask the questions from [Choose modules and options](#choose-modules-and-options) again, with the stored values as the recommended answers.
-3. If a shared option changed, such as `t3` or `clicks`, also change it in every other installed section that stores it, even one the user didn't pick, so the sections don't contradict each other. Tell the user which sections this adds.
+3. If a shared option changed, such as `t3`, `desktop` or `clicks`, also change it in every other installed section that stores it, even one the user didn't pick, so the sections don't contradict each other. Tell the user which sections this adds.
 4. If nothing changed for a section, skip it.
 5. A change always renders the section at the library's current version. If the block is on an older version, tell the user that the change also upgrades it, and show the version notes.
 6. If the block's state is `current` or `upgrade`, replace it with the new rendering. If it is `edited`, `edited-upgrade` or `kept`, go to [Edited sections](#edited-sections), with the new choices as "theirs".
@@ -162,11 +162,16 @@ Then [Preview and write](#preview-and-write) once for everything adopted.
 
 For each section, in catalog order:
 
-- **Options shared between sections**, such as `t3` and `clicks`, are asked once and stored in every section that has them. In Add, when an installed section already stores a shared option, reuse that value instead of asking again.
-- **`t3`** (yes/no): recommend yes if this session has tools whose names start with `mcp__t3-code__`, which means it runs in T3 Code. Otherwise recommend no. Ask "Do you use T3 Code?", and say in the description that T3 Code is the app that renders collapsed panels and runs scheduled tasks and thread snoozing.
+- **Options shared between sections**, such as `t3`, `desktop` and `clicks`, are asked once and stored in every section that has them. In Add, when an installed section already stores a shared option, reuse that value instead of asking again.
+- **`t3` and `desktop`** (yes/no each): ask about both in one multi-select question, "Which apps do you run Claude Code in?" (Header: "Apps"), with these options:
+  - "T3 Code": the app that renders collapsed panels and runs scheduled tasks and thread snoozing. Sets `t3` to yes.
+  - "Claude desktop app": its Code tab, where questions go in a next-step box. Sets `desktop` to yes.
+  - "Terminal or IDE": sets neither, and changes nothing when picked with the others.
+
+  Say in the question to pick every app the user works in. The rules for each app name that app, so T3 Code and the desktop app can both be on in one CLAUDE.md. Add "(recommended)" to the app this session runs in, and to each one a stored value already has on. Tools whose names start with `mcp__t3-code__` mean T3 Code, and tools whose names start with `mcp__ccd_` mean the Claude desktop app. A session shows only the app it runs in, so never set the other one to no without asking. An app the user doesn't pick is set to no. If a picked section has only one of the two options, still ask the whole question, and store the values it has. In an upgrade that adds `desktop`, keep the stored `t3` and ask a yes/no question about the Claude desktop app only.
 - **`timezone`** (text): detect the system time zone. On macOS run `readlink /etc/localtime` (the part after `zoneinfo/`). On Linux run `timedatectl show -p Timezone --value`, or read `/etc/timezone`. On Windows run `powershell -NoProfile -Command "(Get-TimeZone).Id"`. Turn it into a short name people say, such as "US Eastern" for `America/New_York` or `Eastern Standard Time`, "US Pacific", "UK time" or "Central European". Offer that name (recommended) and "UTC".
 - **`reply-format`** (yes/no): don't ask. Set it to yes when Reply format is installed in the target file or picked in this run, and to no otherwise. It switches a section's wording to the reply's markers, such as 💬 items and ⚫️ checks under ✅ CHANGES.
-- **`clicks`** (yes/no, Reply format and Steps Claude does for the user): recommend yes. Ask "Do you want to answer Claude's questions with clicks?", and say in the description that with yes, Claude ends a turn that needs your answer with a click prompt (`AskUserQuestion`), and with no, Claude writes typed **Reply:** lines instead.
+- **`clicks`** (yes/no, Reply format and Steps Claude does for the user): recommend yes. Ask "Do you want to answer Claude's questions with clicks?", and say in the description that with yes, Claude ends a turn that needs your answer with a click prompt (`AskUserQuestion`, or the next-step box in the Claude desktop app), and with no, Claude writes typed **Reply:** lines instead.
 - **`chrome`** (yes/no): recommend yes if this session has tools whose names start with `mcp__claude-in-chrome__`. Otherwise recommend no. Ask "Do you use Claude in Chrome?", and say in the description that Claude in Chrome is the browser extension that lets Claude work in your own browser, with your sign-ins.
 - **`private-names`** (text, Public and private repos): ask only for the user CLAUDE.md. Offer "None (recommended)" and let the user type names through "Other", such as server names, deploy tools and private repos. In a project CLAUDE.md, don't ask, and leave it empty: that file is often committed, and in a public repo the names would become public. If the user wants names there, tell them to put the names in the user CLAUDE.md or in `CLAUDE.local.md` instead.
 - **Code ownership**: don't ask for its options and modules one by one. Follow [Code ownership questions](#code-ownership-questions).
@@ -205,7 +210,7 @@ Then ask only for the values those answers need. Put them in one call where you 
 - **`accounts`**: for "By git remote", and for "Yes, next to my own repos", ask which accounts and organizations on the git host are the user's. Offer the owner in this project's `origin` URL (`git remote get-url origin`) if it has one. Store the answer as plain words, such as `sam-lee and acme-inc on GitHub`.
 - **`guest-folder`**: for "Yes, in their own folder", ask which folder.
 - **`a11y`**: the standard's name, or empty for "None".
-- **Worktrees**: ask "Do you use git worktrees?" Recommend yes if this session has `mcp__t3-code__` tools, if `git worktree list` prints more than one line, or if `~/.t3/worktrees` exists. On yes, turn on the `worktrees` module. Set `worktree-folder` to the worktree folders you found or the user names, and leave it empty when there is no fixed folder.
+- **Worktrees**: ask "Do you use git worktrees?" Recommend yes if this session has `mcp__t3-code__` tools, if `git worktree list` prints more than one line, or if `~/.t3/worktrees` or this project's `.claude/worktrees` exists. On yes, turn on the `worktrees` module. Set `worktree-folder` to the worktree folders you found or the user names, and leave it empty when there is no fixed folder.
 
 Set the rest from the answers:
 
