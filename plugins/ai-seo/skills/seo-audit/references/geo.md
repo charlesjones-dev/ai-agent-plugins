@@ -192,7 +192,7 @@ AI answers are often built from passages retrieved out of context. Google says t
 - Format per https://llmstxt.org/: H1 title (the only required part), an optional blockquote summary, H2 sections of links with descriptions, Markdown throughout, an optional `## Optional` section.
 - Linked URLs spot-checked; staleness against the newest content files.
 - `llms-full.txt` if the site publishes full-text exports.
-- Discovery hints: `<link rel="alternate" type="text/markdown" title="llms.txt" href="/llms.txt">` in the root layout, a `/llms.txt` entry in the sitemap, and a `# LLM index: https://<domain>/llms.txt` comment in robots.txt. Each is Low.
+- Discovery hints: `<link rel="alternate" type="text/markdown" title="llms.txt" href="/llms.txt">` in the root layout, and a `# LLM index: https://<domain>/llms.txt` comment in robots.txt. Each is Low. The file never belongs in the sitemap.
 - Markdown copies of pages (`.md` routes or `Accept: text/markdown` support) if the site offers them; they must match the HTML.
 - Public directories (llmstxt.site, directory.llmstxt.cloud): manual Low suggestion.
 
@@ -231,7 +231,7 @@ Severity: a missing `llms.txt` is Low 🧪, or Medium 🧪 for developer documen
 When the live check runs, pick the homepage and up to nine important content pages for the shared fetch list. Then:
 
 1. **robots.txt:** compare the deployed `/robots.txt` with the repo version. Note rules or `Content-Signal` lines the host or CDN added, and any AI bots blocked only in the deployed file.
-2. **llms.txt:** fetch `<url>/llms.txt`; record status and `Content-Type`.
+2. **llms.txt:** fetch `<url>/llms.txt`; record status and `Content-Type`. `text/plain` and `text/markdown` are both fine, and `text/html` usually means a fallback page.
 3. **Pages:** for each fetched page, record status, redirects, `X-Robots-Tag`, robots meta values, and whether the main content found in the source appears in the served HTML.
 4. **AI user agents:** fetch the homepage again with the documented user-agent strings for GPTBot, OAI-SearchBot, ChatGPT-User, ClaudeBot, Claude-SearchBot, Claude-User and PerplexityBot (look the strings up via Context7 or the operators' docs; the bare token, such as `GPTBot`, is acceptable if you can't). Compare status codes and body size with the browser fetch. Example:
    ```bash

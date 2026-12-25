@@ -110,7 +110,8 @@ Wait for the user's next message with the parent ID before proceeding. The paren
 
 **Step 3 - Look Up the Parent** (story and task only):
 
-Every User Story must belong to a Feature, and every Task to a User Story. Retrieve the parent with the **wit_get_work_item** MCP tool:
+Every User Story must belong to a Feature, and every Task to a User Story. Retrieve the parent with the **wit_work_item** MCP tool:
+- `action`: "get"
 - `id`: The parent ID (as number, not string)
 - `project`: Use the project name from Phase 1 configuration
 
@@ -488,7 +489,8 @@ Using the configuration from Phase 1 and the information from Phases 2 and 3, cr
    - Convert line breaks to `<br/>` tags
    - If the description contains bullet points (lines starting with `-` or `*`), wrap them in `<ul>` and `<li>` tags
 
-2. Use the **wit_create_work_item** MCP tool with the following parameters:
+2. Use the **wit_work_item_write** MCP tool with the following parameters:
+   - `action`: "create"
    - `project`: Use the project name from Phase 1 configuration
    - `workItemType`: "Feature"
    - `fields`: Array containing these field objects:
@@ -519,7 +521,8 @@ Using the configuration from Phase 1 and the information from Phases 2 and 3, cr
    - Use proper line breaks with `<br/>` tags or bullet list format with `<ul>` and `<li>` tags
    - This will be set in the separate Acceptance Criteria field
 
-3. Use the **wit_add_child_work_items** MCP tool with the following parameters:
+3. Use the **wit_work_item_write** MCP tool with the following parameters:
+   - `action`: "add_child"
    - `parentId`: The parent feature ID (as number, not string)
    - `project`: Use the project name from Phase 1 configuration
    - `workItemType`: "User Story"
@@ -530,8 +533,9 @@ Using the configuration from Phase 1 and the information from Phases 2 and 3, cr
      - `areaPath`: Area Path from configuration
      - `iterationPath`: Iteration Path from configuration
 
-4. After the user story is created, use the **wit_update_work_item** MCP tool to set both Story Points AND Acceptance Criteria:
-   - `id`: The ID of the newly created user story (from the response of wit_add_child_work_items)
+4. After the user story is created, use the **wit_work_item_write** MCP tool to set both Story Points AND Acceptance Criteria:
+   - `action`: "update"
+   - `id`: The ID of the newly created user story (from the `add_child` response)
    - `updates`: Array containing two update operations:
      - `{"op": "add", "path": "/fields/Microsoft.VSTS.Scheduling.StoryPoints", "value": "[STORY_POINTS_VALUE]"}`
      - `{"op": "add", "path": "/fields/Microsoft.VSTS.Common.AcceptanceCriteria", "value": "[HTML_FORMATTED_ACCEPTANCE_CRITERIA]"}`
@@ -545,16 +549,17 @@ Using the configuration from Phase 1 and the information from Phases 2 and 3, cr
 - Parent ID must be converted to a number (not a string)
 - Use configuration values from Phase 1, not hardcoded values
 - Story Points and Acceptance Criteria must be set in a separate update operation after creation
-- Both Story Points and Acceptance Criteria can be set in a single wit_update_work_item call with multiple update operations
+- Both Story Points and Acceptance Criteria can be set in a single `update` call with multiple update operations
 
 #### Task
 
 1. Tasks should have minimal description as per Azure DevOps conventions:
    - Use a simple description: "Task for [STORY_TITLE]. See parent User Story for details."
    - Format as HTML: `<p>Task for [STORY_TITLE]. See parent User Story for details.</p>`
-   - `[STORY_TITLE]` is the parent User Story's title from the Phase 2 lookup. If you don't have it, retrieve the parent with **wit_get_work_item** (`id`: the parent story ID, `project`: the project name from Phase 1 configuration) before creating the task.
+   - `[STORY_TITLE]` is the parent User Story's title from the Phase 2 lookup. If you don't have it, retrieve the parent with **wit_work_item** (`action`: "get", `id`: the parent story ID, `project`: the project name from Phase 1 configuration) before creating the task.
 
-2. Use the **wit_add_child_work_items** MCP tool with the following parameters:
+2. Use the **wit_work_item_write** MCP tool with the following parameters:
+   - `action`: "add_child"
    - `parentId`: The parent story ID (as number, not string)
    - `project`: Use the project name from Phase 1 configuration
    - `workItemType`: "Task"
@@ -565,8 +570,9 @@ Using the configuration from Phase 1 and the information from Phases 2 and 3, cr
      - `areaPath`: Area Path from configuration
      - `iterationPath`: Iteration Path from configuration
 
-3. After the task is created, use the **wit_update_work_item** MCP tool to set hour estimates:
-   - `id`: The ID of the newly created task (from the response of wit_add_child_work_items)
+3. After the task is created, use the **wit_work_item_write** MCP tool to set hour estimates:
+   - `action`: "update"
+   - `id`: The ID of the newly created task (from the `add_child` response)
    - `updates`: Array containing:
      - `{"op": "add", "path": "/fields/Microsoft.VSTS.Scheduling.OriginalEstimate", "value": "[HOUR_ESTIMATE]"}`
      - `{"op": "add", "path": "/fields/Microsoft.VSTS.Scheduling.RemainingWork", "value": "[HOUR_ESTIMATE]"}`
@@ -691,10 +697,10 @@ Next Steps:
 - Use **Read tool** to check CLAUDE.md for Azure DevOps configuration and to read references/work-items.md
 - Simply output question text and STOP for the question steps
 - Wait for user's response after each question before proceeding
-- Use **wit_get_work_item** to retrieve and check the parent work item for a story or task
-- Use **wit_create_work_item** MCP tool to create a Feature
-- Use **wit_add_child_work_items** MCP tool to create a User Story as a child of the Feature, or a Task as a child of the User Story
-- Use **wit_update_work_item** MCP tool to set Story Points and Acceptance Criteria on a User Story, or the hour estimates on a Task, after creation
+- Use **wit_work_item** with `action: "get"` to retrieve and check the parent work item for a story or task
+- Use **wit_work_item_write** MCP tool with `action: "create"` to create a Feature
+- Use **wit_work_item_write** MCP tool with `action: "add_child"` to create a User Story as a child of the Feature, or a Task as a child of the User Story
+- Use **wit_work_item_write** MCP tool with `action: "update"` to set Story Points and Acceptance Criteria on a User Story, or the hour estimates on a Task, after creation
 - Apply proper HTML formatting to description and acceptance criteria fields
 - Set Acceptance Criteria in the Microsoft.VSTS.Common.AcceptanceCriteria field (NOT in Description)
 - Keep task descriptions lightweight and reference parent story

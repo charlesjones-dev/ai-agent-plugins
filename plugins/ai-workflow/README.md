@@ -17,7 +17,9 @@ Takes the current branch to production in one unattended run. Run `/workflow-bab
 - Finishes the change first when your request includes work that isn't done yet, such as "fix the login redirect and full send"
 - Proves every change before it's pushed: it reproduces the failure and watches the fix pass, runs the checks your CI runs, adds one focused test when the behavior has none, and runs the app for UI changes. The PR's test plan lists that proof. If it can't prove a change, it stops and asks
 - Opens the PR if there isn't one. It commits uncommitted changes in the style of your recent commits, creates a branch when you're on the default or staging branch, pushes, and targets staging when the repo uses a staging branch
-- Asks its only questions at the start: which uncommitted files to leave out if some look unrelated, what to do when the Claude Code review action isn't set up, and whether to promote other people's unreleased commits that are already on staging. It also warns when a branch rule needs a human approval. After that it stops only for the cases under "When it stops" below
+- Asks its only questions at the start: which uncommitted files to leave out if some look unrelated, whether to go on when someone else wrote part of the PR, what to do when the Claude Code review action isn't set up, and whether to promote other people's unreleased commits that are already on staging. It also warns when a branch rule needs a human approval. After that it stops only for the cases under "When it stops" below
+- Checks who wrote the PR. If anyone else has commits in it, it reads the diff first, and checks out, runs or merges nothing until you say yes. It reads that project's `CLAUDE.md` from the base branch, so a PR can't change the rules for its own merge
+- Pre-approves no tools. For a run you walk away from, use a permission mode or allow rules that don't ask at each step
 - Opens the PR with a title that says what the change does for the user, and a description that starts with the problem rather than a list of edits
 - Waits for CI and for the Claude Code GitHub Action, Codex Code Review and Cursor Bugbot to finish on the head commit, including a clean Codex pass that shows up only as a 👍 reaction. It also waits for Greptile and Macroscope when the repo uses them
 - Waits with one watcher per PR instead of a polling loop. In T3 Code it uses T3's own PR watch. Elsewhere it runs the bundled `pr-wait` script under Claude Code's Monitor tool, which wakes Claude once per event: a failed check, a new comment or thread, a reviewer finishing, or base commits that touch the PR's files
@@ -187,7 +189,7 @@ ai-git and ai-rules are separate plugins. To keep using the moved skills, instal
 ## Plugin details
 
 - **Name:** AI-Workflow Plugin
-- **Version:** 4.2.0
+- **Version:** 4.2.1
 - **Skills:** `/workflow-babysit`, `/workflow-council`, `/workflow-takeover`, `/workflow-refresh`, and `workflow-pr-comments`, which Claude runs by itself
 - **License:** MIT
 - **Author:** Charles Jones

@@ -129,7 +129,7 @@ B3. **Structured data.** For each page, run `page` and read `json_ld`. Check tha
 
 Google stopped showing FAQ rich results on May 7, 2026 and HowTo rich results in September 2023. Valid markup for visible content can stay, but never promise either.
 
-B4. **llms.txt**, if the site has one. It returns 200 as `text/plain`, and its links resolve. Search engines don't use it, so it never belongs in the sitemap. Use `/seo-llms-txt validate` for more.
+B4. **llms.txt**, if the site has one. It returns 200 as `text/plain` or `text/markdown`, and its links resolve. Search engines don't use it, so it never belongs in the sitemap. Use `/seo-llms-txt validate` for more.
 
 ## Pass C: Page quality and delivery
 

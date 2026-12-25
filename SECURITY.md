@@ -6,7 +6,7 @@ Only the latest marketplace release gets security fixes. Update to it before you
 
 ## Reporting a vulnerability
 
-Report it privately through the contact form at [charlesjones.dev/contact](https://charlesjones.dev/contact), not in a public issue. I reply within one business day.
+Report it privately, not in a public issue. Use GitHub's [private vulnerability report](https://github.com/charlesjones-dev/ai-agent-plugins/security/advisories/new), or the contact form at [charlesjones.dev/contact](https://charlesjones.dev/contact). I reply within one business day.
 
 Please include:
 

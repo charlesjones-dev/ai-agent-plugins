@@ -78,7 +78,7 @@ Scanning dependency manifests and source files...
 ### Output Requirements
 
 - Create a comprehensive license compliance audit report
-- Save the report to: `/docs/compliance/{timestamp}-license-audit.md`
+- Save the report to `docs/compliance/{timestamp}-license-audit.md` in the project
   - Format: `YYYY-MM-DD-HHMMSS-license-audit.md`
   - Example: `2026-03-22-163022-license-audit.md`
 - Include all findings with exact file paths
@@ -123,7 +123,8 @@ Permissive licenses allow almost unrestricted use, modification, and redistribut
 | Unlicense | Unlicense | None (public domain dedication) | Small utilities |
 | CC0-1.0 | CC0-1.0 | None (public domain dedication) | Data, documentation |
 | Zlib | Zlib | Attribution for source, no misrepresentation | Game dev, compression |
-| BSL-1.0 | BSL-1.0 | None for source, attribution for binary | Boost C++ |
+| BSL-1.0 | BSL-1.0 | License text with source, none for binaries | Boost C++ |
+| WTFPL | WTFPL | None. No warranty disclaimer, and some organizations reject it | Rare |
 
 #### Weak Copyleft Licenses
 
@@ -158,12 +159,11 @@ Strong copyleft licenses require that any work that includes, links, or is deriv
 | BSL 1.1 (Business Source) | BUSL-1.1 | Not open-source; restricts production use until change date |
 | Elastic License 2.0 | Elastic-2.0 | Prohibits providing as a managed service |
 | Commons Clause | N/A (addendum) | Prohibits selling the software |
-| WTFPL | WTFPL | Ambiguous legal standing; some organizations reject it |
 | No License | NOASSERTION | All rights reserved by default; cannot legally use |
 
 ### License Compatibility Matrix
 
-When assessing compatibility, the project's outbound license determines what inbound dependency licenses are acceptable:
+When assessing compatibility, the project's outbound license determines what inbound dependency licenses are acceptable. "Compatible" here means that the project can include the dependency and still ship under its own license. Compatibility runs one way: Apache-2.0 code can go into a GPL-3.0 project, but GPL-3.0 code can't go into a project that stays Apache-2.0.
 
 **Project License: MIT**
 - Compatible: MIT, BSD-2, BSD-3, ISC, Apache-2.0, Unlicense, CC0, 0BSD, Zlib, BSL-1.0
@@ -172,14 +172,13 @@ When assessing compatibility, the project's outbound license determines what inb
 
 **Project License: Apache-2.0**
 - Compatible: MIT, BSD-2, BSD-3, ISC, Apache-2.0, Unlicense, CC0, 0BSD, Zlib, BSL-1.0
-- Incompatible: GPL-2.0 (one-way incompatibility), AGPL-3.0, SSPL-1.0
-- Compatible (one-way): GPL-3.0 (Apache code can go into GPL-3.0, not vice versa)
+- Incompatible: GPL-3.0 and AGPL-3.0 (the combined work would have to be licensed under them), GPL-2.0-only (conflicts with Apache-2.0's patent terms, so the two can't be combined at all), SSPL-1.0
 - Caution: LGPL, MPL-2.0
 
 **Project License: GPL-3.0**
 - Compatible: MIT, BSD-2, BSD-3, ISC, Apache-2.0, LGPL-2.1, LGPL-3.0, GPL-2.0 (if "or later"), GPL-3.0
-- Incompatible: AGPL-3.0 (unless project upgrades to AGPL), SSPL-1.0, proprietary
-- Caution: MPL-2.0 (compatible via MPL's secondary license provision)
+- Incompatible: GPL-2.0-only, SSPL-1.0, proprietary
+- Caution: AGPL-3.0 (section 13 of GPL-3.0 allows the combination, but the AGPL part stays AGPL and its network-use terms then apply to the whole), MPL-2.0 (compatible via MPL's secondary license provision)
 
 **Project License: Proprietary / No License**
 - Compatible: MIT, BSD-2, BSD-3, ISC, Apache-2.0, Unlicense, CC0, 0BSD, Zlib, BSL-1.0
@@ -309,12 +308,12 @@ Assign a risk level to each finding:
 
 ### Step 6: Report Generation
 
-Generate the report using the template below. Save to `/docs/compliance/{timestamp}-license-audit.md`.
+Generate the report using the template below. Save to `docs/compliance/{timestamp}-license-audit.md`.
 
 ## Report Output Format
 
 ### Location and Naming
-- **Directory**: `/docs/compliance/`
+- **Directory**: `docs/compliance/` in the project
 - **Filename**: `YYYY-MM-DD-HHMMSS-license-audit.md`
 - **Example**: `2026-03-22-163022-license-audit.md`
 

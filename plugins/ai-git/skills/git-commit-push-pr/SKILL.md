@@ -2,13 +2,6 @@
 name: git-commit-push-pr
 description: "Commits the current changes with a message in the repo's style, pushes, and opens a PR. Asks which branch to commit to and which branch the PR targets. --preflight runs /git-preflight --fix first, and --no-pr stops after the push."
 argument-hint: "[--preflight] [--no-pr]"
-allowed-tools:
-  - Bash
-  - Read
-  - Grep
-  - Glob
-  - AskUserQuestion
-  - Skill
 disable-model-invocation: true
 ---
 

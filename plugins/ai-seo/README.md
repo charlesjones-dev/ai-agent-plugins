@@ -271,7 +271,7 @@ Starts from the questions your site already asks in its headings and FAQs. You c
 /seo-llms-txt --dry-run
 ```
 
-Generates, updates or validates `llms.txt` (and optionally `llms-full.txt`), places it where your framework serves static files, and offers discovery hints in the `<head>`, sitemap and robots.txt. Google Search ignores `llms.txt`. Some coding tools read it, and Chrome Lighthouse's agentic browsing audit checks for it.
+Generates, updates or validates `llms.txt` (and optionally `llms-full.txt`), places it where your framework serves static files, and offers discovery hints in the `<head>` and robots.txt. It keeps the file out of the sitemap. Google Search ignores `llms.txt`. Some coding tools read it, and Chrome Lighthouse's agentic browsing audit checks for it.
 
 ### Related plugins
 
@@ -544,7 +544,7 @@ Cursor: add this repository as a team marketplace, or copy this folder to `~/.cu
 
 - **Name:** AI-SEO Plugin
 - **Skills:** `/seo-audit`, `/seo-crawl`, `/seo-fix`, `/seo-schema`, `/seo-faq`, `/seo-questions`, `/seo-llms-txt`, `/seo-index`
-- **Version:** 2.2.1
+- **Version:** 2.2.2
 - **License:** MIT
 - **Author:** Charles Jones
 

@@ -60,7 +60,8 @@ Generates NOTICE, ATTRIBUTION, or THIRD-PARTY-NOTICES files from your dependency
 #### What it does
 - Writes one of four formats: NOTICE, THIRD-PARTY-NOTICES.md, ATTRIBUTION.md, licenses.json
 - Covers production dependencies only, all of them, or custom dependency groups
-- Includes the full license text always, never, or only when the license requires it
+- Includes the full license text wherever the license requires it, or for every dependency
+- Copies the `NOTICE` contents of Apache-2.0 dependencies
 - Extracts copyright notices from LICENSE files
 - Handles dual-licensed packages
 - Reads the package ecosystems listed below
@@ -74,7 +75,7 @@ Generates NOTICE, ATTRIBUTION, or THIRD-PARTY-NOTICES files from your dependency
 The skill asks about:
 1. Output format (NOTICE, THIRD-PARTY-NOTICES.md, ATTRIBUTION.md, or licenses.json)
 2. Content scope (production only, all, or custom)
-3. Whether to include full license texts (yes, no, or only when required)
+3. Which full license texts to include (where the license requires it, or for every dependency)
 4. How to handle existing attribution files (if any)
 
 It saves the file to the project root.
@@ -147,8 +148,8 @@ It saves the report to `docs/compliance/YYYY-MM-DD-HHMMSS-legal-audit.md` and en
 ## What the common licenses require
 
 - MIT: "The above copyright notice and this permission notice shall be included in all copies"
-- Apache 2.0: reproduce the NOTICE file in any distribution, if the project ships one
-- BSD 3-Clause: "Redistributions in binary form must reproduce the above copyright notice"
+- Apache 2.0: give recipients a copy of the license, and reproduce the NOTICE file if the project ships one
+- BSD 3-Clause: "Redistributions in binary form must reproduce the above copyright notice", with the conditions and the disclaimer
 
 ## Recommended workflow
 

@@ -41,12 +41,13 @@ If the user selects "Custom selection", ask a follow-up:
 
 ### Step 3: License Text Inclusion
 
-- Question 3: "Should the full license text be included for each dependency?"
+- Question 3: "Which dependencies should have their full license text in the file?"
   - Options:
-    - "Yes - Include full license text" (recommended for THIRD-PARTY-NOTICES and distributed software)
-    - "No - Include license name and link only" (shorter, suitable for NOTICE and ATTRIBUTION files)
-    - "Only when required" (include full text only for licenses that legally require it, like Apache-2.0 NOTICE requirements)
+    - "Where the license requires it" (recommended: covers MIT, BSD, ISC, Apache-2.0 and most others)
+    - "Every dependency" (also includes texts that the license doesn't ask for)
   - Header: "License Text"
+
+There is no option to leave required texts out. A license name with a link doesn't meet the terms of MIT, BSD, ISC or Apache-2.0. If the user asks for a names-only list, make it, but say that it can't replace this file in anything they distribute.
 
 ### Step 4: Existing File Check
 
@@ -80,7 +81,7 @@ Provide a brief status message before beginning:
 ```
 Generating [format] file...
 - Scope: [production only / all / custom groups]
-- License text: [full / name only / when required]
+- License text: [where required / every dependency]
 
 Scanning dependencies...
 ```
@@ -118,6 +119,19 @@ Most permissive open-source licenses (MIT, BSD, Apache) require that copyright n
 - **MIT**: "The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software."
 - **Apache-2.0**: Requires reproducing the NOTICE file, including attribution notices, in any distribution.
 - **BSD-3-Clause**: "Redistributions in binary form must reproduce the above copyright notice..."
+
+### When the Text Is Required
+
+| Licenses | What the file must hold |
+|---|---|
+| MIT, ISC, BSD-2-Clause, BSD-3-Clause | The package's copyright notice and the full license text |
+| Apache-2.0 | The full license text, and the contents of the package's `NOTICE` file when it ships one |
+| MPL-2.0, EPL-2.0, LGPL, GPL, AGPL | The full license text, and where to get the source code. These licenses ask for more than a notice, so tell the user to run `/compliance-license-audit` |
+| 0BSD, Unlicense, CC0-1.0, WTFPL | Nothing. List the package anyway |
+| Zlib, BSL-1.0 | The text only when you distribute source code. Include it if you aren't sure |
+| Any other license, or a custom one | The full text |
+
+Print one copy of a license text for several packages only when their texts are the same word for word, apart from the copyright line. List every package's own copyright line above that copy.
 
 Failing to include these notices technically violates the license terms, even for permissive licenses.
 
@@ -186,6 +200,11 @@ Copyright: [Copyright notice from LICENSE file]
 [Repeat for each dependency...]
 
 =========================================================================
+License Texts
+=========================================================================
+
+[Every license text that the rules above require, and the contents of each
+Apache-2.0 dependency's NOTICE file]
 ```
 
 ### THIRD-PARTY-NOTICES.md Format
@@ -235,10 +254,13 @@ Human-readable attribution format:
 ## [License Name] Licensed
 
 ### [Package Name] v[version]
-Copyright [year] [author]
+[Copyright notice from the LICENSE file]
 [URL]
 
 [Repeat, grouped by license type...]
+
+[After each group: every license text that the rules above require, and the
+contents of each Apache-2.0 dependency's NOTICE file]
 
 ---
 
@@ -260,7 +282,8 @@ Machine-readable JSON format:
       "name": "[package-name]",
       "version": "[version]",
       "license": "[SPDX ID]",
-      "licenseText": "[full text or null]",
+      "licenseText": "[full text, or null only when the license requires none]",
+      "noticeText": "[contents of the package's NOTICE file, or null]",
       "copyright": "[copyright notice]",
       "repository": "[URL]",
       "sourceFile": "[manifest file where declared]",
@@ -300,8 +323,10 @@ For packages with dual licenses (e.g., "MIT OR Apache-2.0"):
 
 ### Packages Without LICENSE Files
 If a package declares a license but has no LICENSE file:
-- Include the standard license text for the declared license type
-- Note that the text is the standard [license] text, not from the package itself
+- Look for the file in the package's source repository first, at the tag of the installed version
+- Otherwise fetch the standard text from SPDX: `https://raw.githubusercontent.com/spdx/license-list-data/main/text/<SPDX ID>.txt`. Never write a license text from memory
+- Leave its placeholder copyright line out, and note that the text is the standard [license] text, not from the package itself
+- If you can't fetch a text, leave a visible gap, such as `[MIT license text missing]`, and list it in your summary
 
 ### Custom or Modified Licenses
 If a package has a custom or modified license:
@@ -312,8 +337,7 @@ If a package has a custom or modified license:
 When extracting copyright notices:
 - Look for the first line matching `Copyright` in the LICENSE file
 - Include the full copyright line(s) as-is
-- If no copyright notice is found, use the author field from the package manifest
-- If no author information is available, note "Copyright holder unknown"
+- If no copyright notice is found, write "No copyright notice in the package". Don't turn the manifest's author into a copyright holder, because they can differ. You can add "Author listed in the manifest: [name]"
 
 ### Monorepo Dependencies
 For monorepo projects with multiple packages:
@@ -328,6 +352,7 @@ Before generating the attribution file:
 - Have all dependency manifests been scanned?
 - Are licenses resolved from actual LICENSE files where possible (not just manifest fields)?
 - Are copyright notices extracted accurately?
+- Does every license that requires its text have it in the file, and every Apache-2.0 `NOTICE` too?
 - Are dual-licensed packages handled correctly?
 - Is the output sorted alphabetically by package name?
 - Are devDependencies correctly filtered based on the user's scope selection?

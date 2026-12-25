@@ -27,15 +27,7 @@ Fixes for findings in a report's GEO section (IDs `GEO-n`, or any finding in a G
 - Migrate microdata or RDFa to JSON-LD, preserving every value.
 - **llms.txt discovery hints** (only if `/llms.txt` exists, and skipped if already present):
   - `<head>`: `<link rel="alternate" type="text/markdown" title="llms.txt" href="/llms.txt">` in the root layout via the framework head API (Next.js `metadata.alternates.types`, Nuxt `useHead`, Astro layout, SvelteKit `<svelte:head>`, Remix `meta`, vanilla `<head>`).
-  - Sitemap: a `/llms.txt` entry. For Next.js `app/sitemap.ts`, push `{ url: '<base>/llms.txt', changeFrequency: 'monthly', priority: 0.5 }`. For a static `sitemap.xml`:
-    ```xml
-    <url>
-      <loc>https://<domain>/llms.txt</loc>
-      <changefreq>monthly</changefreq>
-      <priority>0.5</priority>
-    </url>
-    ```
-    If both files are generated at build time, the llms.txt generator must run before the sitemap generator. Warn with the suggested order; don't reorder silently.
+  - Never add `/llms.txt` to the sitemap. A sitemap lists pages for search engines to index, and they don't use this file. If the sitemap already lists it, offer to remove the entry.
   - robots.txt: a `# LLM index: https://<domain>/llms.txt` comment. Derive `<domain>` from the canonical URL, sitemap or env config; ask once if it can't be resolved. If a generator such as Next.js `app/robots.ts` can't express comments, suggest a static `public/robots.txt` instead.
 
 **Intent-requiring fixes** (ask the user):

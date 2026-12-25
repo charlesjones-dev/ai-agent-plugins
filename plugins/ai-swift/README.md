@@ -101,7 +101,7 @@ Each check targets a failure like these:
 ## Plugin details
 
 - **Name:** AI-Swift
-- **Version:** 2.0.1
+- **Version:** 2.0.2
 - **Skills:** `/swift-preflight`, `/swift-diagnose`, `/swift-ci-scaffold`, `/swift-verify`, `/swift-concurrency-review`
 - **License:** MIT
 - **Author:** Charles Jones

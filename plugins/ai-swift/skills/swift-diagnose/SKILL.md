@@ -2,7 +2,6 @@
 name: swift-diagnose
 description: "Diagnose a Swift / Xcode Cloud / TestFlight failure from a pasted red build log, an ITMS App Store rejection email, or a bare error code. Maps symptoms to root cause (ITMS-90242/90296/90683, errSec keychain codes, ad-hoc entitlement rejections, missing ci_scripts, signing errors) and prescribes the exact fix."
 argument-hint: "[paste log / ITMS email / error code, or a path to a log file]"
-allowed-tools: [Bash, Read, Glob, Grep]
 disable-model-invocation: true
 ---
 

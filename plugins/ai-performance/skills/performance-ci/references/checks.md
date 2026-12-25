@@ -115,7 +115,7 @@ Only free fixes go in the report's Findings table. The other two groups go under
 
 **Measure.** The test runner's own breakdown. Vitest's `Duration` line splits time into transform, setup, collect, environment and tests. When setup, collect and environment far exceed tests, each file pays a large start-up cost. In Jest, compare the per-file times in a verbose run with the time of the tests inside them. pytest's `--durations` lists slow setup.
 
-**Look at.** Global setup and per-file setup: `setupFiles`, `setupFilesAfterEach`, `globalSetup`, `conftest.py` fixtures and their scope, Rails and Django test settings, and .NET `WebApplicationFactory` use. Check whether test files import a barrel or entry point that loads the whole app.
+**Look at.** Global setup and per-file setup: `setupFiles`, `setupFilesAfterEnv`, `globalSetup`, `conftest.py` fixtures and their scope, Rails and Django test settings, and .NET `WebApplicationFactory` use. Check whether test files import a barrel or entry point that loads the whole app.
 
 **Usual causes:**
 

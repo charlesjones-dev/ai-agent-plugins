@@ -77,11 +77,10 @@ Report the "Completed Work" hours logged on work items during a given week, as a
 ```
 /ado-timesheet-report
 
-# Step 1: Configure report (4 questions asked together)
+# Step 1: Configure report (3 questions asked together)
 #   - Week definition: Monday-Sunday or Sunday-Saturday
 #   - Time period: Current week, Last week, or Specific week
 #   - Task filter type: Closed only, Worked on only, or Both
-#   - Date field: Closed Date or Changed Date
 # Step 1a: If you chose "Specific week", provide end date (YYYY-MM-DD)
 
 # Step 2: Display options (3 questions asked together)
@@ -93,7 +92,12 @@ Report the "Completed Work" hours logged on work items during a given week, as a
 
 #### Report options
 
-- Date fields: Closed Date (when the task was closed) or Changed Date (when it was last updated)
+- Hours come from each work item's history. "Completed Work" is a running total, so a task that went from 6 to 20 hours this week shows 14 hours, on the days they were entered.
+- Hours count for the person who entered them, in your local time zone
+- Task filter:
+  - Closed only: hours on items closed that week
+  - Worked on only: hours on items still open at the end of the week
+  - Both: every hour logged that week, including tasks from `/ado-log-story-work` that nobody has closed yet
 - Three grouping modes:
   - By hierarchy: Feature > User Story > Task tree with rolled-up hours
   - By date: flat list grouped by day of the week
@@ -109,7 +113,6 @@ Report the "Completed Work" hours logged on work items during a given week, as a
 📅 Period: Jan 13, 2025 to Jan 19, 2025 (Monday-Sunday)
 👤 User: John Smith
 🔍 Filter: Both closed and worked on
-📅 Date Field: Changed Date
 ⏱️  Total Hours: 38.5
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -140,7 +143,6 @@ Report the "Completed Work" hours logged on work items during a given week, as a
 📅 Period: Jan 13, 2025 to Jan 19, 2025 (Monday-Sunday)
 👤 User: John Smith
 🔍 Filter: Both closed and worked on
-📅 Date Field: Changed Date
 ⏱️  Total Hours: 38.5
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -163,11 +165,6 @@ Report the "Completed Work" hours logged on work items during a given week, as a
 📊 Work Items: 11 (2 Features, 3 Stories, 6 Tasks)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ```
-
-#### Which filter to use
-
-- If your team creates and closes tasks daily, use the "Closed only" filter with "Closed Date".
-- If your team logs hours on active tasks through the week, use "Worked on only" or "Both" with "Changed Date".
 
 ## Quick start
 
@@ -297,7 +294,7 @@ State: New
   "mcpServers": {
     "ado": {
       "command": "cmd",
-      "args": ["/c", "npx", "-y", "@azure-devops/mcp", "YOUR_ORGANIZATION"]
+      "args": ["/c", "npx", "-y", "@azure-devops/mcp@2.11.1", "YOUR_ORGANIZATION"]
     }
   }
 }
@@ -310,7 +307,7 @@ State: New
   "mcpServers": {
     "ado": {
       "command": "npx",
-      "args": ["-y", "@azure-devops/mcp", "YOUR_ORGANIZATION"]
+      "args": ["-y", "@azure-devops/mcp@2.11.1", "YOUR_ORGANIZATION"]
     }
   }
 }
@@ -322,6 +319,7 @@ State: New
 - If `.mcp.json` doesn't exist, creates it with your organization name and OS-specific command
 - If `.mcp.json` already exists, leaves it unchanged for security and shows the snippet to add by hand
 - Uses `npx` to run the MCP server without requiring global installation
+- Pins the server to version 2.11.1, because version 2.9.0 renamed the tools these commands call. If your `.mcp.json` holds an older version, change it to `@azure-devops/mcp@2.11.1`
 - Windows needs the `cmd /c` prefix to run `npx`
 
 ### Authentication
@@ -331,7 +329,7 @@ See the [Azure DevOps MCP server](https://github.com/microsoft/azure-devops-mcp)
 ## Plugin details
 
 - **Name:** AI-ADO Plugin
-- **Version:** 2.0.1
+- **Version:** 2.1.0
 - **Skills:** `/ado-init`, `/ado-create`, `/ado-log-story-work`, `/ado-timesheet-report`
 - **MCP Integration:** Microsoft Azure DevOps MCP Server (required; `/ado-init` can create its `.mcp.json`)
 - **Requirements:** Node.js 20+
