@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.32.0] - 2026-12-25
+
+ai-rules puts about two thirds fewer words into every session, and lets Claude write its replies its own way. Run `/rules-setup` to upgrade your CLAUDE.md. Until you do, nothing changes.
+
+### Added
+
+#### AI-Rules Plugin (v2.6.0 → v2.7.0)
+
+- **On-demand sections** — ten sections that matter only for some work, such as Estimates, iOS simulators and most T3 Code sections, are installed as skills that Claude loads when it needs them. `/rules-setup` offers to move the ones you have. You can keep any of them in CLAUDE.md.
+- **Size budget** — `/rules-setup` shows what your CLAUDE.md costs in every session, and says when it passes 200 lines or 40,000 characters.
+- **T3 scheduled tasks and snoozing** — a section of its own. These rules were part of Reply format.
+
+### Changed
+
+#### AI-Rules Plugin (v2.6.0 → v2.7.0)
+
+- **Reply format 3.0.0** — about 6,200 words down to 1,040 or fewer. Claude chooses the shape of each reply, and puts everything it needs from you in one ACTIONS NEEDED list at the end. The FINDINGS and RISKS titles, their labels, most markers, the longer endings and the sample replies are gone. In a small blind test on Claude Opus 5.6, an early draft scored higher than the old rules and than no rules.
+- **Steps Claude does for the user 1.6.0 and Conclusions from checks 1.1.0** — much shorter. Claude still asks first for the same kinds of actions, and payments always stay with you. "Get it to production" now covers the release itself.
+- **`/rules-calibrate`** — finds Estimates in its skill too.
+
 ## [3.31.0] - 2026-12-25
 
 Fixes for eight plugins that gave wrong results. No command was renamed or removed. **If you use ai-ado, set your `.mcp.json` to `@azure-devops/mcp@2.11.1`, and run any recent timesheet report again.**
@@ -2341,7 +2361,8 @@ New plugin for Swift / iOS / macOS development whose primary job is to catch rel
 
 - README.md, CLAUDE.md, individual plugin READMEs, and MIT license
 
-[Unreleased]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.31.0...HEAD
+[Unreleased]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.32.0...HEAD
+[3.32.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.31.0...v3.32.0
 [3.31.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.30.0...v3.31.0
 [3.30.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.29.0...v3.30.0
 [3.29.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.28.0...v3.29.0

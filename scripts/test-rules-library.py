@@ -15,6 +15,11 @@ Checks:
   without text under it and the section heading first.
 - Each retired section has an ID, title, heading, date and reason, and no longer has
   a section or a template folder.
+- Each section's text, with every default on, stays within its max_words, and all the always-loaded
+  sections together stay within 65% of the catalog's budget, so users keep room for their own rules.
+- On-demand sections render as skills with valid frontmatter, and the index lists each one.
+- `status` finds sections in those skills, sees a stale or missing index and a section installed in both
+  places, measures the file without comments, and offers to move only the sections the user didn't pin.
 - `status` reports current, edited, upgrade, edited-upgrade, kept, newer, unknown,
   retired, duplicate, unmanaged and legacy blocks correctly, using a copy of the library with a
   fake newer version that adds a module and an option.
@@ -92,7 +97,17 @@ def check_catalog(catalog):
         module_ids = [m["id"] for m in sec.get("modules", [])]
         if len(module_ids) != len(set(module_ids)) or set(module_ids) & option_ids:
             problem(f"{sid}: module and option IDs must be unique")
+        if sec.get("load") not in (None, "on-demand"):
+            problem(f"{sid}: load must be on-demand, or left out")
+        if (sec.get("load") == "on-demand") != bool(sec.get("when")):
+            problem(f"{sid}: an on-demand section needs a when, and only an on-demand section has one")
+        if '"' in sec.get("when", "") or sec.get("when", "").endswith("."):
+            problem(f"{sid}: when goes inside quotes and before a period, so it can't hold a double quote or end with a period")
         for m in sec.get("modules", []):
+            if "until" in m and m["until"] not in versions:
+                problem(f"{sid}: module '{m['id']}' has an until that isn't a version")
+            if "moved_to" in m and m["moved_to"] not in ids:
+                problem(f"{sid}: module '{m['id']}' moved to unknown section '{m['moved_to']}'")
             for req in m.get("requires", []):
                 if req not in option_ids:
                     problem(f"{sid}: module '{m['id']}' requires unknown option '{req}'")
@@ -147,7 +162,7 @@ def check_renders(catalog):
         sid = sec["id"]
         for v in sec["versions"]:
             # Only the modules and options that this version has.
-            has = lambda item: not rules.added_after(item, v["version"])
+            has = lambda item: rules.has(item, v["version"])
             modules = [m["id"] for m in sec.get("modules", []) if has(m)]
             options = [o for o in sec.get("options", []) if has(o)]
             # A yes/no option is on or off. A text option whose default is "" may be empty.
@@ -183,10 +198,113 @@ def full_block(catalog, sid, version=None, **opts):
     sec = rules.section(catalog, sid)
     version = version or sec["current"]
     defaults = {o["id"]: ("yes" if o["kind"] == "yes-no" else "Sample Value")
-                for o in sec.get("options", []) if not rules.added_after(o, version)}
+                for o in sec.get("options", []) if rules.has(o, version)}
     defaults.update(opts)
-    mods = [m["id"] for m in sec.get("modules", []) if not rules.added_after(m, version)]
+    mods = [m["id"] for m in sec.get("modules", []) if rules.has(m, version)]
     return rules.render(catalog, sid, version, mods, defaults, markers=True)
+
+
+def default_render(catalog, sec):
+    """The section as a user gets it with every default module and every yes/no option on."""
+    opts = {o["id"]: "yes" if o["kind"] == "yes-no" else (o["default"] if o["default"] != "detect" else "US Eastern")
+            for o in sec.get("options", [])}
+    mods = [m["id"] for m in sec.get("modules", []) if m["default"] and rules.has(m, sec["current"])]
+    return rules.render(catalog, sec["id"], None, mods, opts)
+
+
+def check_size(catalog):
+    always, ids = 0, []
+    for sec in catalog["sections"]:
+        text = default_render(catalog, sec)
+        words = len(text.split())
+        if not isinstance(sec.get("max_words"), int):
+            problem(f"{sec['id']}: needs max_words")
+        elif words > sec["max_words"]:
+            problem(f"{sec['id']}: {words} words, over its max_words of {sec['max_words']}. Cut the text, "
+                    "or raise the limit on purpose")
+        if rules.on_demand(sec):
+            ids.append(sec["id"])
+        else:
+            always += len(text)
+    always += len(rules.render_index(catalog, ids))
+    limit = catalog["budget"]["characters"] * 65 // 100
+    if always > limit:
+        problem(f"always-loaded sections take {always} characters, over 65% of the budget ({limit})")
+
+
+def check_on_demand(catalog):
+    demand = [s for s in catalog["sections"] if rules.on_demand(s)]
+    for sec in demand:
+        opts = {o["id"]: "yes" if o["kind"] == "yes-no" else "Sample Value" for o in sec.get("options", [])}
+        text = rules.render_skill(catalog, sec["id"], None, [], opts)
+        m = re.match(r'---\nname: (ai-rules-[a-z0-9-]+)\ndescription: "([^"\n]+)"\nuser-invocable: false\n---\n\n<!-- ai-rules:begin ', text)
+        if not m or m.group(1) != rules.skill_name(sec["id"]) or len(m.group(2)) > 1024:
+            problem(f"{sec['id']}: the skill's frontmatter is wrong: {text[:200]}")
+    index = rules.render_index(catalog, [s["id"] for s in demand])
+    if index.count("\n- **") != len(demand) or "@" in index:
+        problem("index: must hold one line per on-demand section and no @ import")
+    if rules.render_index(catalog, []) != "":
+        problem("index: must be empty without sections")
+    for call in (lambda: rules.render_skill(catalog, "plain-wording"),
+                 lambda: rules.render(catalog, "plain-wording", markers=True, keep_loaded=True)):
+        try:
+            call()
+            problem("an always-loaded section must not render as a skill or with load=always")
+        except rules.RulesError:
+            pass
+
+    with tempfile.TemporaryDirectory() as tmp:
+        for config, name in ((Path(tmp) / ".claude", ".claude/skills"), (Path(tmp) / "proj", "proj/.claude/skills")):
+            config.mkdir()
+            target = config / "CLAUDE.md"
+            skills = rules.skills_folder(target)
+            if skills != (Path(tmp) / name).resolve():
+                problem(f"skills_folder: got {skills} for {target}")
+            estimates = rules.render(catalog, "estimates", None, ["calibration"], markers=True)
+            pinned = rules.render(catalog, "performance-changes", markers=True, keep_loaded=True)
+            own = "# Mine\n\n<!-- a note\nover two lines -->\nOne two three.\n\n"
+            target.write_text(own + estimates + "\n" + pinned, encoding="utf-8")
+            st = rules.status(catalog, target)
+            if [m["id"] for m in st["movable"]] != ["estimates"] or st["index"] is not None:
+                problem(f"on-demand: only the unpinned section can move, got {st['movable']} {st['index']}")
+            if [b["state"] for b in st["blocks"]] != ["current", "current"] or st["blocks"][1].get("load") != "always":
+                problem(f"on-demand: load=always must not count as an edit or an option: {st['blocks']}")
+
+            (skills / "ai-rules-estimates").mkdir(parents=True)
+            skill = skills / "ai-rules-estimates" / "SKILL.md"
+            skill.write_text(rules.render_skill(catalog, "estimates", None, ["calibration"]), encoding="utf-8")
+            if not any("installed twice" in p for p in rules.status(catalog, target)["problems"]):
+                problem("on-demand: a section in CLAUDE.md and in a skill must be a problem")
+            target.write_text(own + pinned, encoding="utf-8")
+            st = rules.status(catalog, target)
+            if st["index"] != {"state": "missing"} or st["problems"] or "estimates" in st["available"]:
+                problem(f"on-demand: expected a missing index, got {st['index']} {st['problems']}")
+            index = rules.render_index(catalog, ["estimates"])
+            target.write_text(own + index + "\n" + pinned, encoding="utf-8", newline="")
+            st = rules.status(catalog, target)
+            block = next(b for b in st["blocks"] if b["id"] == "estimates")
+            if st["index"]["state"] != "current" or block["file"] != str(skill) or block["state"] != "current":
+                problem(f"on-demand: expected a current index and skill, got {st['index']} {block}")
+            if any(b["id"] == rules.INDEX_ID for b in st["blocks"]) or st["size"]["on_demand_words"] < 700:
+                problem(f"on-demand: wrong blocks or size: {st['size']}")
+            expected = len(own.split()) - len("<!-- a note over two lines -->".split()) + st["size"]["library_words"]
+            if st["size"]["words"] != expected or st["size"]["over"]:
+                problem(f"size: expected {expected} words and nothing over, got {st['size']}")
+            target.write_text(own + index.replace("Estimates", "Guesses") + "\nword " * 9000, encoding="utf-8")
+            st = rules.status(catalog, target)
+            if st["index"]["state"] != "outdated" or st["size"]["over"] != ["lines", "characters"]:
+                problem(f"on-demand: expected an outdated index and both limits passed, got {st['index']} {st['size']}")
+            skill.write_text("---\nname: ai-rules-estimates\n---\n\nNo markers.\n", encoding="utf-8")
+            if not any("no ai-rules markers" in p for p in rules.status(catalog, target)["problems"]):
+                problem("on-demand: a skill without markers must be a problem")
+
+        # An upgrade that drops a module says where its rules went.
+        old = Path(tmp) / "old.md"
+        old.write_text(full_block(catalog, "reply-format", "2.4.0", timezone="US Eastern"), encoding="utf-8")
+        block = rules.status(catalog, old)["blocks"][0]
+        dropped = {d["id"]: d["moved_to"] for d in block["dropped_modules"]}
+        if block["state"] != "upgrade" or dropped != {"scheduled-tasks": "t3-scheduling", "snooze": "t3-scheduling", "examples": None}:
+            problem(f"dropped modules: got {block['state']} {dropped}")
 
 
 def check_status():
@@ -289,6 +407,8 @@ def main():
     catalog = rules.load_catalog()
     check_catalog(catalog)
     check_renders(catalog)
+    check_size(catalog)
+    check_on_demand(catalog)
     check_status()
     if problems:
         print(f"{len(problems)} problem(s):")

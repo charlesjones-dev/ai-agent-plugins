@@ -5,7 +5,9 @@ Standard library only. Python 3.8 or later. The skill also works without this
 script by following the same rules by hand, so keep the two in step: the
 rendering rules here are the ones SKILL.md describes under "Rendering".
 
-    python3 rules.py render <section-id> [--version X] [--modules a,b] [--set key=value ...] [--markers]
+    python3 rules.py render <section-id> [--version X] [--modules a,b] [--set key=value ...]
+                            [--markers | --skill] [--keep-loaded]
+    python3 rules.py index <path-to-CLAUDE.md> [--sections a,b]
     python3 rules.py status <path-to-CLAUDE.md>
     python3 rules.py hash <section-id> <version>
 
@@ -13,15 +15,24 @@ rendering rules here are the ones SKILL.md describes under "Rendering".
 default of "detect" has no value until the skill picks one, so pass --set for it.
 An option whose `since` is later than the rendered version doesn't exist in that
 version, so it is left out.
-`status` prints JSON that describes each managed block, each library section
-that sits in the file without markers, each retired section, and each legacy
-/workflow-rules marker.
+A section with "load": "on-demand" in the catalog is installed as a small skill
+next to the CLAUDE.md, in skills/ai-rules-<id>/SKILL.md, so Claude loads it only
+for the work it covers. `render --skill` prints that whole file. `render
+--markers --keep-loaded` prints the block for a user who wants such a section
+in CLAUDE.md anyway.
+`index` prints the block for CLAUDE.md that says when to load each installed
+on-demand section. --sections names them before their files exist.
+`status` prints JSON that describes each managed block in the CLAUDE.md and in
+those skills, the index, the size against the catalog's budget, each library
+section that sits in the file without markers, each retired section, and each
+legacy /workflow-rules marker.
 `hash` prints the sha256 that catalog.json records for a released version file.
 """
 
 import argparse
 import hashlib
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -35,6 +46,12 @@ BEGIN = re.compile(r"<!--\s*ai-rules:begin\s+(.*?)\s*-->")
 END = re.compile(r"<!--\s*ai-rules:end\s+id=([a-z0-9-]+)\s*-->")
 ATTR = re.compile(r'([a-z][a-z0-9-]*)=(?:"([^"]*)"|(\S+))')
 LEGACY = re.compile(r"<!--\s*workflow-rules:id=([a-z0-9-]+)\s*-->")
+
+SKILL_PREFIX = "ai-rules-"
+INDEX_ID = "on-demand-rules"
+INDEX_HEADING = "## Rules to load when they apply"
+# Attributes in a begin marker that aren't options.
+MARKER_ATTRS = ("id", "v", "modules", "skip", "load")
 
 TRUE = {"yes", "true", "on", "1"}
 FALSE = {"no", "false", "off", "0", ""}
@@ -123,6 +140,16 @@ def added_after(item, version):
     return vkey(item.get("since", "1.0.0")) > vkey(version)
 
 
+def has(item, version):
+    """True when this version has the module or option: released by then, and not dropped yet."""
+    return not added_after(item, version) and not (
+        "until" in item and vkey(version) > vkey(item["until"]))
+
+
+def on_demand(sec):
+    return sec.get("load") == "on-demand"
+
+
 def resolve(sec, modules, options, version=None):
     """Check the modules and options against the catalog and fill in defaults."""
     version = version or sec["current"]
@@ -134,7 +161,7 @@ def resolve(sec, modules, options, version=None):
     for o in sec.get("options", []):
         if o["id"] in options:
             opts[o["id"]] = options[o["id"]]
-        elif added_after(o, version):
+        elif not has(o, version):
             # This version has no such option, so a block on it stores no value.
             continue
         elif o["default"] != "detect":
@@ -145,9 +172,9 @@ def resolve(sec, modules, options, version=None):
         if key not in opts:
             raise RulesError(f"{sec['id']} has no option '{key}'")
     # A module that needs an option that is off can't be on. Nor can a module
-    # that this version doesn't have yet.
+    # that this version doesn't have.
     active = [m for m in modules
-              if not added_after(known_modules[m], version)
+              if has(known_modules[m], version)
               and all(truthy(r, set(), opts) for r in known_modules[m].get("requires", []))]
     return active, opts
 
@@ -156,23 +183,65 @@ def known_names(sec):
     return {m["id"] for m in sec.get("modules", [])} | {o["id"] for o in sec.get("options", [])}
 
 
-def render(catalog, sid, version=None, modules=(), options=None, markers=False):
+def render(catalog, sid, version=None, modules=(), options=None, markers=False, keep_loaded=False):
     sec = section(catalog, sid)
     version = version or sec["current"]
     active, opts = resolve(sec, list(modules), dict(options or {}), version)
     body = render_template(read_template(sid, version), set(active), opts, known_names(sec))
     if not markers:
         return body
-    return begin_marker(sec, version, active, opts) + "\n" + body + end_marker(sid) + "\n"
+    if keep_loaded and not on_demand(sec):
+        raise RulesError(f"{sid} always sits in CLAUDE.md, so it needs no --keep-loaded")
+    load = "always" if keep_loaded else None
+    return begin_marker(sec, version, active, opts, load=load) + "\n" + body + end_marker(sid) + "\n"
 
 
-def begin_marker(sec, version, modules, options, skip=None):
+def heading_text(sec):
+    return sec["heading"].lstrip("#").strip()
+
+
+def skill_name(sid):
+    return SKILL_PREFIX + sid
+
+
+def render_skill(catalog, sid, version=None, modules=(), options=None):
+    """The whole SKILL.md for an on-demand section."""
+    sec = section(catalog, sid)
+    if not on_demand(sec):
+        raise RulesError(f"{sid} isn't an on-demand section, so it belongs in CLAUDE.md")
+    block = render(catalog, sid, version, modules, options, markers=True)
+    return (f"---\nname: {skill_name(sid)}\n"
+            f'description: "The user\'s standing rules: {heading_text(sec)}. Load {sec["when"]}."\n'
+            f"user-invocable: false\n---\n\n{block}")
+
+
+def render_index(catalog, ids):
+    """The block in CLAUDE.md that says when to load each on-demand section. Empty without any."""
+    lines = [f"- **{heading_text(sec)}** (`{skill_name(sec['id'])}`): {sec['when']}."
+             for sec in catalog["sections"] if sec["id"] in ids and on_demand(sec)]
+    if not lines:
+        return ""
+    return "\n".join([
+        f"<!-- ai-rules:begin id={INDEX_ID} v=1.0.0 -->",
+        INDEX_HEADING,
+        "",
+        "Each skill below holds the user's standing rules for one kind of work. "
+        "Load the skill at the time given, and load it again after the conversation is compacted.",
+        "",
+        *lines,
+        end_marker(INDEX_ID),
+    ]) + "\n"
+
+
+def begin_marker(sec, version, modules, options, skip=None, load=None):
     order = [m["id"] for m in sec.get("modules", [])]
     mods = ",".join(m for m in order if m in modules)
     parts = [f"id={sec['id']}", f"v={version}", f'modules="{mods}"']
     for o in sec.get("options", []):
         if o["id"] in options:
             parts.append(f'{o["id"]}="{options[o["id"]]}"')
+    if load:
+        parts.append(f'load="{load}"')
     if skip:
         parts.append(f'skip="{skip}"')
     return "<!-- ai-rules:begin " + " ".join(parts) + " -->"
@@ -202,14 +271,41 @@ def fenced_lines(lines):
     return result
 
 
-def status(catalog, path):
+def skills_folder(path):
+    """The skills folder that Claude Code loads together with this CLAUDE.md."""
+    folder = Path(path).resolve().parent
+    config = os.environ.get("CLAUDE_CONFIG_DIR")
+    if folder.name == ".claude" or (config and folder == Path(config).expanduser().resolve()):
+        return folder / "skills"
+    return folder / ".claude" / "skills"
+
+
+def read_lines(path):
     text = Path(path).read_bytes().decode("utf-8-sig")
-    lines = text.replace("\r\n", "\n").split("\n")
+    return text, text.replace("\r\n", "\n").split("\n")
+
+
+def measure(lines):
+    """Lines, words and characters that Claude Code loads. It strips HTML comments outside code first."""
+    fenced = fenced_lines(lines)
+    kept, comment = [], False
+    for n, line in enumerate(lines):
+        if n not in fenced:
+            if not comment and line.lstrip().startswith("<!--"):
+                comment = True
+            if comment:
+                comment = "-->" not in line
+                continue
+        kept.append(line)
+    text = "\n".join(kept).strip("\n")
+    return {"lines": len(text.split("\n")) if text else 0, "words": len(text.split()), "characters": len(text)}
+
+
+def scan_blocks(catalog, lines, fenced, seen, problems, where=""):
+    """Every marked block in one file, and the set of lines the blocks cover."""
     by_id = {s["id"]: s for s in catalog["sections"]}
     retired_sections = {r["id"]: r for r in catalog.get("retired", [])}
-    blocks, seen, problems = [], {}, []
-    managed_lines = set()
-    fenced = fenced_lines(lines)
+    blocks, managed_lines = [], set()
 
     i = 0
     while i < len(lines):
@@ -226,7 +322,7 @@ def status(catalog, path):
                 break
             j += 1
         if j >= len(lines) or not END.search(lines[j]) or END.search(lines[j]).group(1) != sid:
-            problems.append(f"line {i + 1}: begin marker for '{sid}' has no matching end marker")
+            problems.append(f"{where}line {i + 1}: begin marker for '{sid}' has no matching end marker")
             i += 1
             continue
         managed_lines.update(range(i, j + 1))
@@ -235,30 +331,39 @@ def status(catalog, path):
             "id": sid,
             "version": attrs.get("v"),
             "modules": [x for x in attrs.get("modules", "").split(",") if x],
-            "options": {k: v for k, v in attrs.items() if k not in ("id", "v", "modules", "skip")},
+            "options": {k: v for k, v in attrs.items() if k not in MARKER_ATTRS},
             "skip": attrs.get("skip"),
             "begin_line": i + 1,
             "end_line": j + 1,
+            "words": measure(lines[i:j + 1])["words"],
         }
-        if sid in seen:
+        if attrs.get("load"):
+            block["load"] = attrs["load"]
+        if sid == INDEX_ID:
+            block["state"] = "duplicate" if INDEX_ID in seen else "index"
+            block["body"] = body
+            if INDEX_ID in seen:
+                problems.append(f"{where}line {i + 1}: the list of on-demand rules is in the file twice")
+            seen.setdefault(INDEX_ID, f"{where}line {i + 1}")
+        elif sid in seen:
             block["state"] = "duplicate"
-            problems.append(f"line {i + 1}: '{sid}' is installed twice (first at line {seen[sid]})")
+            problems.append(f"{where}line {i + 1}: '{sid}' is installed twice (first at {seen[sid]})")
         elif sid in retired_sections:
-            seen[sid] = i + 1
+            seen[sid] = f"{where}line {i + 1}"
             block["state"] = "retired"
             block["reason"] = retired_sections[sid]["reason"]
         elif sid not in by_id:
             block["state"] = "unknown"
         elif not re.match(r"^\d+\.\d+\.\d+$", block["version"] or ""):
-            seen[sid] = i + 1
+            seen[sid] = f"{where}line {i + 1}"
             block["state"] = "broken"
-            problems.append(f"line {i + 1}: '{sid}' has no valid v= version")
+            problems.append(f"{where}line {i + 1}: '{sid}' has no valid v= version")
         elif vkey(block["version"]) > vkey(by_id[sid]["current"]):
-            seen[sid] = i + 1
+            seen[sid] = f"{where}line {i + 1}"
             block["current"] = by_id[sid]["current"]
             block["state"] = "newer"
         else:
-            seen[sid] = i + 1
+            seen[sid] = f"{where}line {i + 1}"
             sec = by_id[sid]
             block["current"] = sec["current"]
             try:
@@ -277,14 +382,48 @@ def status(catalog, path):
                 block["state"] = "edited" if edited else "current"
             if outdated:
                 installed = vkey(block["version"])
+                new = lambda item: added_after(item, block["version"]) and has(item, sec["current"])
                 block["changes"] = [v for v in sec["versions"] if vkey(v["version"]) > installed]
-                block["new_modules"] = [m["id"] for m in sec.get("modules", [])
-                                        if added_after(m, block["version"])]
+                block["new_modules"] = [m["id"] for m in sec.get("modules", []) if new(m)]
                 block["new_options"] = [o["id"] for o in sec.get("options", [])
-                                        if added_after(o, block["version"])
-                                        and o["id"] not in block["options"]]
+                                        if new(o) and o["id"] not in block["options"]]
+                block["dropped_modules"] = [
+                    {"id": m["id"], "moved_to": m.get("moved_to")} for m in sec.get("modules", [])
+                    if m["id"] in block["modules"] and not has(m, sec["current"])]
         blocks.append(block)
         i = j + 1
+    return blocks, managed_lines
+
+
+def status(catalog, path, skills=None):
+    text, lines = read_lines(path)
+    seen, problems = {}, []
+    retired_sections = {r["id"]: r for r in catalog.get("retired", [])}
+    by_id = {s["id"]: s for s in catalog["sections"]}
+    fenced = fenced_lines(lines)
+    blocks, managed_lines = scan_blocks(catalog, lines, fenced, seen, problems)
+    index = next((b for b in blocks if b["state"] == "index"), None)
+    blocks = [b for b in blocks if b["id"] != INDEX_ID]
+    for block in blocks:
+        block["file"] = str(path)
+
+    # On-demand sections, each in a skill of its own next to this CLAUDE.md.
+    skills = Path(skills) if skills else skills_folder(path)
+    loaded_on_demand = []
+    for skill in sorted(skills.glob(SKILL_PREFIX + "*/SKILL.md")):
+        _, skill_lines = read_lines(skill)
+        found, _ = scan_blocks(catalog, skill_lines, fenced_lines(skill_lines), seen, problems, f"{skill}: ")
+        if not found:
+            problems.append(f"{skill}: has no ai-rules markers")
+        for block in found:
+            block["file"] = str(skill)
+            loaded_on_demand.append(block)
+    wanted = render_index(catalog, {b["id"] for b in loaded_on_demand})
+    if index:
+        same = normalize("\n".join(wanted.split("\n")[1:-2])) == normalize(index.pop("body"))
+        index["state"] = "current" if wanted and same else "outdated"
+    elif wanted:
+        index = {"state": "missing"}
 
     def section_end(n):
         """The last line number (1-based) of the text under the heading on line index n.
@@ -328,13 +467,29 @@ def status(catalog, path):
                 entry["replacement"] = retired_rules[rid]["replacement"]
             legacy.append(entry)
 
+    budget = catalog.get("budget", {})
+    size = measure(lines)
+    size["library_words"] = sum(b["words"] for b in blocks) + (index or {}).get("words", 0)
+    size["on_demand_words"] = sum(b["words"] for b in loaded_on_demand)
+    size["limits"] = budget
+    size["over"] = [k for k in ("lines", "characters") if k in budget and size[k] > budget[k]]
+    # On-demand sections that still sit in CLAUDE.md, unless the user chose to keep them there.
+    movable = [{"id": b["id"], "words": b["words"]} for b in blocks
+               if b["id"] in by_id and on_demand(by_id[b["id"]]) and b.get("load") != "always"
+               and b["state"] not in ("duplicate", "broken", "newer")]
+    blocks += loaded_on_demand
+
     installed = {b["id"] for b in blocks}
     available = [s["id"] for s in catalog["sections"]
                  if s["id"] not in installed and s["id"] not in {u["id"] for u in unmanaged}]
     return {
         "file": str(path),
         "line_endings": "crlf" if "\r\n" in text else "lf",
+        "skills_folder": str(skills),
+        "size": size,
         "blocks": blocks,
+        "index": index,
+        "movable": movable,
         "unmanaged": unmanaged,
         "retired": retired,
         "legacy": legacy,
@@ -361,9 +516,17 @@ def main(argv=None):
     r.add_argument("--version")
     r.add_argument("--modules", default="")
     r.add_argument("--set", action="append", dest="sets")
-    r.add_argument("--markers", action="store_true")
+    form = r.add_mutually_exclusive_group()
+    form.add_argument("--markers", action="store_true")
+    form.add_argument("--skill", action="store_true")
+    r.add_argument("--keep-loaded", action="store_true")
+    x = sub.add_parser("index")
+    x.add_argument("path")
+    x.add_argument("--sections")
+    x.add_argument("--skills-folder")
     s = sub.add_parser("status")
     s.add_argument("path")
+    s.add_argument("--skills-folder")
     h = sub.add_parser("hash")
     h.add_argument("section")
     h.add_argument("version")
@@ -375,10 +538,24 @@ def main(argv=None):
         catalog = load_catalog()
         if args.cmd == "render":
             modules = [m for m in args.modules.split(",") if m]
-            sys.stdout.write(render(catalog, args.section, args.version, modules,
-                                    parse_sets(args.sets), args.markers))
+            options = parse_sets(args.sets)
+            if args.skill:
+                sys.stdout.write(render_skill(catalog, args.section, args.version, modules, options))
+            else:
+                sys.stdout.write(render(catalog, args.section, args.version, modules, options,
+                                        args.markers, args.keep_loaded))
+        elif args.cmd == "index":
+            if args.sections is not None:
+                ids = {i for i in args.sections.split(",") if i}
+                for sid in ids:
+                    if not on_demand(section(catalog, sid)):
+                        raise RulesError(f"{sid} isn't an on-demand section")
+            else:
+                ids = {b["id"] for b in status(catalog, args.path, args.skills_folder)["blocks"]
+                       if b["file"] != str(args.path)}
+            sys.stdout.write(render_index(catalog, ids))
         elif args.cmd == "status":
-            print(json.dumps(status(catalog, args.path), indent=2, ensure_ascii=False))
+            print(json.dumps(status(catalog, args.path, args.skills_folder), indent=2, ensure_ascii=False))
         elif args.cmd == "hash":
             print(template_hash(args.section, args.version))
     except (RulesError, OSError, json.JSONDecodeError) as e:
