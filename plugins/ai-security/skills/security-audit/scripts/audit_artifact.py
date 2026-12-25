@@ -1,17 +1,28 @@
 #!/usr/bin/env python3
-"""Validate and render security audit artifacts using Python's standard library."""
+"""Create, validate, render and exchange security audit artifacts.
+
+Python's standard library only. `init`, `import`, `render`, `sarif` and `protect` write files,
+and each refuses to replace a file that this script didn't write.
+"""
 import argparse
 from collections import Counter
 import hashlib
 import html
 import os
 import re
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 import json
 from pathlib import Path
+import subprocess
 import sys
 
-SCHEMA_PATH = Path(__file__).resolve().parent.parent / 'references' / 'audit.schema.json'
+SKILL_DIR = Path(__file__).resolve().parent.parent
+PLUGIN_DIR = SKILL_DIR.parent.parent
+SCHEMA_PATH = SKILL_DIR / 'references' / 'audit.schema.json'  # 1.0 and 1.1
+SCHEMA_PATHS = {'1.2': SKILL_DIR / 'references' / 'audit-1.2.schema.json'}
+CWE = re.compile(r'CWE-[1-9]\d{0,4}')
+LOCATION = re.compile(r'(?P<path>[^:]+):(?P<start>\d+)(?:-(?P<end>\d+))?(?:\D.*)?|(?P<bare>[^:]+?)(?: \(.*\))?')
+CONTROL = re.compile(r'[\x00-\x1f\x7f-\x9f\u200b-\u200f\u202a-\u202e\u2060-\u2069]+')
 
 
 def schema_errors(value, schema, path='$'):
@@ -57,9 +68,13 @@ def schema_errors(value, schema, path='$'):
 
 
 def validate(data):
-    errors = schema_errors(data, json.loads(SCHEMA_PATH.read_text()))
+    version = data.get('schema_version') if isinstance(data, dict) else None
+    path = SCHEMA_PATHS.get(version, SCHEMA_PATH) if isinstance(version, str) else SCHEMA_PATH
+    errors = schema_errors(data, json.loads(path.read_text(encoding='utf-8')))
     if errors:
         return errors
+    current = version == '1.2'
+    findings_only = current and data['profile'] == 'findings'
 
     def require(condition, message):
         if not condition:
@@ -97,7 +112,10 @@ def validate(data):
         if row['status'] in ('partially_reviewed', 'not_reviewed'):
             require(bool(row['gaps']), f'{row["id"]}: unfinished coverage needs explicit gaps')
     expected = {(s['id'], c) for s in surfaces.values() for c in s['required_checks']}
-    require(pairs == expected, f'coverage: missing or extra surface/check pairs {sorted(expected ^ pairs)}')
+    if findings_only:
+        require(not data['coverage'] and not data['files'], 'findings profile makes no coverage claim: leave coverage and files empty')
+    else:
+        require(pairs == expected, f'coverage: missing or extra surface/check pairs {sorted(expected ^ pairs)}')
     for file in data['files']:
         require(file['discovered'], f'{file["path"]}: listed file must be discovered')
     root_causes = {}
@@ -149,7 +167,7 @@ def validate(data):
     for r in data['reconciliation']:
         pair = (r['report_id'], r['prior_id'])
         if r['status'] == 'out_of_scope':
-            require(data['schema_version'] == '1.1', f'{pair}: out_of_scope requires schema 1.1')
+            require(data['schema_version'] != '1.0', f'{pair}: out_of_scope requires schema 1.1 or later')
             require(bool(data['scope']['excluded']), f'{pair}: out_of_scope needs explicit scope exclusions')
             require(r['current_candidate_id'] is None and not r['related_current_candidate_ids'],
                     f'{pair}: out_of_scope must not also map to an in-scope candidate')
@@ -191,11 +209,11 @@ def validate(data):
         require(not reports and not data['reconciliation'], 'none/blind baseline mode must not contain prior findings')
     else:
         require(bool(reports), 'reconcile baseline mode requires selected report manifest')
-    if not surfaces:
+    if not surfaces and not findings_only:
         require(bool(data['scope']['discovery_gaps']), 'empty inventory requires explicit discovery gap')
     if data['status'] == 'complete':
-        require(bool(surfaces), 'complete audit requires inventory')
-        require(bool(data['scope']['discovery_methods']), 'complete audit requires discovery methods')
+        require(findings_only or bool(surfaces), 'complete audit requires inventory')
+        require(findings_only or bool(data['scope']['discovery_methods']), 'complete audit requires discovery methods')
         require(not data['scope']['discovery_gaps'], 'complete audit has discovery gaps')
         require(not data['limitations'], 'complete audit has unfinished execution obligations')
         require(all(r['status'] in ('reviewed', 'not_applicable') and not r['gaps'] for r in data['coverage']), 'complete audit has unfinished coverage')
@@ -216,19 +234,109 @@ def validate(data):
                     current = candidates.get(r['current_candidate_id'])
                     require(current is not None and current['disposition'] == 'needs_validation',
                             'complete review: unresolved baseline must map to a reassessed, unconfirmed candidate')
+    if current:
+        check_current(data, candidates, require)
     return errors
 
 
-def initial():
-    return {'schema_version': '1.1', 'run_id': 'pending', 'status': 'partial',
-            'provenance': {**{k: 'unknown' for k in ('repository', 'revision', 'dirty_state', 'skill_version', 'plugin_version', 'plugin_hash', 'skill_hash', 'model', 'reasoning', 'host', 'runtime', 'budget', 'started_at', 'ended_at', 'methodology_hash')}, 'reviewers': [], 'tools': [], 'dependency_scan': {'time': 'unknown', 'source': 'not run', 'tool': 'not run', 'scope': 'not run', 'result': 'not run', 'lockfile_hash': 'unknown'}},
-            'scope': {'included': ['Repository scope pending'], 'excluded': [], 'discovery_methods': [], 'discovery_gaps': ['Inventory has not started.']},
-            'surfaces': [], 'coverage': [], 'files': [], 'candidates': [], 'validations': [],
-            'baseline': {'mode': 'none', 'reports': []}, 'reconciliation': [], 'unresolved_questions': [], 'limitations': ['Audit has not started.']}
+def check_current(data, candidates, require):
+    """Rules that only schema 1.2 has."""
+    passes = set()
+    for item in data['passes']:
+        require(item['id'] not in passes, f'passes: duplicate id {item["id"]}')
+        passes.add(item['id'])
+    if data['status'] == 'complete':
+        require(bool(passes), 'complete audit needs at least one recorded pass')
+        require(all(lead['outcome'] != 'not_reviewed' for lead in data['leads']), 'complete audit has scanner leads nobody reviewed')
+    for c in candidates.values():
+        cid, proof = c['id'], c['proof']
+        for found in c['found_by']:
+            require(found in passes, f'{cid}: found_by names unknown pass {found}')
+        require(c['cwe'] is None or CWE.fullmatch(c['cwe']), f'{cid}: cwe must look like CWE-639')
+        if proof['status'] == 'proven':
+            require(bool(proof['test_path'] and proof['command']), f'{cid}: a proven finding needs its test path and command')
+            require(c['evidence_strength'] == 'behavioral', f'{cid}: a proven finding has behavioral evidence')
+        if c['disposition'] == 'confirmed':
+            require(proof['status'] != 'not_applicable', f'{cid}: confirmed finding must be proven or traced')
+            require(c['cwe'] is not None, f'{cid}: confirmed finding needs a CWE')
+            require(bool(c['variants']['searched']), f'{cid}: confirmed finding needs a recorded variant search')
+        for found in c['variants']['found']:
+            require(found in candidates and found != cid, f'{cid}: variant {found} is not another candidate')
+    leads = set()
+    for lead in data['leads']:
+        require(lead['id'] not in leads, f'leads: duplicate id {lead["id"]}')
+        leads.add(lead['id'])
+        if lead['outcome'] == 'candidate':
+            require(lead['candidate_id'] in candidates, f'{lead["id"]}: a lead that became a candidate must name it')
+        else:
+            require(lead['candidate_id'] is None, f'{lead["id"]}: only a lead that became a candidate names one')
+
+
+def digest(*parts):
+    value = hashlib.sha256()
+    for part in parts:
+        value.update(part)
+    return value.hexdigest()
+
+
+def git(root, *args):
+    """Output of a read-only git command, or None when git or the repository is missing."""
+    try:
+        done = subprocess.run(['git', '-C', str(root), '-c', 'core.fsmonitor=false', *args], capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return done.stdout.strip() if done.returncode == 0 else None
+
+
+def known_provenance(root):
+    """The provenance that a script can read more reliably than a model can."""
+    known = {}
+    manifest = next((p for p in (PLUGIN_DIR / '.claude-plugin' / 'plugin.json', PLUGIN_DIR / 'plugin.json') if p.is_file()), None)
+    if manifest:
+        raw = manifest.read_bytes()
+        known['plugin_version'] = known['skill_version'] = json.loads(raw).get('version', 'unknown')
+        known['plugin_hash'] = 'sha256:' + digest(raw)
+    known['skill_hash'] = 'sha256:' + digest((SKILL_DIR / 'SKILL.md').read_bytes())
+    used = [SKILL_DIR / 'SKILL.md', Path(__file__).resolve(), *sorted((SKILL_DIR / 'references').glob('*')),
+            PLUGIN_DIR / 'agents' / 'security-auditor.md']
+    parts, names = [], []
+    for path in sorted(p for p in used if p.is_file()):
+        name = path.relative_to(PLUGIN_DIR).as_posix()
+        names.append(name)
+        parts += [name.encode(), b'\0', path.read_bytes(), b'\0']
+    known['methodology_hash'] = f'sha256:{digest(*parts)} over {", ".join(names)}'
+    known['runtime'] = f'Python {sys.version.split()[0]}'
+    revision = git(root, 'rev-parse', 'HEAD')
+    if revision:
+        known['revision'] = revision
+        changed = git(root, 'status', '--porcelain')
+        if changed is not None:
+            known['dirty_state'] = f'{len(changed.splitlines())} changed or untracked paths' if changed else 'clean'
+    return known
+
+
+def initial(root=None, depth='standard', profile='full'):
+    findings_only = profile == 'findings'
+    provenance = {k: 'unknown' for k in ('repository', 'revision', 'dirty_state', 'skill_version', 'plugin_version',
+                                         'plugin_hash', 'skill_hash', 'model', 'reasoning', 'host', 'runtime', 'budget',
+                                         'started_at', 'ended_at', 'methodology_hash')}
+    if root is not None:
+        provenance.update(known_provenance(root))
+    provenance.update(reviewers=[], tools=[], dependency_scan={
+        'time': 'unknown', 'source': 'unknown', 'tool': 'not run', 'scope': 'unknown', 'result': 'not run', 'lockfile_hash': 'unknown'})
+    return {'schema_version': '1.2', 'run_id': 'pending', 'status': 'partial', 'profile': profile, 'depth': depth,
+            'provenance': provenance, 'passes': [],
+            'threat_model': {'source': 'none', 'path': 'none', 'notes': 'Not looked for yet.'},
+            'changes': {'base': None, 'head': None, 'files': []},
+            'scope': {'included': ['Repository scope pending'], 'excluded': [], 'discovery_methods': [],
+                      'discovery_gaps': [] if findings_only else ['Inventory has not started.']},
+            'surfaces': [], 'coverage': [], 'files': [], 'leads': [], 'candidates': [], 'validations': [],
+            'baseline': {'mode': 'none', 'reports': []}, 'reconciliation': [], 'unresolved_questions': [],
+            'limitations': ['Audit has not started.']}
 
 
 def completion_note(data):
-    if data['schema_version'] == '1.1' and data['status'] == 'complete':
+    if data['schema_version'] != '1.0' and data['status'] == 'complete':
         follow_up = bool(data['unresolved_questions']) or any(c['disposition'] == 'needs_validation' for c in data['candidates'])
         return ('**Declared review complete; follow-up remains.** External questions and unconfirmed concerns remain visible below. '
                 'Completion does not mean they were resolved or that production was verified.' if follow_up else
@@ -236,12 +344,18 @@ def completion_note(data):
     return ''
 
 
+def plain(value):
+    """One line with no live HTML or Markdown structure: audited code can put text in any field."""
+    text = html.escape(' '.join(CONTROL.sub(' ', str(value)).split()), quote=False)
+    return re.sub(r'([\\`\[\]|])', r'\\\1', text)
+
+
 def render_full(data):
     """Render validated structured data; numbers are always derived from dispositions."""
     confirmed = [c for c in data['candidates'] if c['disposition'] == 'confirmed']
     hardening = [c for c in data['candidates'] if c['disposition'] == 'hardening']
     unresolved = [c for c in data['candidates'] if c['disposition'] == 'needs_validation']
-    out = [f'# Security audit: {data["run_id"]}', '',
+    out = [f'# Security audit: {plain(data["run_id"])}', '',
            f'Status: **{data["status"]}**. Confirmed vulnerabilities: **{len(confirmed)}**. Hardening recommendations: **{len(hardening)}**. Needs validation: **{len(unresolved)}**.', '',
            'Structural validation checks artifact consistency; it cannot establish the truth of security conclusions.', '']
     if completion_note(data):
@@ -252,25 +366,30 @@ def render_full(data):
 
     def field(name, value):
         if isinstance(value, list):
-            out.append(f'**{name}:**')
+            out.append(f'**{plain(name)}:**')
             out.append('')
-            out.extend(f'- {item}' for item in value)
+            out.extend(f'- {plain(item)}' for item in value)
             if not value:
                 out.append('- None recorded.')
         else:
-            out.append(f'**{name}:** {value}')
+            out.append(f'**{plain(name)}:** {plain(value)}')
         out.append('')
 
     section('Scope and provenance')
     for name, value in data['scope'].items():
         field(name.replace('_', ' ').capitalize(), value)
-    out.extend(['```json', json.dumps(data['provenance'], indent=2), '```', ''])
+    out.extend(['```json', json.dumps(data['provenance'], indent=2).replace('`', '\\u0060'), '```', ''])
     field('Execution limitations', data['limitations'])
     field('Unresolved questions', data['unresolved_questions'])
     if unresolved:
         section('Unresolved candidates — potential impact, not confirmed findings')
         for c in unresolved:
             field(f'{c["id"]}: {c["title"]}', f'Potential {c["severity"]["level"]}; {c["rationale"]} Assumptions: {"; ".join(c["assumptions"]) or "none recorded"}.')
+    for key in ('passes', 'leads'):
+        if data.get(key):
+            section(key.capitalize())
+            for item in data[key]:
+                field(item['id'], '; '.join(f'{k.replace("_", " ")}: {v}' for k, v in item.items() if k != 'id'))
     section('Coverage')
     counts = {k: sum(f[k] for f in data['files']) for k in ('discovered', 'pattern_screened', 'manually_traced', 'behaviorally_tested')}
     field('Files by activity (overlapping categories)', ', '.join(f'{k}: {v}' for k, v in counts.items()))
@@ -283,11 +402,15 @@ def render_full(data):
             field('Gaps', r['gaps'])
     section('Candidate ledger')
     for c in data['candidates']:
-        out.extend([f'### {c["id"]}: {c["title"]}', ''])
+        out.extend([f'### {plain(c["id"])}: {plain(c["title"])}', ''])
         field('Decision', f'{c["disposition"]}; severity {c["severity"]["level"]} ({c["severity"]["assessment"]}); priority {c["priority"]}; confidence {c["confidence"]}; evidence strength {c["evidence_strength"]}. {c["rationale"]}')
         for key in ('root_cause_key', 'surface_ids', 'locations', 'attacker_access', 'prerequisites', 'trace', 'impact', 'protections', 'evidence', 'counterevidence', 'assumptions', 'validation_ids', 'confidence_rationale', 'priority_rationale', 'remediation'):
             field(key.replace('_', ' ').capitalize(), c[key])
         field('Severity rationale', '; '.join(f'{k}: {v}' for k, v in c['severity'].items() if k not in ('level', 'assessment')))
+        if 'proof' in c:
+            field('CWE', c['cwe'] or 'none')
+            for key in ('proof', 'exploitability', 'variants'):
+                field(key.capitalize(), '; '.join(f'{k.replace("_", " ")}: {v}' for k, v in c[key].items()))
         if c['duplicate_of']:
             field('Duplicate of', c['duplicate_of'])
     section('Validation records')
@@ -313,7 +436,7 @@ def render_full(data):
 
 def preview(value, limit=220):
     """One-line, escaped excerpt; full text remains in the linked JSON record."""
-    text = ' '.join(str(value).split())
+    text = ' '.join(CONTROL.sub(' ', str(value)).split())
     if len(text) > limit:
         text = text[:limit].rsplit(' ', 1)[0] + '…'
     return re.sub(r'([\\`*_\[\]|])', r'\\\1', html.escape(text, quote=False))
@@ -342,6 +465,13 @@ def render(data, artifact_link=None, detail='summary'):
            f'Reviewed {coverage_counts["reviewed"]} of {len(data["coverage"])} recorded checks; '
            f'{coverage_counts["partially_reviewed"]} partly reviewed, {coverage_counts["not_reviewed"]} not reviewed, '
            f'{coverage_counts["not_applicable"]} not applicable. These are review activities, not a security score.', '']
+    if data['schema_version'] == '1.2':
+        proven = sum(c['proof']['status'] == 'proven' for c in confirmed)
+        out += [f'Of the confirmed problems, {proven} are proven by a failing test and {len(confirmed) - proven} are confirmed by '
+                f'tracing the source. Depth: {data["depth"]}, {len(data["passes"])} discovery passes. '
+                f'Threat model: {preview(data["threat_model"]["source"])}.', '']
+        if data['profile'] == 'findings':
+            out += ['This record holds findings only. It makes no claim about coverage.', '']
     if data['status'] != 'complete':
         out += ['**Work remains.** See [coverage and limits](#coverage-and-limits) for blockers and next steps. '
                 'An unfinished review cannot rule out further problems.', '']
@@ -391,6 +521,13 @@ def render(data, artifact_link=None, detail='summary'):
         field('Impact', c['impact'], 180)
         field('Where', '; '.join(c['locations'][:2]), 160)
         field('Access needed', c['attacker_access'] + '; ' + '; '.join(c['prerequisites']), 140)
+        if 'proof' in c:
+            proof = c['proof']
+            field('Weakness', c['cwe'])
+            field('Proof', {'proven': f'failing test {proof["test_path"]}, run with {proof["command"]}',
+                            'traced': f'source trace only; {proof["reason"]}'}.get(proof['status']), 260)
+            field('Exploitability', f'{c["exploitability"]["reliability"]} User interaction: {c["exploitability"]["user_interaction"]}', 220)
+            field('Same cause elsewhere', ', '.join(c['variants']['found']) or (c['variants']['searched'] and 'searched, none found'))
         field('Evidence', '; '.join(c['evidence']), 160)
         field('Controls checked', '; '.join(c['counterevidence']), 140)
         if potential:
@@ -450,6 +587,11 @@ def render(data, artifact_link=None, detail='summary'):
         out += [f'Coverage grouped by check type below; **every individual check and gap** remains in the `coverage` array in {json_link}. '
                 'Gap examples are excerpts, not the full list. Grouping does not merge review obligations.', '']
         table(['Check type', 'Reviewed', 'Unfinished', 'Not applicable', 'Example gap / coverage ID'], rows)
+    if data.get('leads'):
+        outcomes = Counter(lead['outcome'] for lead in data['leads'])
+        tools = ', '.join(sorted({preview(lead['tool'], 40) for lead in data['leads']}))
+        out += [f'Scanner leads from {tools}: ' + ', '.join(f'{n} {o.replace("_", " ")}' for o, n in sorted(outcomes.items())) +
+                '. A scanner hit counts as a finding only after the audit confirmed it.', '']
     section('Previous findings')
     if not data['baseline']['reports']:
         out += [f'No previous findings compared (baseline mode: {data["baseline"]["mode"]}). Absence does not mean fixed.', '']
@@ -498,21 +640,166 @@ def load_json(path):
                       parse_constant=lambda value: (_ for _ in ()).throw(ValueError(f'invalid JSON constant: {value}')))
 
 
+def write_new_or_own(path, text, marker):
+    """Write a file, but never replace one that this script didn't write."""
+    if path.is_symlink():
+        raise ValueError(f'{path} is a symbolic link; choose another output path')
+    if path.exists() and marker not in path.read_text(encoding='utf-8', errors='replace')[:400]:
+        raise ValueError(f'{path} exists and is not a report from this script; choose another output path')
+    path.write_text(text, encoding='utf-8')
+
+
+def parse_location(text):
+    """Split `src/a.js:10-12` into path, start and end. Returns None for a path outside the repository."""
+    found = LOCATION.fullmatch(text.strip())
+    path = (found['path'] or found['bare']).strip() if found else ''
+    if not path or path.startswith(('/', '~', '\\')) or '..' in Path(path).parts:
+        return None
+    start = int(found['start'] or 1) or 1
+    return path, start, max(start, int(found['end'] or start))
+
+
+# GitHub code scanning needs a number to list a result as a security alert. These are fixed
+# display values, one per level. They aren't CVSS scores and nothing calculates them.
+SARIF_LEVELS = {'critical': ('error', '9.5'), 'high': ('error', '8.0'), 'medium': ('warning', '5.5'), 'low': ('note', '2.0')}
+
+
+def to_sarif(data, include_unconfirmed=False):
+    """SARIF 2.1.0 log for GitHub code scanning.
+
+    Each finding is its own rule, because GitHub reads the severity from the rule, and because the
+    finding's ID stays the same across audits while its line, title and severity can change.
+    """
+    if data['schema_version'] != '1.2':
+        raise ValueError('SARIF export needs a schema 1.2 artifact')
+    wanted = ('confirmed', 'needs_validation') if include_unconfirmed else ('confirmed',)
+    rules, results, skipped = [], [], []
+    for c in data['candidates']:
+        if c['disposition'] not in wanted:
+            continue
+        locations = [found for found in map(parse_location, c['locations']) if found]
+        if not locations:
+            skipped.append(c['id'])
+            continue
+        level, number = SARIF_LEVELS[c['severity']['level']]
+        confirmed = c['disposition'] == 'confirmed'
+        title = CONTROL.sub(' ', c['title'])
+        tags = ['security', c['proof']['status'] if confirmed else 'unconfirmed']
+        if c['cwe']:
+            number_only = c['cwe'].split('-')[1]
+            tags.append(f'external/cwe/cwe-{number_only.zfill(3)}')
+        impact = CONTROL.sub(' ', c['impact'])
+        rules.append({
+            'id': c['id'], 'name': title[:255], 'shortDescription': {'text': title[:1000]},
+            'fullDescription': {'text': impact[:1000]},
+            'help': {'text': f'{impact}\n\nNext step: {CONTROL.sub(" ", c["remediation"])}'},
+            'defaultConfiguration': {'level': level if confirmed else 'note'},
+            'properties': {'tags': tags, 'security-severity': number, 'precision': 'high' if confirmed else 'low'}})
+        results.append({
+            'ruleId': c['id'], 'ruleIndex': len(rules) - 1, 'level': level if confirmed else 'note',
+            'message': {'text': f'{"" if confirmed else "Unconfirmed: "}{title}. {impact}'[:2000]},
+            'locations': [{'physicalLocation': {'artifactLocation': {'uri': quote(path), 'uriBaseId': '%SRCROOT%'},
+                                                'region': {'startLine': start, 'endLine': end}}} for path, start, end in locations[:1]],
+            'relatedLocations': [{'id': n, 'physicalLocation': {'artifactLocation': {'uri': quote(path), 'uriBaseId': '%SRCROOT%'},
+                                                                'region': {'startLine': start, 'endLine': end}}}
+                                 for n, (path, start, end) in enumerate(locations[1:10], 1)],
+            'partialFingerprints': {'primaryLocationLineHash': digest(c['id'].encode())[:16] + ':1'}})
+    log = {'$schema': 'https://json.schemastore.org/sarif-2.1.0.json', 'version': '2.1.0', 'runs': [{
+        'tool': {'driver': {'name': 'ai-security security-audit', 'version': data['provenance']['plugin_version'],
+                            'informationUri': 'https://github.com/charlesjones-dev/ai-agent-plugins', 'rules': rules}},
+        'automationDetails': {'id': 'ai-security/security-audit/'}, 'results': results}]}
+    return log, skipped
+
+
+def leads_from_sarif(log, source):
+    """Read results from another scanner. Everything in the file is untrusted text."""
+    def text(value, limit):
+        return ' '.join(CONTROL.sub(' ', str(value or '')).split())[:limit] or 'not given'
+
+    leads = []
+    if not isinstance(log, dict) or not isinstance(log.get('runs'), list):
+        raise ValueError(f'{source}: not a SARIF log')
+    for run in log['runs']:
+        driver = ((run.get('tool') or {}).get('driver') or {})
+        for result in run.get('results') or []:
+            if result.get('suppressions') or result.get('kind') in ('pass', 'notApplicable'):
+                continue
+            rule = result.get('ruleId') or (result.get('rule') or {}).get('id')
+            place = ((result.get('locations') or [{}])[0].get('physicalLocation') or {})
+            uri = unquote(str((place.get('artifactLocation') or {}).get('uri') or 'unknown'))
+            line = (place.get('region') or {}).get('startLine')
+            lead = {'tool': text(driver.get('name'), 80), 'rule': text(rule, 160),
+                    'location': text(uri, 300) + (f':{line}' if isinstance(line, int) else ''),
+                    'message': text((result.get('message') or {}).get('text'), 300)}
+            lead_id = 'lead-' + digest('\0'.join((lead['tool'], lead['rule'], lead['location'])).encode())[:12]
+            leads.append({'id': lead_id, **lead, 'outcome': 'not_reviewed', 'candidate_id': None, 'rationale': 'Not reviewed yet.'})
+    return leads
+
+
+def protect(root):
+    """Keep new audit reports out of commits through git's local exclude file. Returns a message."""
+    top = git(root, 'rev-parse', '--show-toplevel')
+    if top is None:
+        return 'No git repository, so there is nothing to exclude. Add /docs/security/ to the ignore rules before the first commit.'
+    tracked = (git(top, 'ls-files', 'docs/security') or '').splitlines()
+    commits_reports = any(re.search(r'-security-audit\.(json|md|sarif)$', name) for name in tracked)
+    note = ''
+    if not tracked:
+        wanted = {'/docs/security/': 'docs/security/probe'}
+    else:
+        wanted = {'/docs/security/*-security-audit.*': 'docs/security/2000-01-01-000000-security-audit.json',
+                  '/docs/security/*cvp*audit*': 'docs/security/2000-01-01-000000-security-cvp-audit.json',
+                  '/docs/security/tests/': 'docs/security/tests/probe', '/docs/security/harness/': 'docs/security/harness/probe',
+                  '/docs/security/threat-model.md': 'docs/security/threat-model.md',
+                  '/docs/security/advisories/': 'docs/security/advisories/probe'}
+        if commits_reports:
+            del wanted['/docs/security/*-security-audit.*']
+            note = (' This repository already commits audit reports, so new ones stay visible to git. '
+                    'They describe unfixed weaknesses: check that the repository is private.')
+    rules = [rule for rule, probe in wanted.items() if git(top, 'check-ignore', '-q', probe) is None]
+    if not rules:
+        return 'Git already ignores new audit files.' + note
+    exclude = Path(git(top, 'rev-parse', '--git-path', 'info/exclude') or '')
+    exclude = exclude if exclude.is_absolute() else Path(top) / exclude
+    exclude.parent.mkdir(parents=True, exist_ok=True)
+    before = exclude.read_text(encoding='utf-8') if exclude.exists() else ''
+    exclude.write_text(before + ('' if not before or before.endswith('\n') else '\n') + '\n'.join(rules) + '\n', encoding='utf-8')
+    return f'Added {", ".join(rules)} to {exclude}. These rules stay on this machine and are never committed.' + note
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='command', required=True)
-    for name in ('init', 'validate', 'render'):
-        sub = commands.add_parser(name)
+    helps = {'init': 'write a new unfinished artifact, with the provenance a script can read',
+             'validate': 'check an artifact against its schema and rules',
+             'import': 'add results from SARIF files to an artifact as unreviewed leads',
+             'render': 'write the Markdown report', 'sarif': 'write findings as SARIF 2.1.0'}
+    for name, text in helps.items():
+        sub = commands.add_parser(name, help=text)
         sub.add_argument('artifact', type=Path)
-        if name == 'render':
+        if name == 'init':
+            sub.add_argument('--depth', choices=('quick', 'standard', 'deep'), default='standard')
+            sub.add_argument('--profile', choices=('full', 'findings'), default='full')
+        if name == 'import':
+            sub.add_argument('sarif', type=Path, nargs='+')
+            sub.add_argument('--limit', type=int, default=500, help='most leads to add from all files (default: 500)')
+        if name in ('render', 'sarif'):
             sub.add_argument('--output', type=Path, required=True)
+        if name == 'render':
             sub.add_argument('--detail', choices=('summary', 'full'), default='summary',
                              help='summary: human reading copy (default); full: exhaustive technical export')
+        if name == 'sarif':
+            sub.add_argument('--include-unconfirmed', action='store_true', help='add needs_validation candidates as notes')
+    sub = commands.add_parser('protect', help="keep new reports out of commits through git's local exclude file")
+    sub.add_argument('repository', type=Path, nargs='?', default=Path('.'))
     args = parser.parse_args(argv)
     try:
+        if args.command == 'protect':
+            print(protect(args.repository))
+            return 0
         if args.command == 'init':
             with args.artifact.open('x', encoding='utf-8') as handle:
-                json.dump(initial(), handle, indent=2)
+                json.dump(initial(args.artifact.resolve().parent, args.depth, args.profile), handle, indent=2)
                 handle.write('\n')
             print(f'Created partial artifact: {args.artifact}')
             return 0
@@ -522,18 +809,38 @@ def main(argv=None):
             for error in errors:
                 print(error, file=sys.stderr)
             return 1
+        if args.command == 'import':
+            if data['schema_version'] != '1.2':
+                raise ValueError('leads need a schema 1.2 artifact')
+            if args.artifact.is_symlink():
+                raise ValueError(f'{args.artifact} is a symbolic link')
+            known = {lead['id'] for lead in data['leads']}
+            found = [lead for path in args.sarif for lead in leads_from_sarif(load_json(path), path)]
+            fresh = list({lead['id']: lead for lead in found if lead['id'] not in known}.values())
+            data['leads'] += fresh[:max(args.limit, 0)]
+            args.artifact.write_text(json.dumps(data, indent=2) + '\n', encoding='utf-8')
+            left = len(fresh) - max(args.limit, 0)
+            print(f'Added {min(len(fresh), max(args.limit, 0))} leads from {len(found)} results.'
+                  + (f' {left} more were left out by --limit: record them as a coverage gap.' if left > 0 else ''))
+            return 0
+        if args.command in ('render', 'sarif') and args.output.resolve() == args.artifact.resolve():
+            raise ValueError('report output must differ from input artifact')
+        if args.command == 'sarif':
+            log, skipped = to_sarif(data, args.include_unconfirmed)
+            write_new_or_own(args.output, json.dumps(log, indent=2) + '\n', 'ai-security security-audit')
+            print(f'Wrote {len(log["runs"][0]["results"])} results to {args.output}.'
+                  + (f' Left out {", ".join(skipped)}: no location inside the repository.' if skipped else ''))
+            return 0
         if args.command == 'render':
-            if args.output.resolve() == args.artifact.resolve():
-                raise ValueError('report output must differ from input artifact')
             try:
                 relative = os.path.relpath(args.artifact.resolve(), args.output.resolve().parent)
                 artifact_link = quote(Path(relative).as_posix(), safe='/')
             except ValueError:  # Windows paths on different drives cannot be relative.
                 artifact_link = args.artifact.resolve().as_uri()
-            args.output.write_text(render(data, artifact_link, args.detail), encoding='utf-8')
+            write_new_or_own(args.output, render(data, artifact_link, args.detail), '# Security audit')
         print(f'Valid artifact ({data["status"]}); structural checks do not verify security conclusions.')
         return 0
-    except (OSError, ValueError) as exc:
+    except (OSError, ValueError, AttributeError, TypeError) as exc:
         print(f'Error: {exc}', file=sys.stderr)
         return 1
 

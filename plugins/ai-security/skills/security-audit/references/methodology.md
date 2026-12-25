@@ -1,20 +1,18 @@
 # Audit methodology
 
-Read this before discovery and verification. The coordinator workflow lives in
-[SKILL.md](../SKILL.md); field names and validation rules live in
-[artifacts.md](artifacts.md). This is a verification method, not certification.
+For the coordinator, before discovery and verification. The workflow lives in
+[SKILL.md](../SKILL.md), field names and validation rules in [artifacts.md](artifacts.md),
+and the short version for reviewers in [reviewer-brief.md](reviewer-brief.md). This is a
+verification method, not certification.
 
 ## Scope, provenance, and inventory
 
-Record the root, revision (`git rev-parse HEAD` if available), branch, relevant dirty
-paths and diff hashes without secret contents, start/end times with timezone, scope,
-exclusions, and stopping conditions. Identify the plugin version from its manifest
-and hash the skill plus supporting methodology/schema/scripts using the artifact
-contract's hash convention. Hashing only SKILL.md misses changes in its references.
-Record exposed model and reasoning setting, host/runtime/tool versions, reviewer
-identities, and dependency scan source and time. Never infer hidden model routing
-from a product label. Missing tools, credentials, budgets, or settings are operational
-context, not vulnerabilities; only unfinished in-scope work belongs in top-level limitations.
+The script's `init` records the revision, plugin version and file hashes. Add the scope,
+exclusions, stopping conditions, start and end times with timezone, the model and reasoning
+setting if exposed, the host, reviewer identities, and the dependency scan's source and time.
+Never infer hidden model routing from a product label. Missing tools, credentials, budgets or
+host settings are operational context, not vulnerabilities; only unfinished in-scope work
+belongs in top-level limitations.
 
 The default is repository review with bounded local verification where practical.
 Checked-in deployment configuration and client/provider integration paths are in scope;
@@ -60,7 +58,7 @@ behaviorally tested; these are different kinds of work, not interchangeable tota
 Where behavior is exercised through an integration test, record the actual boundary
 and implementation files exercised, not every file in the test dependency tree.
 
-## Verification foundation and check catalog
+## Check catalog
 
 Pin **OWASP ASVS 5.0.0**, using the
 [versioned release](https://github.com/OWASP/ASVS/tree/v5.0.0) and
@@ -83,6 +81,8 @@ every level. OWASP Top 10 can label themes; category coverage is never complianc
 | Uploads, imports, parsers and expensive computation | Content/type/path and size limits, decompression, malformed/deep inputs, regex/parser complexity independent of size and request frequency, cancellation and isolation. Timeouts may not interrupt synchronous CPU work; measure actual cancellation. |
 | External requests and redirects | Destination and scheme policy, DNS/IP validation, redirect hops, connection-time enforcement, proxy paths, response size/decompression and timeout bounds. Include image/proxy/webhook/import and worker fetches; see SSRF below. |
 | Data, tenants, storage and sensitive outputs | Read/write/delete ownership and tenant scope, bulk/export/search paths, caches and object keys, mass assignment, serialization, output encoding, logs and secret exposure; cryptographic purpose, integrity, key handling and operational assumptions. Distinguish a nonsecurity checksum from credential hashing. |
+| Configuration and defaults | Shipped defaults that expose something; options that silently weaken a protection when combined; protections ignored on some paths; fallbacks that fail open; deny rules that can never match. See the attack surface lens in [lenses.md](lenses.md). |
+| Agents, prompts and model tools | Untrusted text that reaches a prompt, tools a model can call and with whose authority, approval steps text can skip, secrets in context, model output used in a query, shell, page or decision. |
 | Privileged scripts, deployment, CI and dependencies | Untrusted inputs to shell/build steps; permissions and secret boundaries; image/install provenance, lockfiles and dependency advisory reachability/version; deployment exposure, ingress trust, storage and logging configuration. Record scan registry/database version or retrieval time, command, lockfile hash, dev/prod scope, failures and offline/stale results. |
 
 Extend these checks to the actual stack, including mobile, desktop, CLI and library
@@ -93,12 +93,10 @@ checks even when no ASVS requirement maps neatly.
 
 ## Candidate ledger and distinct verification pass
 
-Allocate severity-independent IDs (`SEC-0001` or a stable semantic key) once; reviewers
-use disjoint provisional namespaces. Store title, surface refs, source locations,
-attacker access/privileges/prerequisites, input-to-operation or state-transition trace,
-claimed impact, existing protections, evidence, counterevidence, assumptions, validation
-method/results, disposition and rationale. Every substantive rejected or unresolved
-candidate remains in the ledger, not just in private reasoning.
+Allocate severity-independent IDs (`SEC-0001` or a stable semantic key) once. Reviewers use
+their own provisional numbers. Every substantive rejected or unresolved candidate stays in
+the ledger with the reason, not just in private reasoning, so the next audit doesn't
+start over on it.
 
 After discovery, explicitly challenge each candidate:
 
@@ -119,13 +117,42 @@ After discovery, explicitly challenge each candidate:
 6. Record exact commands/reproduction files, environment and versions, expected versus
    observed outcomes, bounds/timeouts, exit status and limitations. Preserve enough
    sanitized input/state to rerun. Passing existing tests does not cover a new abuse
-sequence unless those tests actually exercise it. No production stress, real email,
+   sequence unless those tests actually exercise it. No production stress, real email,
    live billing or unrelated targets without specific authorization.
 
-Source reasoning can confirm a vulnerability when the reachable path, violated invariant,
-controls and impact are established even without runtime access. Do not require dangerous
-exploitation to confirm it. Conversely, neither an isolated scanner alert nor a speculative
-worst-case impact can establish a confirmed finding.
+### Evidence standard
+
+One standard covers both audits in this plugin. Every confirmed finding says which level it reached:
+
+| Level | What it takes |
+| --- | --- |
+| **Proven by test** (`proof.status: proven`, `behavioral`) | A test that fails on the current code for the reason the finding gives, run in the project's real test harness, with the disputed control in place. `/security-cvp-audit` accepts nothing less for Confirmed. |
+| **Confirmed by trace** (`proof.status: traced`, `source`) | A complete path from input to operation, with every control on it read, and no decisive assumption left. `proof.reason` says why there is no test. |
+| **Not confirmed** (`needs_validation`) | Anything less, including a scanner hit, an incomplete path, or a test that replaces the disputed control with a mock. |
+
+A confirmed High or Critical finding needs a proof test, or a stated reason why one isn't
+practical: the code isn't trusted to run, there is no harness, or it depends on a live
+service. "Not enough time" is a coverage gap, not a reason. Don't require dangerous
+exploitation to confirm anything, and keep each test to the smallest one that shows the
+broken rule. Write tests under `docs/security/tests/<path it runs from>.disabled` when you
+keep them, because a failing test in the source tree breaks the build.
+
+For a race, a timing bug or a probabilistic failure, record in `exploitability.reliability`
+how wide the window is, what widens it, and how often it succeeded in how many bounded
+attempts, or that you only reasoned about it. A race that looks impossible under ordinary
+load can still be won by someone who controls the timing.
+
+### Same cause elsewhere
+
+A confirmed finding is often one of several. Before you rate it, name the root cause in one
+sentence, then search the whole repository for it: the same helper, the same missing call,
+the same option, sibling handlers, copied code and older versions of the API. Search by
+meaning as well as by text. Record the searches in `variants.searched`, and each new
+location as its own candidate in `variants.found`, or as another entry point when one fix
+covers both. If the search shows a pattern, propose the fix that removes the class, such as
+a query helper that always takes the tenant.
+
+### Dispositions
 
 | Disposition | Decision |
 | --- | --- |
@@ -152,7 +179,10 @@ coverage or assumptions rather than voting. Do not tune decisions for finding co
 
 Assess confidentiality (which data/who), integrity (which state/authority), availability
 (which resources/how long), affected scope, practical impact and attacker prerequisites
-together. Explain the rating and the nearest plausible alternative; uncertainty belongs
+together, against the project's [threat model](threat-model.md). Its severity rubric wins over
+the table below when the two differ and the code supports it. Ask whether the attacker gains
+something they didn't already have: an admin who can change a setting hasn't escalated by
+changing it. Explain the rating and the nearest plausible alternative; uncertainty belongs
 in confidence/assumptions and disposition, not a quietly reduced severity. For unresolved
 candidates, severity is explicitly **potential**, conditional on named assumptions.
 
@@ -179,17 +209,17 @@ business criticality, compensating controls, dependencies and cost of delay. An
 unresolved potentially serious issue can need urgent investigation without being a
 confirmed High vulnerability.
 
-Artifact v1 uses qualitative severity only. Do not output overall scores, compliance
-percentages, invented decimal risk scores or numerical CVSS. If a future schema adds
-CVSS, it must require an explicit version, complete vector, metric-by-metric rationale,
-a score calculated by a verified implementation (tool/version/command/result recorded),
-and a base versus environmental/threat label. Never hand-calculate a score.
+Severity stays qualitative. Don't output overall scores, compliance percentages, decimal risk
+scores or CVSS numbers. If someone needs a CVSS vector, such as a CVE request, they can
+score it with a real calculator from the recorded impact and prerequisites.
 
 ## Baseline reconciliation and identity
 
 Freeze fresh discovery before reading prior findings where practical. Record when prior
 exposure was unavoidable. Select the latest relevant baseline for the same scope/revision
 lineage, or all explicitly supplied reports; record the choice and excluded histories.
+`/security-cvp-audit` reports count: read the `-security-cvp-audit.json` next to the
+Markdown when there is one, and treat a Markdown-only report as a legacy report.
 Do not automatically ingest every historical audit. Blind benchmarks use no baseline
 and no expected answers; their later evaluation belongs to a separate evaluator.
 

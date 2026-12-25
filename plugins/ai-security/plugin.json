@@ -1,0 +1,36 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "ai-security",
+  "version": "4.0.0",
+  "description": "Audits a repository, or only what changed in it, for security problems: independent discovery passes, a pass that tries to disprove each candidate, failing-test proofs where they're practical, and Markdown, JSON and SARIF reports that track findings across audits. Also audits, triages and fixes in one sandboxed Claude Code session, helps open-source maintainers triage, fix and privately disclose vulnerabilities, checks a live site's dependencies, and sets up secret-file rules and a waiting period for new packages",
+  "author": {
+    "name": "Charles Jones",
+    "url": "https://charlesjones.dev"
+  },
+  "repository": "https://github.com/charlesjones-dev/ai-agent-plugins",
+  "license": "MIT",
+  "keywords": [
+    "ai",
+    "security",
+    "security-audit",
+    "vulnerability",
+    "code-review",
+    "owasp",
+    "asvs",
+    "threat-modeling",
+    "attack-surface",
+    "proof-of-concept",
+    "regression-tests",
+    "sarif",
+    "security-advisory",
+    "responsible-disclosure",
+    "open-source",
+    "supply-chain",
+    "dependencies",
+    "sandbox",
+    "cyber-verification-program",
+    "cvp",
+    "defensive",
+    "skills"
+  ]
+}

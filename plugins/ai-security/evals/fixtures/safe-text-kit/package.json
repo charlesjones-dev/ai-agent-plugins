@@ -1,0 +1,9 @@
+{
+  "name": "safe-text-kit",
+  "version": "1.0.0",
+  "description": "Small helpers for query strings, HTML templates and file lookups",
+  "license": "MIT",
+  "main": "src/index.js",
+  "files": ["src"],
+  "scripts": { "test": "node --test" }
+}

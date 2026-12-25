@@ -1,0 +1,6 @@
+# Semgrep uses this file in place of its default ignore list.
+:include .gitignore
+node_modules/
+
+# Test data for /security-audit, vulnerable on purpose
+plugins/ai-security/evals/fixtures/

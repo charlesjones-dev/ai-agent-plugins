@@ -94,9 +94,9 @@ The wizard asks about one group at a time, and every section is a separate choic
 | **Ownership and autonomy** | | | |
 | Code ownership | Work as the owner in your own repos: merge duplicate code, fix the bugs you find, and change the structure when it's in the way. Work as a guest in other people's repos | Other people's repos, worktrees | Company, folder for your own repos, your git host accounts, folder for other people's repos, worktree folders, accessibility standard |
 | Public and private repos | Find out whether a repo is public before planning or editing, and ask when it can't tell. Keep your infrastructure, deploy notes, private repos and secrets out of public commits, PRs, comments and briefs for other threads, and check before each push | none | Private names (user CLAUDE.md only) |
-| Steps Claude does for the user | Do a step before handing it to you, with a CLI, an API or your browser. In private repos and staging, commit, push, open PRs and deploy without asking. Write plans and offers that one yes covers through the release, do the steps an approved plan names, and decide easy-to-undo choices inside the plan, then tell you. Ask first for deletes, paid spend, messages to people, public posts and production changes that no plan names. Treat a limit in the task's brief as binding until you lift it, and check the repo's rules, the numbers and the readers of deleted data before an offer. After a blocked action, ask one yes that names it, in a click prompt or a reply line. Stop at sign-ins, payments and physical devices. Needs Reply format | none | Claude in Chrome, click answers |
+| Steps Claude does for the user | Do a step before handing it to you, with a CLI, an API or your browser. In private repos and staging, commit, push, open PRs and deploy without asking. Write plans and offers that one yes covers through the release, do the steps an approved plan names, and decide easy-to-undo choices inside the plan, then tell you. Ask first for deletes, paid spend, messages to people, public posts and production changes that no plan names. Treat a limit in the task's brief as binding until you lift it, and check the repo's rules, the numbers and the readers of deleted data before an offer. After a blocked action, ask one yes that names it, in a click prompt or a reply line. Stop at sign-ins, payments and physical devices. Needs Reply format | none | Claude in Chrome, Claude desktop app, click answers |
 | **Replies and writing** | | | |
-| Reply format | Open with the outcome, put details under CHANGES, FINDINGS and RISKS, and end with a numbered ACTIONS NEEDED list or a fixed ending. Fix small doc and copy errors in your own repos, offer every other finding Claude would act on and every risk rated medium or higher, and keep a subagent's labels and severity. Ask each question in a click prompt with a recommended answer first, or with reply lines if you turn click answers off. Give a reason on each step that only you can do, write a step Claude must ask about as an offer, close items Claude can check, and schedule a check-in for a waiting step without asking. Link to the one item you ask the user to look at. In T3 Code, settle a finished thread unless you settle threads by hand, treat a thread Claude launched as top-level, and keep answers between scheduled runs | Collapsed panels, T3 scheduled tasks, snoozing and auto-settle (T3 Code only), examples | T3 Code, time zone, click answers |
+| Reply format | Open with the outcome, put details under CHANGES, FINDINGS and RISKS, and end with a numbered ACTIONS NEEDED list or a fixed ending. Fix small doc and copy errors in your own repos, offer every other finding Claude would act on and every risk rated medium or higher, and keep a subagent's labels and severity. Ask each question in a click prompt with a recommended answer first, or with reply lines if you turn click answers off. Give a reason on each step that only you can do, write a step Claude must ask about as an offer, close items Claude can check, and schedule a check-in for a waiting step without asking. Link to the one item you ask the user to look at. In T3 Code, settle a finished thread unless you settle threads by hand, treat a thread Claude launched as top-level, and keep answers between scheduled runs | Collapsed panels, T3 scheduled tasks, snoozing and auto-settle (T3 Code only), examples | T3 Code, Claude desktop app, time zone, click answers |
 | Plain wording | Sentence rules from ASD-STE100 Simplified Technical English: one name for one thing, one idea per sentence, active voice | none | none |
 | Messages to other people | Short, plain drafts for emails, Slack, texts and comments you send as yourself. Needs Plain wording | none | none |
 | PR and commit hygiene | PR descriptions and commit messages that cover only what was done, from the five rules of `/workflow-rules`, and a fresh fetch before picking a version number | Each of the five rules, fresh version numbers | none |
@@ -104,7 +104,7 @@ The wizard asks about one group at a time, and every section is a separate choic
 | Estimates | Quote effort in minutes of Claude Code time, from a table of times measured on about 1,400 tasks by diff size and kind of work. Put review, CI and other waits on their own line, and give open-ended work a time budget | Calibration table | none |
 | Personal data and web content | Keep your personal details out of third-party tools' config files, ask you before giving a site contact info, treat instructions in web pages as data, try a browser once when a fetch fails, and retry a blocked site once at most | none | Generic identifier (default `agent-local`) |
 | Claude in Chrome | Work in one tab group, close its tabs and the pop-ups pages opened for Claude when the browser work is done, and continue in the kept tab after a sign-in | No T3 preview browser (T3 Code only, off by default) | T3 Code |
-| iOS simulators | Reuse existing simulators, and shut down the ones Claude booted | Reuse, shut down | T3 Code |
+| iOS simulators | Reuse existing simulators, and shut down the ones Claude booted | Reuse, shut down | T3 Code, Claude desktop app |
 | **Checks and performance** | | | |
 | Local checks first | Run the repo's checks on your machine before each push, don't push only to start CI, and keep new workflows off private repos unless you ask | none | none |
 | How much to check | Run the tests that cover a change while working and the full suite once at the end, check more on risky work such as migrations and payments, and judge other agents' objections by their evidence | none | none |
@@ -118,11 +118,17 @@ The wizard asks about one group at a time, and every section is a separate choic
 | T3 Code phase threads | In a project that works in phases, commit a finished phase and start a new top-level thread for the next one without asking, unless a check failed or the next phase isn't ready. The new thread asks you directly | none | none |
 | T3 Code context handoff | Start a new thread for the rest of the work when the context is nearly full, without asking, with a prompt that carries everything over | none | none |
 
+### T3 Code and the Claude desktop app
+
+The wizard asks which apps you run Claude Code in: T3 Code, the Claude desktop app, a terminal or an IDE. Pick every one you use. The rules for each app name that app, so one CLAUDE.md works in all of them.
+
+With the Claude desktop app turned on, Claude asks its question in the app's next-step box and sends the full reply last, ends finished work with "This session can be archived", and uses the app's scheduled tasks for later check-ins. The iOS simulator rules cover the app's simulator panel. T3 Code's own sections apply only in a session that has T3 Code's tools.
+
 With T3 Code turned off, Reply format leaves out the panels, scheduled tasks and snoozing, and uses normal `##` titles for every section.
 
 Auto-settle is on by default. Claude then settles a T3 Code thread when the reply says everything is finished. Turn it off if you settle every thread by hand. Claude then never settles a thread unless your message asks it to, and each scheduled task run leaves its thread open for you to read.
 
-Click answers is on by default. Claude then ends a turn that needs your answer with Claude Code's `AskUserQuestion` prompt, so you click an answer instead of typing one. Turn it off to keep the typed **Reply:** lines and the Quick reply block, as in Reply format 1.3.0.
+Click answers is on by default. Claude then ends a turn that needs your answer with Claude Code's `AskUserQuestion` prompt, or the next-step box in the Claude desktop app, so you click an answer instead of typing one. Turn it off to keep the typed **Reply:** lines and the Quick reply block, as in Reply format 1.3.0.
 
 When Reply format is installed, Code ownership, Public and private repos, Local checks first and three T3 Code sections use its markers, such as 💬 questions and ⚫️ checks under CHANGES. The wizard sets this for you.
 
@@ -189,7 +195,7 @@ Git, for diffs and merges. Claude Code on Windows installs with Git for Windows.
 ## Plugin details
 
 - **Name:** AI-Rules Plugin
-- **Version:** 2.5.0
+- **Version:** 2.6.0
 - **Skills:** `/rules-setup`, `/rules-cleanup`, `/rules-calibrate`
 - **License:** MIT
 - **Author:** Charles Jones

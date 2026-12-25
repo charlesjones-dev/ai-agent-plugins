@@ -1,0 +1,8 @@
+{
+  "name": "billing-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Request handlers for a multi-tenant invoicing service",
+  "main": "src/app.js",
+  "scripts": { "test": "node --test" }
+}

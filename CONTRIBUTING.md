@@ -60,6 +60,8 @@ Security problems go through [SECURITY.md](SECURITY.md), not a public issue.
 
    If you change ai-rules' section library or `rules.py`, also run `python3 scripts/test-rules-library.py`. If you change its `measure_times.py`, run `python3 scripts/test-rules-calibrate.py`.
 
+   If you change ai-security, also run `python3 scripts/test-security-audit.py`.
+
    Then, from a project to try it on, start Claude Code with the plugin loaded from your clone and run the skill you changed as `/{plugin-name}:{skill-name}`:
 
    ```

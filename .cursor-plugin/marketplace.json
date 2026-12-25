@@ -5,7 +5,7 @@
   },
   "metadata": {
     "description": "Plugins for prompt writing, code audits, release checks, git workflows and writing cleanup in Claude Code, Codex and Cursor.",
-    "version": "3.29.0"
+    "version": "3.30.0"
   },
   "plugins": [
     {
@@ -25,6 +25,12 @@
       "source": "plugins/ai-performance",
       "description": "Audits a codebase, or one directory, for performance bottlenecks and saves a timestamped report with an impact score for each finding, and measures where a repository's GitHub Actions time goes, with the file, line and seconds saved for each fix",
       "version": "2.1.1"
+    },
+    {
+      "name": "ai-security",
+      "source": "plugins/ai-security",
+      "description": "Audits a repository, or only what changed in it, for security problems: independent discovery passes, a pass that tries to disprove each candidate, failing-test proofs where they're practical, and Markdown, JSON and SARIF reports that track findings across audits. Also audits, triages and fixes in one sandboxed Claude Code session, helps open-source maintainers triage, fix and privately disclose vulnerabilities, checks a live site's dependencies, and sets up secret-file rules and a waiting period for new packages",
+      "version": "4.0.0"
     },
     {
       "name": "ai-modernize",

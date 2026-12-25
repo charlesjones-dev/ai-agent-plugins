@@ -1,25 +1,34 @@
-# Audit artifacts, schema 1.1
+# Audit artifacts, schema 1.2
 
 The coordinator writes two files in the **audited repository**, using the same run timestamp:
 
 - `docs/security/YYYY-MM-DD-HHMMSS-security-audit.json`: authoritative structured record.
 - `docs/security/YYYY-MM-DD-HHMMSS-security-audit.md`: readable rendering.
 
-These paths are repository-relative, not filesystem `/docs/security`. Use a suffix if simultaneous runs collide. Do not overwrite historical reports. Record timestamps with timezone in provenance. Redact credentials and personal data from both files; retain evidence locations and reproducible safe commands.
+These paths are repository-relative, not filesystem `/docs/security`. Use a suffix if simultaneous runs collide. Don't overwrite historical reports. Redact credentials and personal data from every file, and keep evidence locations and safe commands.
 
-The [JSON Schema](audit.schema.json) defines exact fields and allowed values. New runs use 1.1; existing 1.0 artifacts remain readable and keep their original, stricter completion rules. Do not upgrade a historical artifact or change its status without reassessing the work. All object fields are required and extra fields are rejected. Empty lists mean **none recorded**, never proof of absence. Use `unknown`, `not exposed`, `not run`, or `not applicable: <reason>` for unobservable textual provenance. Never infer hidden model routing. `init` produces a valid unfinished starting record, not a completed audit or a sample finding.
+New runs use the [1.2 schema](audit-1.2.schema.json). Existing 1.0 and 1.1 files follow the [older schema](audit.schema.json) and stay readable: `validate` and `render` accept them, and an audit can compare with them. Don't convert an old file or change its status without redoing the work. All object fields are required and extra fields are rejected. Empty lists mean **none recorded**, never proof of absence. Use `unknown`, `not exposed`, `not run` or `not applicable: <reason>` for what you can't observe. Never infer hidden model routing.
 
 ## CLI
 
-Resolve `SKILL_DIR` to this skill's actual location. No dependencies beyond Python 3.9+ are needed:
+Python 3.9 or later, with no dependencies. `SKILL_DIR` is this skill's folder:
 
 ```sh
-python3 "$SKILL_DIR/scripts/audit_artifact.py" init docs/security/2026-09-05-120000-security-audit.json
-python3 "$SKILL_DIR/scripts/audit_artifact.py" validate docs/security/2026-09-05-120000-security-audit.json
-python3 "$SKILL_DIR/scripts/audit_artifact.py" render docs/security/2026-09-05-120000-security-audit.json --output docs/security/2026-09-05-120000-security-audit.md
+python3 "$SKILL_DIR/scripts/audit_artifact.py" protect
+python3 "$SKILL_DIR/scripts/audit_artifact.py" init docs/security/2026-12-25-120000-security-audit.json --depth standard
+python3 "$SKILL_DIR/scripts/audit_artifact.py" import docs/security/2026-12-25-120000-security-audit.json /tmp/results.sarif
+python3 "$SKILL_DIR/scripts/audit_artifact.py" validate docs/security/2026-12-25-120000-security-audit.json
+python3 "$SKILL_DIR/scripts/audit_artifact.py" render docs/security/2026-12-25-120000-security-audit.json --output docs/security/2026-12-25-120000-security-audit.md
+python3 "$SKILL_DIR/scripts/audit_artifact.py" sarif docs/security/2026-12-25-120000-security-audit.json --output docs/security/2026-12-25-120000-security-audit.sarif
 ```
 
-Create the destination directory first. `init` refuses to overwrite files; `render` replaces its explicit Markdown output and refuses the input artifact as output. The default render is a concise reading copy linked to its JSON; `--detail full` is an optional exhaustive technical export, not the default audit report. Validation/render return exit code 1 on invalid JSON, schema errors, invariant failures, or I/O errors, and 0 on success. A partial or blocked artifact is a successful validation if its uncertainty is disclosed.
+- `protect` adds the report folder to git's local exclude file, or only the audit's own files when git tracks others there. When the repository already commits audit reports, it leaves those visible and says so.
+- `init` writes a valid unfinished record with the revision, versions and hashes filled in. Create the folder first. `--profile findings` starts a record that holds findings without a coverage claim, which `/security-cvp-audit` uses.
+- `import` adds scanner results as unreviewed leads. See [scanners.md](scanners.md).
+- `render` writes the reading copy. `--detail full` is an optional exhaustive export, not the default report.
+- `sarif` exports confirmed findings for GitHub code scanning. See [ci.md](ci.md).
+
+`render` and `sarif` replace only a file this script wrote. Every command returns 1 on invalid JSON, a broken rule or an I/O error, and 0 on success. A partial or blocked record validates when its uncertainty is disclosed.
 
 If Python is unavailable, produce the same JSON/Markdown contract manually, record that structural checks were not executed as an execution limitation, and label the audit partial. Do not claim automated validation passed.
 
@@ -65,14 +74,23 @@ available only when explicitly requested via `render --detail full`.
 
 | Record | Required contents |
 | --- | --- |
-| Top level | `schema_version: "1.1"` (legacy `1.0` accepted), stable `run_id`, `status: complete\|partial\|blocked`, `provenance`, `scope`, `surfaces`, `coverage`, `files`, `candidates`, `validations`, `baseline`, `reconciliation`, `unresolved_questions`, `limitations` |
+| Top level | `schema_version: "1.2"`, stable `run_id`, `status: complete\|partial\|blocked`, `profile: full\|findings`, `depth: quick\|standard\|deep`, `passes`, `threat_model`, `changes`, `leads`, `provenance`, `scope`, `surfaces`, `coverage`, `files`, `candidates`, `validations`, `baseline`, `reconciliation`, `unresolved_questions`, `limitations` |
 | `provenance` | `repository`, `revision`, `dirty_state`, `skill_version`, `plugin_version`, `plugin_hash`, `skill_hash`, `methodology_hash`, `model`, `reasoning`, `host`, `reviewers[]`, `runtime`, `tools[]`, `dependency_scan`, `budget`, `started_at`, `ended_at` |
 | `dependency_scan` | `time`, `source` (advisory database), `tool` including version, `scope`, `result`, `lockfile_hash`; distinguish an unavailable or failed scan from a clean result |
 | `scope` | `included[]`, `excluded[]`, `discovery_methods[]`, `discovery_gaps[]`; methods name framework registry inspection, build/generator checks, and discovery limitations where applicable |
+| `passes[]` | Unique `id`, `lens: surface\|goals\|attack-surface\|changes\|recheck\|missed`, `reviewer`, Boolean `fresh_context`, `summary` |
+| `threat_model` | `source: project\|user\|drafted\|none`, `path` or `none`, `notes` on how it changed severity |
+| `changes` | `base` and `head` revisions or null, `files[]`. Null and empty for a full audit |
+| `leads[]` | Written by `import`: unique `id`, `tool`, `rule`, `location`, `message`. You set `outcome: candidate\|dismissed\|not_reviewed`, `candidate_id` (only for `candidate`, or null) and `rationale` |
 | `surfaces[]` | Stable `id`, `description`, `locations[]`, `required_checks[]`; check identifiers reference pinned ASVS requirements or stable application-specific checks from the methodology |
 | `coverage[]` | Unique `id`, `surface_id`, `check_id`, `applicability: applicable\|not_applicable\|unknown`, `status: reviewed\|partially_reviewed\|not_reviewed\|not_applicable`, `locations[]`, `checked`, `evidence[]`, `gaps[]`, `rationale` |
 | `files[]` | Unique repository-relative `path`; independent Boolean `discovered`, `pattern_screened`, `manually_traced`, `behaviorally_tested`; categories overlap and screening is not tracing |
-| `candidates[]` | Stable `id`, `root_cause_key`, `title`, `surface_ids[]`, `locations[]`, `attacker_access`, `prerequisites[]`, `trace[]`, `impact`, `protections[]`, `evidence[]`, `counterevidence[]`, `assumptions[]`, `validation_ids[]`, `disposition`, `rationale`, `confidence`, `confidence_rationale`, `evidence_strength`, `severity`, `priority`, `priority_rationale`, `duplicate_of`, `remediation` |
+| `candidates[]` | Stable `id`, `root_cause_key`, `title`, `surface_ids[]`, `locations[]`, `attacker_access`, `prerequisites[]`, `trace[]`, `impact`, `protections[]`, `evidence[]`, `counterevidence[]`, `assumptions[]`, `validation_ids[]`, `disposition`, `rationale`, `confidence`, `confidence_rationale`, `evidence_strength`, `severity`, `priority`, `priority_rationale`, `duplicate_of`, `remediation`, and the five below |
+| ... `cwe` | Such as `CWE-639`, or null when nothing is confirmed. Pick the most specific one that fits |
+| ... `found_by[]` | IDs of the passes that found it |
+| ... `proof` | `status: proven\|traced\|not_applicable`, `test_path` and `command` (or null), and `reason`: what the test shows, or why there is none |
+| ... `variants` | `searched[]`: how you looked for the same cause. `found[]`: IDs of the candidates it led to |
+| ... `exploitability` | `user_interaction`, `conditions[]`, and `reliability` with the basis for it |
 | `validations[]` | Unique `id`, `candidate_ids[]`, `method`, `commands[]`, `environment[]`, `expected`, `observed`, `result: supports\|refutes\|inconclusive`, `limitations[]` |
 | `baseline` | `mode: none\|reconcile\|blind`, `reports[]` |
 | `baseline.reports[]` | Unique `id`, repository-relative or explicitly supplied `path`, content `hash`, `findings[]` |
@@ -81,9 +99,7 @@ available only when explicitly requested via `render --detail full`.
 
 Locations are explicit `relative/path:line` or line ranges when available; identify generated or external code as such. Evidence strings name the control or observation and its location. Do not put tokens, keys, full customer records, or dangerous executable payloads into artifacts.
 
-`dirty_state` records relevant tracked changes and relevant untracked files, plus a sanitized diff/content fingerprint when available. A commit hash alone cannot reproduce a dirty audit target. `plugin_hash` is SHA-256 of the plugin manifest bytes; `skill_hash` is SHA-256 of the invoked SKILL.md bytes. The methodology bundle hash covers the implementation files actually used. For `methodology_hash`, sort the relative POSIX paths of the skill, agent, applicable reference files, schema, and scripts actually used; hash each path as UTF-8 followed by NUL and that file's bytes followed by NUL into one SHA-256 digest. Record the included path list alongside the digest in this text field; unrelated evaluation answer keys must not be loaded in blind runs. Include exposed reviewer/model identity in each `reviewers[]` entry. Record runtime/tool versions actually queried, budget, safety limits, and stopping conditions; do not fabricate them.
-
-`skill_version` uses this skill’s plugin release version (there is no independent skill release counter). Read `../../.claude-plugin/plugin.json` relative to the skill directory; do not label an uninspected manifest missing. If that file is unavailable, record the actual failed lookup or access limitation.
+`init` fills in the revision, a count for `dirty_state`, the versions, the hashes and the Python runtime. Add to `dirty_state` which changed files matter to the audit, because a commit hash alone can't reproduce a dirty target. Name each reviewer and its model, if exposed, in `reviewers[]`. Record tool versions you queried, the budget, safety limits and stopping conditions. In a `blind` evaluation run, never load answer keys.
 
 ## Decisions and uncertainty
 
@@ -101,7 +117,7 @@ Behavioral evidence is not inherently correct or stronger than a rigorous source
 
 `severity` always contains `level`, `assessment`, `confidentiality`, `integrity`, `availability`, `prerequisites`, `scope`, `practical_impact`, and `rationale` explaining the selected level and nearest plausible alternative. Confirmed candidates use assessment `confirmed`; unresolved candidates use `potential`. Both require a qualitative level `critical|high|medium|low`. Hardening/rejected/duplicate entries use `level: none` and `assessment: not_applicable` (the canonical duplicate target carries impact). Keep unresolved High/Critical potential impacts visible. Unresolved candidates require nonempty `assumptions[]` identifying the decisive verification gap. `priority` is separately `urgent|scheduled|backlog|investigate|none`, with a context-based rationale.
 
-Both supported schema versions use **qualitative severity only**. Numerical CVSS scores, vectors, overall scores, compliance percentages, and supplied finding counts are unknown fields and rejected. A future numeric extension would require versioned CVSS vectors, metric rationales, verified calculation, and base/environmental/threat identification; do not add ad hoc fields now.
+Severity is **qualitative only** in every version. CVSS scores, vectors, overall scores, percentages and supplied finding counts are unknown fields and rejected.
 
 A unique `root_cause_key` identifies each canonical candidate independently of severity. Consolidate shared root causes into one canonical candidate with all affected entry points and distinct impacts. Duplicate records must reference a nonduplicate candidate with the same root cause. Identity must not encode a severity rank or a finding's current list position.
 
@@ -111,7 +127,7 @@ Fresh discovery precedes baseline reading. `reconcile` selects the latest releva
 
 For legacy Markdown, assign a surrogate prior ID such as `legacy:<report-hash-prefix>:<original-label>`; preserve the report hash, original title and location. Set `stable_id` to null until a canonical current candidate identity is assigned. Match by root cause, trace, and affected surface rather than title or severity. Record the mapping and reasoning in reconciliation; future reports use the canonical candidate ID. Do not pretend old ordinal IDs were stable.
 
-Each prior ID needs exactly one reconciliation: `still_present`, `fixed`, `rejected`, `duplicate_merged`, `not_reassessed`, `unresolved`, or (1.1 only) `out_of_scope`. `still_present` requires a confirmed current candidate and preserves known canonical stable IDs. Use `unresolved` if a prior claim remains uncertain. `duplicate_merged` points to the surviving candidate. A changed severity retains identity and explains the new evidence or rubric correction in `rationale`; the renderer shows previous and current severity. For a split, `current_candidate_id` is the primary canonical candidate (preserving a known stable ID when still present), and `related_current_candidate_ids[]` contains the other canonical candidates with distinct root causes. Explain why the old entry combined them; the renderer shows every related candidate and its severity. Related IDs must be unique, exist, and exclude the primary and duplicate records. For a merge, multiple prior reconciliation rows point to the same surviving canonical candidate using `duplicate_merged` where appropriate. Fixed/rejected entries require evidence; disappearance alone proves neither. A fixed entry cannot point directly to a duplicate or to a confirmed/unresolved primary or related candidate. An incomplete reassessment is still explicitly recorded, not omitted.
+Each prior ID needs exactly one reconciliation: `still_present`, `fixed`, `rejected`, `duplicate_merged`, `not_reassessed`, `unresolved`, or (1.1 and later) `out_of_scope`. `still_present` requires a confirmed current candidate and preserves known canonical stable IDs. Use `unresolved` if a prior claim remains uncertain. `duplicate_merged` points to the surviving candidate. A changed severity retains identity and explains the new evidence or rubric correction in `rationale`; the renderer shows previous and current severity. For a split, `current_candidate_id` is the primary canonical candidate (preserving a known stable ID when still present), and `related_current_candidate_ids[]` contains the other canonical candidates with distinct root causes. Explain why the old entry combined them; the renderer shows every related candidate and its severity. Related IDs must be unique, exist, and exclude the primary and duplicate records. For a merge, multiple prior reconciliation rows point to the same surviving canonical candidate using `duplicate_merged` where appropriate. Fixed/rejected entries require evidence; disappearance alone proves neither. A fixed entry cannot point directly to a duplicate or to a confirmed/unresolved primary or related candidate. An incomplete reassessment is still explicitly recorded, not omitted.
 
 ## Invariants and limitations
 
@@ -124,9 +140,11 @@ reason in top-level `limitations`. A valid partial artifact may be an interim ch
 
 The validator checks strict schema, unique IDs, cross-references, reciprocal validation links, a coverage row for every declared surface/check, explicit coverage gaps, duplicate root-cause handling, qualitative severity/disposition consistency, verification records, and complete accounting of selected prior findings. The renderer derives counts and highlights unresolved candidates, severity changes, counterevidence, and coverage gaps, linking the JSON for complete verification details.
 
+In 1.2 the validator also requires, for every confirmed finding, a CWE, a proof level and at least one recorded search for the same cause. A `proven` finding needs its test path, its command and behavioral evidence. A `complete` audit has at least one pass and no unreviewed lead. In the `findings` profile, `coverage` and `files` stay empty, and the report says it makes no coverage claim.
+
 ## Completion and follow-up
 
-In 1.1, status describes **completion of the declared review**, not whether every
+From 1.1 on, status describes **completion of the declared review**, not whether every
 security concern has been settled:
 
 - `complete`: all in-scope discovery, source/control tracing, required validation, and

@@ -43,6 +43,10 @@ Each plugin has a Claude Code manifest at `plugins/{plugin-name}/.claude-plugin/
 
 `python3 scripts/test-legal-audit.py` checks ai-compliance's `/compliance-legal-audit`: the size budgets of `SKILL.md` and each module in `references/`, that `SKILL.md` links every module, and that every `(S: id)` law fact has a dated record in `references/sources.md`. Run it after changing that skill. When a law fact changes, update its record's status and checked date.
 
+`python3 scripts/test-security-audit.py` tests ai-security: the report script `security-audit/scripts/audit_artifact.py` (schemas 1.0 to 1.2, rendering, SARIF export and import, `protect`), `/security-cvp-audit`'s `sandbox.py`, links, tool pre-approvals, the read-only reviewer agent and the eval suite's layout. Run it after any change to that plugin. A released schema never changes: add a new version next to it, and keep old records readable.
+
+`claude plugin eval plugins/ai-security --scaffold --ablation none --allow-tools Bash Write Edit --no-publish --max-cost-usd 20` scores `/security-audit` and `/security-cvp-audit` on small projects in `plugins/ai-security/evals/`. Run it before and after a change to how the audit finds or judges bugs, and put both scores in the PR. Every run is a real audit on your account, so it isn't part of the normal checks. When a case fails, fix the general instruction. Never write a fixture's answer into the skill. The fixtures are vulnerable on purpose: keep them under `evals/fixtures/`, with placeholder credentials such as `FAKE_TEST_TOKEN_DO_NOT_USE`, no open ports and no dependencies. `.semgrepignore` and `.github/secret_scanning.yml` exclude them.
+
 ### Plugin Organization
 
 Plugins are organized under the `plugins/` directory:
@@ -63,9 +67,11 @@ plugins/
 
 ### Portable and Claude Code-only Plugins
 
-Portable (in all three catalogs): ai-accessibility, ai-compliance, ai-design, ai-git, ai-improve, ai-modernize, ai-performance, ai-prompt, ai-seo, ai-slop, ai-swift.
+Portable (in all three catalogs): ai-accessibility, ai-compliance, ai-design, ai-git, ai-improve, ai-modernize, ai-performance, ai-prompt, ai-security, ai-seo, ai-slop, ai-swift.
 
-Claude Code-only: ai-security (`/security-init` writes Claude Code settings, `/security-audit` fans out to `security-auditor` subagents, and `/security-cvp-audit` uses `${CLAUDE_SKILL_DIR}`), ai-ado (stores config in CLAUDE.md), ai-knowledge (stores its knowledge base as Claude Code rules in `.claude/rules/`, and ships a SessionStart hook for auto-capture), ai-workflow (`/workflow-babysit` depends on Claude Code review and `/code-review`), ai-statusline (configures Claude Code's status line), ai-rules (`/rules-setup` and `/rules-cleanup` edit CLAUDE.md, `/rules-calibrate` reads Claude Code's session transcripts, and both `/rules-setup` and `/rules-calibrate` use `${CLAUDE_SKILL_DIR}`) and ai-route (`/route-task` needs T3 Code's MCP tools, a research subagent and Claude in Chrome, and uses `${CLAUDE_SKILL_DIR}`).
+Two ai-security skills need Claude Code: `/security-init` writes Claude Code settings, and `/security-cvp-audit` depends on its sandbox. Each opens with a "Claude Code only" line that tells other agents to stop. A portable plugin can hold such a skill when its main skills are portable and that line comes first. `/security-audit` uses the `security-auditor` subagent and `${CLAUDE_SKILL_DIR}` in Claude Code, and says what to do without them.
+
+Claude Code-only: ai-ado (stores config in CLAUDE.md), ai-knowledge (stores its knowledge base as Claude Code rules in `.claude/rules/`, and ships a SessionStart hook for auto-capture), ai-workflow (`/workflow-babysit` depends on Claude Code review and `/code-review`), ai-statusline (configures Claude Code's status line), ai-rules (`/rules-setup` and `/rules-cleanup` edit CLAUDE.md, `/rules-calibrate` reads Claude Code's session transcripts, and both `/rules-setup` and `/rules-calibrate` use `${CLAUDE_SKILL_DIR}`) and ai-route (`/route-task` needs T3 Code's MCP tools, a research subagent and Claude in Chrome, and uses `${CLAUDE_SKILL_DIR}`).
 
 Before adding a plugin to the Codex and Cursor catalogs, check that its skills don't depend on Claude Code subagents, hooks, settings files, `${CLAUDE_PLUGIN_ROOT}`/`${CLAUDE_SKILL_DIR}`, or CLAUDE.md. Agent Plugins v1 covers only skills and MCP servers.
 

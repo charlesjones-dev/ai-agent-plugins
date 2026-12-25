@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: stays-quiet-on-safe-code
+context:
+  scaffold_script: scaffold.sh
