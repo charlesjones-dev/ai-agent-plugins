@@ -129,7 +129,7 @@ If the user answered "yes" to Step 7 (MCP configuration):
        "mcpServers": {
          "ado": {
            "command": "cmd",
-           "args": ["/c", "npx", "-y", "@azure-devops/mcp", "[ORGANIZATION]"]
+           "args": ["/c", "npx", "-y", "@azure-devops/mcp@2.11.1", "[ORGANIZATION]"]
          }
        }
      }
@@ -155,7 +155,7 @@ If the user answered "yes" to Step 7 (MCP configuration):
        "mcpServers": {
          "ado": {
            "command": "npx",
-           "args": ["-y", "@azure-devops/mcp", "[ORGANIZATION]"]
+           "args": ["-y", "@azure-devops/mcp@2.11.1", "[ORGANIZATION]"]
          }
        }
      }
@@ -181,7 +181,7 @@ If the user answered "yes" to Step 7 (MCP configuration):
        "mcpServers": {
          "ado": {
            "command": "cmd",
-           "args": ["/c", "npx", "-y", "@azure-devops/mcp", "[ORGANIZATION]"]
+           "args": ["/c", "npx", "-y", "@azure-devops/mcp@2.11.1", "[ORGANIZATION]"]
          }
        }
      }
@@ -193,7 +193,7 @@ If the user answered "yes" to Step 7 (MCP configuration):
        "mcpServers": {
          "ado": {
            "command": "npx",
-           "args": ["-y", "@azure-devops/mcp", "[ORGANIZATION]"]
+           "args": ["-y", "@azure-devops/mcp@2.11.1", "[ORGANIZATION]"]
          }
        }
      }
@@ -208,8 +208,8 @@ If the user answered "yes" to Step 7 (MCP configuration):
         Visit https://github.com/microsoft/azure-devops-mcp for instructions on
         configuring authentication with your Azure DevOps account.
 
-        You'll need to set up a Personal Access Token (PAT) with appropriate
-        permissions for the MCP server to connect to your ADO account.
+        By default the server opens a browser for a Microsoft account sign-in.
+        Other methods, such as the Azure CLI, are in the docs above.
      ```
    - Proceed to Phase 2B
 
@@ -388,7 +388,7 @@ Next Steps:
 2. [If MCP was configured] Ensure Node.js 20+ is installed (check: node --version)
 3. [If MCP was configured] Set up authentication for Azure DevOps MCP server:
    📖 Visit https://github.com/microsoft/azure-devops-mcp for detailed instructions
-   You'll need to create a Personal Access Token (PAT) with appropriate permissions
+   By default the server opens a browser for a Microsoft account sign-in
 4. [If MCP was configured] Restart Claude Code for the MCP server to take effect
 5. Create work items with /ado-create, or log hours to a story with /ado-log-story-work
 

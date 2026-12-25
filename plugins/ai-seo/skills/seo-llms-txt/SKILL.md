@@ -253,28 +253,10 @@ Write directly to the web root. Optional: a small Node or Python script to regen
 
 For any framework where a static file is written, also offer to add a build-time generator script so `llms.txt` stays in sync automatically.
 
-### Step 7: Build Pipeline Order (IMPORTANT)
+### Step 7: Sitemap and Content Type
 
-When both `llms.txt` and `sitemap.xml` are generated at build time, **`llms.txt` MUST be generated before the sitemap**. The sitemap includes a `/llms.txt` entry and should reference the file's real mtime; if the sitemap is generated first, it either misses the entry or records a stale timestamp.
-
-Framework by framework:
-
-- **Next.js:** no order issue when both are served through the Metadata API (`app/sitemap.ts` + `app/llms.txt/route.ts`). Both resolve per request (or during `next build` through the same graph), so no explicit ordering is needed. It only matters if a custom `scripts/generate-llms-txt.ts` writes `public/llms.txt` at build time; in that case run it before `next build`:
-  ```json
-  "scripts": {
-    "build:llms": "tsx scripts/generate-llms-txt.ts",
-    "build":      "npm run build:llms && next build"
-  }
-  ```
-- **Nuxt:** if a custom generator script runs alongside `@nuxtjs/sitemap`, run the llms.txt writer in a pre-build hook (a `"prebuild"` script, or a Nitro plugin ordered before the sitemap module).
-- **Astro (endpoint vs static):** an endpoint (`src/pages/llms.txt.ts`) resolves at request time, so there's no order issue. A static `public/llms.txt` written by a script needs to run before `astro build` so `@astrojs/sitemap`'s `customPages` and mtime are accurate:
-  ```json
-  "scripts": {
-    "build:llms": "tsx scripts/generate-llms-txt.ts",
-    "build":      "npm run build:llms && astro build"
-  }
-  ```
-- **Vite / SvelteKit / Remix / TanStack Start (custom build scripts):** whenever a Vite plugin or npm script generates both, run llms.txt first and the sitemap second. If the user has a single orchestrating script, print a warning and suggest the corrected order rather than silently reshuffling it.
+- **Keep `/llms.txt` and `/llms-full.txt` out of the sitemap.** A sitemap lists the pages that search engines should index, and they don't use these files. If the sitemap already lists one, offer to remove the entry. Earlier versions of this command added it.
+- **Serve them as `text/plain` or `text/markdown`, in UTF-8.** Static hosts usually pick `text/plain`, which is fine. A `text/html` response usually means that the site returned a fallback page.
 
 ### Step 8: Markdown Companion Routes (optional) 🧪
 
@@ -332,30 +314,7 @@ On accept, wire it through the framework-idiomatic head API. Skip silently if th
   <link rel="alternate" type="text/markdown" title="llms.txt" href="/llms.txt">
   ```
 
-**2. `/llms.txt` entry in `sitemap.xml`**
-
-Prompt: "Add `/llms.txt` to your sitemap so sitemap-reading crawlers discover it?"
-
-Detect the sitemap source and patch it. Skip if the entry is already present, or if the project has no sitemap.
-
-- **Next.js `app/sitemap.ts`:** append:
-  ```ts
-  { url: `${SITE}/llms.txt`, changeFrequency: 'monthly' as const, priority: 0.5 }
-  ```
-- **Static `public/sitemap.xml`:** insert before `</urlset>`:
-  ```xml
-  <url>
-    <loc>https://<domain>/llms.txt</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
-  </url>
-  ```
-- **Nuxt `@nuxtjs/sitemap`:** add it to `sitemap.urls` or the module config.
-- **Astro `@astrojs/sitemap`:** use the `customPages` option.
-
-The order rule in Step 7 applies when both files are generated at build time.
-
-**3. `robots.txt` comment**
+**2. `robots.txt` comment**
 
 Prompt: "Add a `# LLM index` comment pointing at `/llms.txt` in `robots.txt`?"
 
@@ -394,9 +353,8 @@ Validation:
 
 Discoverability signals:
   <head> link[rel=alternate]:  <added | present | skipped | n/a>
-  sitemap /llms.txt entry:     <added | present | skipped | n/a, no sitemap>
+  In the sitemap:              <no | removed | still listed>
   robots.txt comment:          <added | present | skipped | n/a, no robots.txt>
-  Build order (llms.txt → sitemap): <ok | warning: reorder <script>>
 
 Manual next step: submit to public directories:
   - https://llmstxt.site/submit
@@ -512,9 +470,8 @@ Before finalizing:
 - [ ] Framework-idiomatic placement (static file or route handler)
 - [ ] `--dry-run` writes nothing
 - [ ] After writing: offered the `<head>` `link[rel=alternate]` hint (skipped if present)
-- [ ] After writing: offered the sitemap `/llms.txt` entry (skipped if present or no sitemap)
+- [ ] `/llms.txt` is not in the sitemap, and removing an existing entry was offered
 - [ ] After writing: offered the robots.txt `# LLM index` comment (skipped if present or no robots.txt)
-- [ ] Build-order rule surfaced when both files are generated at build time (llms.txt → sitemap)
 - [ ] Directory submission URLs printed in the terminal summary (llmstxt.site, directory.llmstxt.cloud)
 - [ ] User told once that Google Search ignores llms.txt and it isn't a citation lever
 - [ ] User directed back to `/seo-audit geo` to verify the finding clears

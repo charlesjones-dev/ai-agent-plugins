@@ -148,7 +148,7 @@ The skill reads the project's docs and workflow files, measures the runs with it
 ## Plugin details
 
 - **Name:** AI-Performance
-- **Version:** 2.1.1
+- **Version:** 2.1.2
 - **License:** MIT
 - **Author:** Charles Jones
 

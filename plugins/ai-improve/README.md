@@ -79,7 +79,7 @@ Writes a plan without a full audit. It does one of four jobs:
 Hands one plan to an executor and reviews the result.
 
 1. Checks that the plan's dependencies are done and merged, that its files haven't changed since it was written, and that the plan asks for nothing a code change has no reason to need.
-2. Starts one executor on a cheaper model, in a git worktree of its own. In Claude Code that's a subagent with worktree isolation, one tier below the session's model by default, such as Sonnet. In T3 Code it can be a model from another provider. Name a model after the plan to choose one, such as `/improve-execute 003 haiku`.
+2. Starts one executor on a cheaper model, in a git worktree of its own. The worktree starts from your current commit, including commits you haven't pushed. In Claude Code that's a subagent with worktree isolation, one tier below the session's model by default, such as Sonnet. In T3 Code it can be a model from another provider. Name a model after the plan to choose one, such as `/improve-execute 003 haiku`.
 3. Reviews like a tech lead: runs every done criterion again, fails any change outside the plan's scope, reads the whole diff, and checks that the new tests assert something.
 4. Gives a verdict. APPROVE marks the plan done on its branch. REVISE sends specific feedback to the executor, for two rounds at most. BLOCK records the obstacle in the plan for `/improve-reconcile`.
 
@@ -169,7 +169,7 @@ Cursor: add this repository as a team marketplace, or copy this folder to `~/.cu
 
 - **Name:** AI-Improve Plugin
 - **Skills:** `/improve-audit`, `/improve-plan`, `/improve-execute`, `/improve-reconcile`
-- **Version:** 1.0.0
+- **Version:** 1.0.1
 - **License:** MIT
 - **Author:** Charles Jones
 

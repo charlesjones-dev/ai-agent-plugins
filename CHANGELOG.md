@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.31.0] - 2026-12-25
+
+Fixes for eight plugins that gave wrong results. No command was renamed or removed. **If you use ai-ado, set your `.mcp.json` to `@azure-devops/mcp@2.11.1`, and run any recent timesheet report again.**
+
+### Changed
+
+- **ai-ado (v2.0.1 → v2.1.0)** — the commands use the tool names that the Azure DevOps MCP server has had since version 2.9.0, and `/ado-init` pins version 2.11.1. `/ado-timesheet-report` no longer asks which date field to use.
+- **ai-git (v2.1.0 → v2.1.1), ai-swift (v2.0.1 → v2.0.2) and ai-workflow (v4.2.0 → v4.2.1)** — narrower tool pre-approval, so some steps now ask for permission. For an unattended `/workflow-babysit` run, use a permission mode or allow rules that don't ask at each step.
+- **`/workflow-babysit`** — asks first when a PR holds other people's commits.
+- **`SECURITY.md`** — GitHub private vulnerability reports are open for this repository.
+
+### Fixed
+
+- **`/ado-timesheet-report`** — showed a task's whole Completed Work on the day of its last edit. It now reads each item's history and shows the hours entered on each day of the week. It also finds closed items, more than 50 items, and other team members' hours.
+- **`/compliance-license-audit` (ai-compliance v1.4.0 → v1.4.1)** — called GPL-3.0 dependencies compatible with an Apache-2.0 project. It now also allows AGPL-3.0 with GPL-3.0, as GPL-3.0 does, and treats WTFPL as permissive.
+- **`/compliance-notice-generate`** — could write a file without the license texts that MIT, BSD, ISC and Apache-2.0 require. It now always includes them, copies Apache-2.0 `NOTICE` files, and never writes a license text from memory.
+- **`/git-preflight`** — reported Semgrep as passed when it had findings.
+- **`/git-init`** — could sort the patterns so that Git ignored `.env.example`.
+- **`/improve-execute` (ai-improve v1.0.0 → v1.0.1)** — could start the executor without the commits you hadn't pushed. It now starts from your current commit and checks that.
+- **`/performance-audit` (ai-performance v2.1.1 → v2.1.2)** — its example loaded the main image lazily, which delays it. `/performance-ci` now names Jest's `setupFilesAfterEnv` correctly.
+- **`/seo-llms-txt`, `/seo-fix` and `/seo-audit` (ai-seo v2.2.1 → v2.2.2)** — recommended listing `llms.txt` in the sitemap, which `/seo-crawl` reports as an error. They now keep it out, and `/seo-crawl` accepts it as `text/markdown` too.
+
 ## [3.30.0] - 2026-12-25
 
 An overhaul of ai-security, and Claude desktop app support in ai-rules. No command was renamed or removed. **If you used `/security-supply-chain` or `/security-init` before, run them again** (see Fixed).
@@ -2319,7 +2341,8 @@ New plugin for Swift / iOS / macOS development whose primary job is to catch rel
 
 - README.md, CLAUDE.md, individual plugin READMEs, and MIT license
 
-[Unreleased]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.30.0...HEAD
+[Unreleased]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.31.0...HEAD
+[3.31.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.30.0...v3.31.0
 [3.30.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.29.0...v3.30.0
 [3.29.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.28.0...v3.29.0
 [3.28.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.27.0...v3.28.0

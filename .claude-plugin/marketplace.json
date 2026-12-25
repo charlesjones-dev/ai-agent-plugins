@@ -6,7 +6,7 @@
   },
   "metadata": {
     "description": "Plugins for prompt writing, git and project workflows, code audits and release checks. All 18 run in Claude Code, and 12 also run in Codex and Cursor.",
-    "version": "3.30.0",
+    "version": "3.31.0",
     "pluginRoot": "./plugins"
   },
   "plugins": [
@@ -14,7 +14,7 @@
       "name": "ai-ado",
       "source": "./plugins/ai-ado",
       "description": "Sets up an Azure DevOps project and its MCP server, creates Features, User Stories and Tasks, logs hours to stories, and builds weekly timesheet reports",
-      "version": "2.0.1",
+      "version": "2.1.0",
       "keywords": [
         "ai",
         "azure-devops",
@@ -57,7 +57,7 @@
       "name": "ai-git",
       "source": "./plugins/ai-git",
       "description": "Generates .gitignore files, runs typecheck, lint, format, security and test checks before you commit, and commits, pushes and opens a PR with a message in your repo's style",
-      "version": "2.1.0",
+      "version": "2.1.1",
       "keywords": [
         "ai",
         "git",
@@ -86,7 +86,7 @@
       "name": "ai-performance",
       "source": "./plugins/ai-performance",
       "description": "Audits a codebase, or one directory, for performance bottlenecks and saves a timestamped report with an impact score for each finding, and measures where a repository's GitHub Actions time goes, with the file, line and seconds saved for each fix",
-      "version": "2.1.1",
+      "version": "2.1.2",
       "keywords": [
         "ai",
         "performance",
@@ -143,7 +143,7 @@
       "name": "ai-workflow",
       "source": "./plugins/ai-workflow",
       "description": "Takes a branch to production through Claude Code, Codex and Cursor Bugbot review, merge and a watched deploy, or stops when the PR is ready to merge. Also runs review loops with models from several providers, finishes other people's PRs and refreshes stale ones",
-      "version": "4.2.0",
+      "version": "4.2.1",
       "keywords": [
         "ai",
         "workflow",
@@ -254,7 +254,7 @@
       "name": "ai-compliance",
       "source": "./plugins/ai-compliance",
       "description": "Audits the licenses of your open-source dependencies, flags copyleft and missing-license risks, generates NOTICE or ATTRIBUTION files, and checks an app's code for legal risks that catch small apps and solo SaaS founders at launch: marketing claims and fake social proof, template legal pages, personal data in logs and AI prompts, checkout and auto-renewal terms, tax setup, card data, children's data, trackers and consent, marketing email and texts, user uploads, AI disclosure, and app store and Google OAuth rules",
-      "version": "1.4.0",
+      "version": "1.4.1",
       "keywords": [
         "ai",
         "compliance",
@@ -312,7 +312,7 @@
       "name": "ai-seo",
       "source": "./plugins/ai-seo",
       "description": "Audits a site's code for search rankings (SEO), direct answers in featured snippets and voice assistants (AEO), and citations in AI answers from ChatGPT, Perplexity, Copilot and Google AI Overviews (GEO), crawls the live site to check what search engines get, and submits new pages to Google, Bing and Brave for indexing. Catches SEO patterns LLMs still generate, applies framework-specific fixes, generates and validates JSON-LD, builds FAQ sections and question maps, and writes llms.txt",
-      "version": "2.2.1",
+      "version": "2.2.2",
       "keywords": [
         "ai",
         "seo",
@@ -351,7 +351,7 @@
       "name": "ai-swift",
       "source": "./plugins/ai-swift",
       "description": "Catches Xcode Cloud and TestFlight blockers before upload (XcodeGen pbxproj drift, static build numbers, missing ci_scripts, macOS App Store entitlements/Info.plist, headless-CI keychain test failures, ad-hoc signing entitlement rejections, flaky-UITest release gating), diagnoses ITMS rejection emails and red CI logs, scaffolds Xcode Cloud CI, runs a local verify gate, and reviews Swift 6 strict-concurrency and SwiftUI code",
-      "version": "2.0.1",
+      "version": "2.0.2",
       "keywords": [
         "swift",
         "swift-6",
@@ -427,7 +427,7 @@
       "name": "ai-improve",
       "source": "./plugins/ai-improve",
       "description": "Audits a codebase across nine categories and writes self-contained implementation plans that another agent or a cheaper model can carry out, each with exact files, steps that end in a check, scope limits and STOP conditions. It also writes a plan from a description or from another audit's report, hands a plan to an executor in a separate git worktree and reviews the result, and keeps the plans up to date as the code changes. It never changes source code itself",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "keywords": [
         "ai",
         "audit",

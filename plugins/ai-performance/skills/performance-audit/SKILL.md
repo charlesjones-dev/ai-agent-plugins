@@ -679,7 +679,9 @@ Bad approach:
 
 Good approach:
 ```html
-<!-- Responsive images with lazy loading and modern formats -->
+<!-- Responsive images in modern formats. This is the largest image at the
+     top of the page, so it loads first. Use loading="lazy" only for images
+     below the first screen. -->
 <picture>
   <source
     type="image/avif"
@@ -696,8 +698,9 @@ Good approach:
     srcset="/images/hero-mobile.jpg 640w, /images/hero-desktop.jpg 1920w"
     sizes="100vw"
     alt="Hero image"
-    loading="lazy"
-    decoding="async"
+    width="1920"
+    height="1080"
+    fetchpriority="high"
   >
 </picture>
 ```

@@ -580,7 +580,8 @@ After user confirms:
    - Group patterns by category with section headers
    - Include blank lines between sections for readability
    - Preserve existing custom patterns if merging
-   - Sort patterns within categories alphabetically
+   - Sort patterns within categories alphabetically, but keep each `!` line directly after the pattern it makes an exception to. Git uses the last pattern that matches, so `!.env.example` above `.env.*` does nothing
+   - When merging, keep the user's own patterns in their order
 
 2. Write `.gitignore` using the **Write tool** (NOT bash echo or heredoc)
 
@@ -603,7 +604,7 @@ After user confirms:
 - Include actual file paths from the project in .gitignore
 - Proceed without user confirmation
 - Use bash test commands (`test -f`, `[ -f ]`, etc.)
-- Use any bash commands for file detection or checking
+- Use any bash commands for file detection or checking, apart from `git check-ignore` at the end
 - Remove existing custom patterns without user consent
 
 **DO:**
@@ -614,7 +615,8 @@ After user confirms:
 - Deduplicate patterns by default during merge
 - Preserve comments and custom patterns from existing .gitignore
 - Show clear before/after comparison
-- Maintain alphabetical ordering within categories for readability
+- Maintain alphabetical ordering within categories, except for `!` lines, which stay after the pattern they override
+- After writing, run `git check-ignore -v .env.example` when that file should be tracked. A match on a line without `!` means that Git ignores it
 - Use forward slashes in all patterns for cross-platform compatibility
 - Add helpful section headers and comments
 
