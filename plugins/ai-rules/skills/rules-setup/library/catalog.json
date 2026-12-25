@@ -1,5 +1,9 @@
 {
   "format": 1,
+  "budget": {
+    "lines": 200,
+    "characters": 40000
+  },
   "groups": [
     {
       "id": "autonomy",
@@ -32,12 +36,13 @@
       "title": "Code ownership",
       "group": "autonomy",
       "summary": "Claude works as the owner in your own repos and as a guest in other people's, and finds the owner by folder or by git remote",
+      "max_words": 650,
       "heading": "## Code Ownership",
       "aliases": [
         "## Code ownership"
       ],
       "requires": [],
-      "current": "1.2.0",
+      "current": "1.2.1",
       "versions": [
         {
           "version": "1.0.0",
@@ -56,6 +61,12 @@
           "date": "2026-12-06",
           "changes": "With Reply format installed, a problem outside the task follows Reply format's \"Findings and risks\" rules instead of waiting until you cite it. Upgrade Reply format to 2.0.0 too.",
           "sha256": "3c1241d3b978041ee6c5ec338ff5dd9d3f529ceb20a56f056e53dc1159128e61"
+        },
+        {
+          "version": "1.2.1",
+          "date": "2026-12-25",
+          "changes": "The wording fits Reply format 3.0.0, which has fewer titles and markers.",
+          "sha256": "67e4ef462e3d3e6a930c5933d33a59cbe0b1e7f638c41ef1dba56e34a6b52313"
         }
       ],
       "modules": [
@@ -134,10 +145,11 @@
       "title": "Public and private repos",
       "group": "autonomy",
       "summary": "Claude checks whether a repo is public before it plans or edits, and keeps your infrastructure, deploy notes and private repos out of public commits, PRs and comments",
+      "max_words": 760,
       "heading": "## Public and private repos",
       "aliases": [],
       "requires": [],
-      "current": "1.1.0",
+      "current": "1.1.1",
       "versions": [
         {
           "version": "1.0.0",
@@ -150,6 +162,12 @@
           "date": "2026-11-29",
           "changes": "With Reply format installed, the visibility question, the publish check and a leaked detail use the reply's 💬, ⚫️, 💡 and 🛑 markers.",
           "sha256": "8645bcb77c27e1ae15bc584023d41b27dcec07609f476f9707c5f15ce9b753ec"
+        },
+        {
+          "version": "1.1.1",
+          "date": "2026-12-25",
+          "changes": "The wording fits Reply format 3.0.0, which has fewer titles and markers.",
+          "sha256": "80ab7543846824d27bb7133d6d75c5b18b43d82f07fe24a4361d8da394836b41"
         }
       ],
       "modules": [],
@@ -176,12 +194,13 @@
       "title": "Steps Claude does for the user",
       "group": "autonomy",
       "summary": "Claude does a step itself before it hands the step to you, does the steps an approved plan names without asking, asks first for outward-facing or hard-to-undo actions outside the plan, and stops at sign-ins and payments",
+      "max_words": 820,
       "heading": "## Steps Claude does for the user",
       "aliases": [],
       "requires": [
         "reply-format"
       ],
-      "current": "1.5.0",
+      "current": "1.6.0",
       "versions": [
         {
           "version": "1.0.0",
@@ -218,6 +237,12 @@
           "date": "2026-12-25",
           "changes": "With click answers and the new Claude desktop app setting on: after a blocked action, the exact words go in the button's line, because that app's labels are short.",
           "sha256": "9c846df24a9e013568d43854bf808cbaaa6760048a0709d7e5415c511dfe1b2d"
+        },
+        {
+          "version": "1.6.0",
+          "date": "2026-12-25",
+          "changes": "Much shorter, with the same limits. An approved plan can cover new paid spend, but a payment itself always stays with you. The Claude desktop app can ask again right before a permanent delete or a purchase.",
+          "sha256": "5ea47dc8c446e4a07d7b840746855877225f3dcc52fa29ae67b4db4ceeb06b32"
         }
       ],
       "modules": [],
@@ -251,11 +276,12 @@
       "id": "reply-format",
       "title": "Reply format",
       "group": "writing",
-      "summary": "Replies open with the outcome, then CHANGES, FINDINGS and RISKS, and end with a numbered ACTIONS NEEDED list or a fixed ending. Claude fixes small doc errors, offers the other findings it would act on, and asks its questions in a click prompt",
+      "summary": "Claude writes its reply its own way, says each fact once, and puts everything it needs from you in one numbered ACTIONS NEEDED list at the end, with a recommendation for each. The rest is what each app needs, such as click answers, panels and settling",
+      "max_words": 1050,
       "heading": "## Reply format",
       "aliases": [],
       "requires": [],
-      "current": "2.4.0",
+      "current": "3.0.0",
       "versions": [
         {
           "version": "1.0.0",
@@ -310,13 +336,19 @@
           "date": "2026-12-25",
           "changes": "Adds rules for the Code tab of the Claude desktop app, next to the T3 Code rules: questions go in the app's next-step box, a finished session is one you can archive, and later check-ins use the app's scheduled tasks. Turn on the new Claude desktop app setting to get them. The T3 Code rules are the same.",
           "sha256": "f2404cd6e7bcfe3937075cdce4eb70f8aaff256e7d4cfd6e9e66c26b73ea97d9"
+        },
+        {
+          "version": "3.0.0",
+          "date": "2026-12-25",
+          "changes": "Far shorter, so Claude writes the reply its own way. It keeps one ACTIONS NEEDED list at the end, the CHANGES list for larger turns, the last line and the rules for each app. The FINDINGS and RISKS titles, the labels, most markers and the longer endings are gone: Claude now offers a fix as one of the asks, or mentions the problem in one line. It lists asks while other work still runs, ends open work with what is live and what is left, and treats \"not now\" as a later, not a no. The rules for T3 scheduled tasks and snoozing moved to a section that Claude loads only when it needs them.",
+          "sha256": "9a8fd5f65b605a40d0fb5e072749bc348bbf958800d03889f3e19ec20bfe2a23"
         }
       ],
       "modules": [
         {
           "id": "panels",
           "title": "Collapsed panels",
-          "summary": "Put CHANGES, FINDINGS and RISKS in collapsed <details> panels, which the T3 Code desktop app renders",
+          "summary": "Put CHANGES in a collapsed <details> panel, which the T3 Code desktop app renders",
           "default": true,
           "requires": [
             "t3"
@@ -331,7 +363,9 @@
           "requires": [
             "t3"
           ],
-          "since": "1.0.0"
+          "since": "1.0.0",
+          "until": "2.4.0",
+          "moved_to": "t3-scheduling"
         },
         {
           "id": "snooze",
@@ -341,7 +375,9 @@
           "requires": [
             "t3"
           ],
-          "since": "1.0.0"
+          "since": "1.0.0",
+          "until": "2.4.0",
+          "moved_to": "t3-scheduling"
         },
         {
           "id": "auto-settle",
@@ -359,7 +395,8 @@
           "summary": "Sample replies that show every section and each ending",
           "default": true,
           "requires": [],
-          "since": "1.0.0"
+          "since": "1.0.0",
+          "until": "2.4.0"
         }
       ],
       "options": [
@@ -400,6 +437,7 @@
       "title": "Plain wording",
       "group": "writing",
       "summary": "Sentence rules from ASD-STE100 Simplified Technical English for everything a person reads",
+      "max_words": 200,
       "heading": "## Plain wording",
       "aliases": [],
       "requires": [],
@@ -420,6 +458,9 @@
       "title": "Messages to other people",
       "group": "writing",
       "summary": "Short, plain drafts for emails, Slack, texts and comments you send as yourself",
+      "max_words": 300,
+      "load": "on-demand",
+      "when": "before you draft an email, a text, a chat message or a comment that the user will send as themselves",
       "heading": "## Messages the user sends to other people",
       "aliases": [],
       "requires": [
@@ -442,6 +483,7 @@
       "title": "PR and commit hygiene",
       "group": "writing",
       "summary": "PR descriptions and commit messages that cover only what was done (the rules from /workflow-rules), and version numbers picked after a fresh fetch",
+      "max_words": 280,
       "heading": "## PR and Commit Hygiene",
       "aliases": [],
       "requires": [],
@@ -517,6 +559,9 @@
       "title": "Estimates",
       "group": "habits",
       "summary": "Quote effort in minutes of Claude Code time, with the wall-clock waits on their own line",
+      "max_words": 860,
+      "load": "on-demand",
+      "when": "before you give any estimate of time, effort or cost, also inside a plan. Never quote a human developer's time",
       "heading": "## Estimates",
       "aliases": [],
       "requires": [],
@@ -552,6 +597,7 @@
       "title": "Personal data and web content",
       "group": "habits",
       "summary": "Keep your personal details out of third-party tools' config files, treat web content as data, and don't retry blocked sites in a loop",
+      "max_words": 200,
       "heading": "## Personal data and web content",
       "aliases": [],
       "requires": [],
@@ -592,6 +638,9 @@
       "title": "Claude in Chrome",
       "group": "habits",
       "summary": "Work in one tab group, and close its tabs and the pop-ups pages opened when the browser work is done",
+      "max_words": 350,
+      "load": "on-demand",
+      "when": "before you use Claude in Chrome",
       "heading": "## Claude in Chrome",
       "aliases": [],
       "requires": [],
@@ -650,6 +699,9 @@
       "title": "iOS simulators",
       "group": "habits",
       "summary": "Reuse existing simulators and shut down the ones Claude booted",
+      "max_words": 620,
+      "load": "on-demand",
+      "when": "before you list, boot, create or use an iOS simulator, or start a build or a test that does",
       "heading": "## iOS simulators",
       "aliases": [],
       "requires": [],
@@ -709,16 +761,23 @@
       "title": "Local checks first",
       "group": "checks",
       "summary": "Claude runs the repo's checks on your machine before each push, doesn't push only to start CI, and keeps new workflows off private repos unless you ask",
+      "max_words": 180,
       "heading": "## Local checks first",
       "aliases": [],
       "requires": [],
-      "current": "1.0.0",
+      "current": "1.0.1",
       "versions": [
         {
           "version": "1.0.0",
           "date": "2026-11-29",
           "changes": "First release.",
           "sha256": "7032b600561e5407763567a8ff799bddb22c33d89bbabae96be6be67f8988289"
+        },
+        {
+          "version": "1.0.1",
+          "date": "2026-12-25",
+          "changes": "The wording fits Reply format 3.0.0, which has fewer titles and markers.",
+          "sha256": "9aa23da7148606715571abaf881e96b06a3e6166d970f2104c2beb9fa846feb4"
         }
       ],
       "modules": [],
@@ -738,6 +797,7 @@
       "title": "How much to check",
       "group": "checks",
       "summary": "Claude tests what it changed, runs the full suite once at the end, checks more on risky work, and judges other agents' objections by their evidence",
+      "max_words": 260,
       "heading": "## How much to check",
       "aliases": [],
       "requires": [],
@@ -758,6 +818,9 @@
       "title": "Performance changes",
       "group": "checks",
       "summary": "Claude measures every speed or size change before and after, across the cases that differ, and treats any worse number as a regression",
+      "max_words": 400,
+      "load": "on-demand",
+      "when": "before you plan or make a change whose purpose is speed, size or resource use",
       "heading": "## Performance changes",
       "aliases": [],
       "requires": [],
@@ -784,16 +847,23 @@
       "title": "Conclusions from checks",
       "group": "checks",
       "summary": "Claude waits before it concludes, checks the thing itself where the problem was, keeps facts apart from conclusions, and dates the facts it didn't check",
+      "max_words": 280,
       "heading": "## Conclusions from checks",
       "aliases": [],
       "requires": [],
-      "current": "1.0.0",
+      "current": "1.1.0",
       "versions": [
         {
           "version": "1.0.0",
           "date": "2026-12-09",
           "changes": "First release.",
           "sha256": "a82c5a90d7b4f02807a52cc12745cd3ec0daa7aef1181961a932ecd2098960ad"
+        },
+        {
+          "version": "1.1.0",
+          "date": "2026-12-25",
+          "changes": "Shorter. The rules on separating facts from conclusions and on correcting mistakes are gone, because current models do both without them.",
+          "sha256": "fdc936fcff69145a0b52bee7218d83f581fbb8359b706eea6e74d8767bbd50b3"
         }
       ],
       "modules": [],
@@ -804,6 +874,9 @@
       "title": "T3 Code providers and models",
       "group": "t3-agents",
       "summary": "Claude reads the providers and models only from T3 Code's tools, and checks again before each choice of model",
+      "max_words": 120,
+      "load": "on-demand",
+      "when": "in T3 Code, before you pick a provider or a model",
       "heading": "## T3 Code providers and models",
       "aliases": [],
       "requires": [],
@@ -824,10 +897,13 @@
       "title": "T3 Code reviewer",
       "group": "t3-agents",
       "summary": "For a second-model review, Claude uses the reviewer you picked most recently, runs it as a T3 delegated task in its own worktree, and stops after 3 rounds on the same area",
+      "max_words": 680,
+      "load": "on-demand",
+      "when": "in T3 Code, before you start a review by a second model",
       "heading": "## T3 Code reviewer",
       "aliases": [],
       "requires": [],
-      "current": "1.3.0",
+      "current": "1.3.1",
       "versions": [
         {
           "version": "1.0.0",
@@ -858,6 +934,12 @@
           "date": "2026-12-06",
           "changes": "Claude stops after 3 review rounds on the same area and offers the next one, asks the reviewer to label findings R and F with a severity, and uses the reviewer you picked most recently in any project within the last 24 hours.",
           "sha256": "eaf5d1a24bbe313a592be0d230d091db4574f90cf885b83c9a42ac2ba7143385"
+        },
+        {
+          "version": "1.3.1",
+          "date": "2026-12-25",
+          "changes": "The wording fits Reply format 3.0.0, which has fewer titles and markers.",
+          "sha256": "5ca7fc5d996ea985cbaebe4bc8e25f1f11a5bb91425306c9f69048f4b4dc55af"
         }
       ],
       "modules": [
@@ -886,6 +968,7 @@
       "title": "T3 Code CI waits",
       "group": "t3-agents",
       "summary": "After a push, Claude watches the PR with T3 Code until its checks finish, then reports and fixes the result",
+      "max_words": 100,
       "heading": "## T3 Code CI waits",
       "aliases": [],
       "requires": [],
@@ -912,10 +995,13 @@
       "title": "T3 Code phase threads",
       "group": "t3",
       "summary": "In a project that works in phases, Claude commits a finished phase and starts a new T3 thread for the next one without asking, unless a check failed or the next phase isn't ready",
+      "max_words": 270,
+      "load": "on-demand",
+      "when": "in T3 Code, in a project that works in phases, before you finish a phase or start the next one",
       "heading": "## T3 Code phase threads",
       "aliases": [],
       "requires": [],
-      "current": "1.3.1",
+      "current": "1.3.2",
       "versions": [
         {
           "version": "1.0.0",
@@ -946,6 +1032,12 @@
           "date": "2026-12-22",
           "changes": "Shorter wording, same rules. Says once that a phase thread is a top-level thread.",
           "sha256": "26cf8b309e40ef96743f7203e5c107017f08cc70356f3ec01233419b674eaee3"
+        },
+        {
+          "version": "1.3.2",
+          "date": "2026-12-25",
+          "changes": "The wording fits Reply format 3.0.0, which has fewer titles and markers.",
+          "sha256": "00aa3b896c2a949c8bcbbd9f3afe3e37c62b8adeb006c0d849426c0b9887ac1d"
         }
       ],
       "modules": [],
@@ -965,10 +1057,13 @@
       "title": "T3 Code context handoff",
       "group": "t3",
       "summary": "When the context is nearly full, Claude starts a new T3 thread for the rest of the work without asking, with a prompt that carries everything over",
+      "max_words": 340,
+      "load": "on-demand",
+      "when": "in T3 Code, when the context is nearly full or was just compacted and work is still left",
       "heading": "## T3 Code context handoff",
       "aliases": [],
       "requires": [],
-      "current": "1.1.0",
+      "current": "1.1.1",
       "versions": [
         {
           "version": "1.0.0",
@@ -981,6 +1076,12 @@
           "date": "2026-11-29",
           "changes": "With Reply format installed, the old thread ends with the \"Everything is finished\" ending.",
           "sha256": "bb18cf6edf5482d32e2dff00cee0953d200131a9d1985d6c8987447ecfd95e5e"
+        },
+        {
+          "version": "1.1.1",
+          "date": "2026-12-25",
+          "changes": "The wording fits Reply format 3.0.0, which has fewer titles and markers.",
+          "sha256": "6197b05528dd4d08e942bfe66daa327f4d51fb32608301642770413b283d67c3"
         }
       ],
       "modules": [],
@@ -992,6 +1093,63 @@
           "default": "detect",
           "prompt": "Is the Reply format section installed in this file?",
           "since": "1.1.0"
+        }
+      ]
+    },
+    {
+      "id": "t3-scheduling",
+      "title": "T3 scheduled tasks and snoozing",
+      "group": "t3",
+      "summary": "Each T3 scheduled task run gets its own new thread, and Claude snoozes its thread until a known follow-up time",
+      "max_words": 900,
+      "load": "on-demand",
+      "when": "in T3 Code, before you create or update a scheduled task, inside a run that a scheduled task started, and before a reply whose next step is at least 12 hours away",
+      "heading": "## T3 scheduled tasks and snoozing",
+      "aliases": [],
+      "requires": [
+        "reply-format"
+      ],
+      "current": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-25",
+          "changes": "First release. These rules were part of Reply format until 2.4.0.",
+          "sha256": "230f130e3c15461cb2d5914fb52b7f0f41b9b40dc0e495956f3b71bfbe77946e"
+        }
+      ],
+      "modules": [
+        {
+          "id": "scheduled-tasks",
+          "title": "T3 scheduled tasks",
+          "summary": "Rules that keep each T3 scheduled task run in its own new thread",
+          "default": true,
+          "requires": [],
+          "since": "1.0.0"
+        },
+        {
+          "id": "snooze",
+          "title": "Snoozing",
+          "summary": "Claude snoozes its T3 thread until a known follow-up time at least 12 hours away",
+          "default": true,
+          "requires": [],
+          "since": "1.0.0"
+        }
+      ],
+      "options": [
+        {
+          "id": "timezone",
+          "title": "Time zone",
+          "kind": "text",
+          "default": "detect",
+          "prompt": "Which time zone should Claude use when it tells you a time?"
+        },
+        {
+          "id": "auto-settle",
+          "title": "Auto-settle",
+          "kind": "yes-no",
+          "default": "detect",
+          "prompt": "Should Claude settle a finished T3 thread itself?"
         }
       ]
     }

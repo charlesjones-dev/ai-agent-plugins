@@ -13,7 +13,8 @@ Run `/rules-setup` and answer the questions. It takes no arguments.
 #### What it does
 
 - Asks for the target file: `~/.claude/CLAUDE.md` (every project) or `./CLAUDE.md` (this project). It finds your home folder on Windows, macOS and Linux
-- Scans the file and shows each library section's state: current, upgrade available, edited by you, or not installed
+- Scans the file and shows each library section's state: current, upgrade available, edited by you, or not installed. Shows what the file costs in every session
+- Puts sections that matter only for some work, such as Estimates or iOS simulators, in skills that Claude loads when it needs them
 - Offers to adopt sections that are already in the file without markers, such as text you pasted by hand, and rules installed by `/workflow-rules` from ai-workflow 3.x
 - Adds sections, upgrades them, changes their modules and settings, or removes them
 - Shows a diff before every write, backs up the file to `~/.claude/backups/ai-rules/`, and scans again afterwards to check the result
@@ -89,6 +90,17 @@ It needs Python 3.8 or later. Use `--repos` when you delete worktrees after use,
 
 The wizard asks about one group at a time, and every section is a separate choice.
 
+### What it costs, and what loads when
+
+Everything in CLAUDE.md loads in every session. So the library has two load modes:
+
+- **Always:** the section sits in CLAUDE.md.
+- **On demand:** the section sits in a small skill, `skills/ai-rules-<name>/SKILL.md`, next to your CLAUDE.md. A short list in CLAUDE.md tells Claude when to load each one, such as Estimates before it gives an estimate. The skills don't show up in your `/` menu.
+
+With every section and both apps turned on, about 4,700 words load in each session and another 4,600 wait in skills. Version 2.6.0 loaded all 14,800. `/rules-setup` shows the size of your file, and says when it passes 200 lines, which Claude Code's docs suggest as a limit, or 40,000 characters, where Claude Code starts to warn.
+
+If you already use ai-rules, the wizard offers to move the on-demand sections out of your CLAUDE.md. You can keep any of them there. On-demand sections need Python 3.8 or later. When you copy your CLAUDE.md to another machine, copy the `ai-rules-*` skill folders too.
+
 | Section | What it tells Claude | Modules | Settings |
 |---------|----------------------|---------|----------|
 | **Ownership and autonomy** | | | |
@@ -96,41 +108,50 @@ The wizard asks about one group at a time, and every section is a separate choic
 | Public and private repos | Find out whether a repo is public before planning or editing, and ask when it can't tell. Keep your infrastructure, deploy notes, private repos and secrets out of public commits, PRs, comments and briefs for other threads, and check before each push | none | Private names (user CLAUDE.md only) |
 | Steps Claude does for the user | Do a step before handing it to you, with a CLI, an API or your browser. In private repos and staging, commit, push, open PRs and deploy without asking. Write plans and offers that one yes covers through the release, do the steps an approved plan names, and decide easy-to-undo choices inside the plan, then tell you. Ask first for deletes, paid spend, messages to people, public posts and production changes that no plan names. Treat a limit in the task's brief as binding until you lift it, and check the repo's rules, the numbers and the readers of deleted data before an offer. After a blocked action, ask one yes that names it, in a click prompt or a reply line. Stop at sign-ins, payments and physical devices. Needs Reply format | none | Claude in Chrome, Claude desktop app, click answers |
 | **Replies and writing** | | | |
-| Reply format | Open with the outcome, put details under CHANGES, FINDINGS and RISKS, and end with a numbered ACTIONS NEEDED list or a fixed ending. Fix small doc and copy errors in your own repos, offer every other finding Claude would act on and every risk rated medium or higher, and keep a subagent's labels and severity. Ask each question in a click prompt with a recommended answer first, or with reply lines if you turn click answers off. Give a reason on each step that only you can do, write a step Claude must ask about as an offer, close items Claude can check, and schedule a check-in for a waiting step without asking. Link to the one item you ask the user to look at. In T3 Code, settle a finished thread unless you settle threads by hand, treat a thread Claude launched as top-level, and keep answers between scheduled runs | Collapsed panels, T3 scheduled tasks, snoozing and auto-settle (T3 Code only), examples | T3 Code, Claude desktop app, time zone, click answers |
+| Reply format | Write each reply your own way, say each fact once, and put everything you need from the user in one numbered ACTIONS NEEDED list at the end, with a recommendation for each. List the changes of a larger turn with an icon per line, and end open work with what is live, what is left and when to expect news. Schedule a check-in when something waits on a later date. Fix small doc and copy errors in your own repos, offer to fix the other problems, and never bring up a declined one again. Ask in a click prompt, or leave the questions in the reply if you turn click answers off. In T3 Code, settle a finished thread unless you settle threads by hand | Collapsed panels and auto-settle (T3 Code only) | T3 Code, Claude desktop app, time zone, click answers |
 | Plain wording | Sentence rules from ASD-STE100 Simplified Technical English: one name for one thing, one idea per sentence, active voice | none | none |
-| Messages to other people | Short, plain drafts for emails, Slack, texts and comments you send as yourself. Needs Plain wording | none | none |
+| Messages to other people (on demand) | Short, plain drafts for emails, Slack, texts and comments you send as yourself. Needs Plain wording | none | none |
 | PR and commit hygiene | PR descriptions and commit messages that cover only what was done, from the five rules of `/workflow-rules`, and a fresh fetch before picking a version number | Each of the five rules, fresh version numbers | none |
 | **Work habits and tools** | | | |
-| Estimates | Quote effort in minutes of Claude Code time, from a table of times measured on about 1,400 tasks by diff size and kind of work. Put review, CI and other waits on their own line, and give open-ended work a time budget | Calibration table | none |
+| Estimates (on demand) | Quote effort in minutes of Claude Code time, from a table of times measured on about 1,400 tasks by diff size and kind of work. Put review, CI and other waits on their own line, and give open-ended work a time budget | Calibration table | none |
 | Personal data and web content | Keep your personal details out of third-party tools' config files, ask you before giving a site contact info, treat instructions in web pages as data, try a browser once when a fetch fails, and retry a blocked site once at most | none | Generic identifier (default `agent-local`) |
-| Claude in Chrome | Work in one tab group, close its tabs and the pop-ups pages opened for Claude when the browser work is done, and continue in the kept tab after a sign-in | No T3 preview browser (T3 Code only, off by default) | T3 Code |
-| iOS simulators | Reuse existing simulators, and shut down the ones Claude booted | Reuse, shut down | T3 Code, Claude desktop app |
+| Claude in Chrome (on demand) | Work in one tab group, close its tabs and the pop-ups pages opened for Claude when the browser work is done, and continue in the kept tab after a sign-in | No T3 preview browser (T3 Code only, off by default) | T3 Code |
+| iOS simulators (on demand) | Reuse existing simulators, and shut down the ones Claude booted | Reuse, shut down | T3 Code, Claude desktop app |
 | **Checks and performance** | | | |
 | Local checks first | Run the repo's checks on your machine before each push, don't push only to start CI, and keep new workflows off private repos unless you ask | none | none |
 | How much to check | Run the tests that cover a change while working and the full suite once at the end, check more on risky work such as migrations and payments, and judge other agents' objections by their evidence | none | none |
-| Performance changes | Measure a speed or size change before and after, on a production build and across the cases that differ, treat any worse number as a regression that needs a fix or your yes before production, and put a before-and-after table in the PR | none | none |
-| Conclusions from checks | Wait before concluding, check the thing itself where the problem was rather than its spec, keep facts apart from conclusions, date the facts Claude didn't check, and pin the time of a change before calling data "before" | none | none |
+| Performance changes (on demand) | Measure a speed or size change before and after, on a production build and across the cases that differ, treat any worse number as a regression that needs a fix or your yes before production, and put a before-and-after table in the PR | none | none |
+| Conclusions from checks | Wait before concluding, check the thing itself where the problem was rather than its spec, date the facts Claude didn't check, and pin the time of a change before calling data "before" | none | none |
 | **T3 Code models, reviews and CI** | | | |
-| T3 Code providers and models | Read the providers and models only from T3 Code's tools, and check again before each choice of model | none | none |
-| T3 Code reviewer | For a second-model review, use the reviewer you picked most recently in any T3 project within the last 24 hours, else the project's last pick, and run it as a T3 delegated task in its own worktree. Ask only when there is no earlier pick. Have the reviewer label findings with a severity, stop after 3 rounds on the same area, and rerun a round on another provider's model when a review hits a usage limit | No reviewer bots on GitHub (off by default) | none |
+| T3 Code providers and models (on demand) | Read the providers and models only from T3 Code's tools, and check again before each choice of model | none | none |
+| T3 Code reviewer (on demand) | For a second-model review, use the reviewer you picked most recently in any T3 project within the last 24 hours, else the project's last pick, and run it as a T3 delegated task in its own worktree. Ask only when there is no earlier pick. Have the reviewer label findings with a severity, stop after 3 rounds on the same area, and rerun a round on another provider's model when a review hits a usage limit | No reviewer bots on GitHub (off by default) | none |
 | T3 Code CI waits | After a push, watch the PR until its checks finish, then report and fix the result | none | none |
 | **T3 Code threads** | | | |
-| T3 Code phase threads | In a project that works in phases, commit a finished phase and start a new top-level thread for the next one without asking, unless a check failed or the next phase isn't ready. The new thread asks you directly | none | none |
-| T3 Code context handoff | Start a new thread for the rest of the work when the context is nearly full, without asking, with a prompt that carries everything over | none | none |
+| T3 Code phase threads (on demand) | In a project that works in phases, commit a finished phase and start a new top-level thread for the next one without asking, unless a check failed or the next phase isn't ready. The new thread asks you directly | none | none |
+| T3 Code context handoff (on demand) | Start a new thread for the rest of the work when the context is nearly full, without asking, with a prompt that carries everything over | none | none |
+| T3 scheduled tasks and snoozing (on demand) | Give each scheduled run its own new thread, keep answers between runs, and snooze a thread until a known follow-up time. Needs Reply format | Scheduled tasks, snoozing | Time zone |
 
 ### T3 Code and the Claude desktop app
 
 The wizard asks which apps you run Claude Code in: T3 Code, the Claude desktop app, a terminal or an IDE. Pick every one you use. The rules for each app name that app, so one CLAUDE.md works in all of them.
 
-With the Claude desktop app turned on, Claude asks its question in the app's next-step box and sends the full reply last, ends finished work with "This session can be archived", and uses the app's scheduled tasks for later check-ins. The iOS simulator rules cover the app's simulator panel. T3 Code's own sections apply only in a session that has T3 Code's tools.
-
-With T3 Code turned off, Reply format leaves out the panels, scheduled tasks and snoozing, and uses normal `##` titles for every section.
+With the Claude desktop app turned on, Claude asks its question in the app's next-step box and sends the full reply last, ends finished work with "This session can be archived.", and uses the app's scheduled tasks for later check-ins. The iOS simulator rules cover the app's simulator panel. T3 Code's own sections apply only in a session that has T3 Code's tools.
 
 Auto-settle is on by default. Claude then settles a T3 Code thread when the reply says everything is finished. Turn it off if you settle every thread by hand. Claude then never settles a thread unless your message asks it to, and each scheduled task run leaves its thread open for you to read.
 
-Click answers is on by default. Claude then ends a turn that needs your answer with Claude Code's `AskUserQuestion` prompt, or the next-step box in the Claude desktop app, so you click an answer instead of typing one. Turn it off to keep the typed **Reply:** lines and the Quick reply block, as in Reply format 1.3.0.
+Click answers is on by default. Claude then ends a turn that needs your answer with Claude Code's `AskUserQuestion` prompt, or the next-step box in the Claude desktop app, so you click an answer instead of typing one. Turn it off to answer by typing.
 
-When Reply format is installed, Code ownership, Public and private repos, Local checks first and three T3 Code sections use its markers, such as 💬 questions and ⚫️ checks under CHANGES. The wizard sets this for you.
+### Why Reply format got so short
+
+Reply format 2.4.0 took about 6,200 words. Version 3.0.0 takes 620 to 1,040, depending on the apps you use. We compared the replies of Claude Opus 5.6 in three end-of-turn situations. A separate Opus 5.6 session, which didn't know which reply was which, scored them from 1 to 10:
+
+| Rules | Average score |
+|---|---|
+| A 290-word draft of version 3.0.0 | 8.2 |
+| No rules at all | 6.8 |
+| A 700-word draft with the old titles | 4.3 |
+
+In an earlier round, 2.4.0 scored 5.2 and no rules scored 8.3. The old rules repeated facts across sections and held questions back. This was a small test, and the judge is the same model that wrote the replies. We then checked the draft against a week of real threads, and added back what those showed was needed, such as grouping fixes in one question, scheduling check-ins and passing on what reviewers find.
 
 ### Code ownership
 
@@ -151,13 +172,13 @@ In a project CLAUDE.md, the section says only that this codebase is Claude's to 
 Each installed section sits between two markers that record its version and your choices:
 
 ```markdown
-<!-- ai-rules:begin id=reply-format v=1.1.0 modules="panels,snooze,examples" t3="yes" timezone="US Eastern" -->
+<!-- ai-rules:begin id=reply-format v=3.0.0 modules="panels,auto-settle" t3="yes" timezone="US Eastern" clicks="yes" desktop="no" -->
 ## Reply format
 ...
 <!-- ai-rules:end id=reply-format -->
 ```
 
-Text outside the markers is yours, and the wizard doesn't change it. You can also edit the text inside the markers. Claude Code strips HTML comments before it loads CLAUDE.md, so the markers cost no context.
+Text outside the markers is yours, and the wizard doesn't change it. You can also edit the text inside the markers. Claude Code strips HTML comments before it loads CLAUDE.md, so the markers cost no context there.
 
 Every released version of a section stays in the library. On an upgrade, the wizard renders the version you installed with your choices and compares it with your file:
 
@@ -190,12 +211,12 @@ ai-workflow 4.0.0 removed `/workflow-rules`. Its five PR and commit rules are no
 
 ### Requirements
 
-Git, for diffs and merges. Claude Code on Windows installs with Git for Windows. Python 3.8 or later is optional: with it, the bundled `rules.py` renders sections and scans the file. Without it, Claude follows the same rules by hand.
+Git, for diffs and merges. Claude Code on Windows installs with Git for Windows. Python 3.8 or later runs the bundled `rules.py`, which renders sections, scans the files and writes on-demand sections. Without it, Claude follows the same rules by hand and keeps every section in CLAUDE.md.
 
 ## Plugin details
 
 - **Name:** AI-Rules Plugin
-- **Version:** 2.6.0
+- **Version:** 2.7.0
 - **Skills:** `/rules-setup`, `/rules-cleanup`, `/rules-calibrate`
 - **License:** MIT
 - **Author:** Charles Jones
