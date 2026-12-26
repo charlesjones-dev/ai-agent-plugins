@@ -33,7 +33,7 @@ Each plugin has a Claude Code manifest at `plugins/{plugin-name}/.claude-plugin/
 
 `python3 scripts/test-seo-crawl.py` runs ai-seo's `seo-crawl/scripts/crawl_facts.py` against sample robots.txt, HTML, sitemap and image files. Run it after changing that script.
 
-`python3 scripts/test-rules-library.py` checks ai-rules' section library in `rules-setup/library/`: the catalog, every template rendered with every combination of modules and options, the size limits, the on-demand skills and their index, and the `status` scan of `rules-setup/scripts/rules.py`. Run it after changing the library or the script. See "The ai-rules Library" below for how to add or change a section.
+`python3 scripts/test-rules-library.py` checks ai-rules' section library in `rules-setup/library/`: the catalog, every template rendered with every combination of modules and options, the size limits, the on-demand skills and their index, the `status` scan of `rules-setup/scripts/rules.py`, and every change `rules-setup/scripts/stage.py` makes, with a failed write in the middle. Run it after changing the library or the script. See "The ai-rules Library" below for how to add or change a section.
 
 `python3 scripts/test-rules-calibrate.py` runs ai-rules' `rules-calibrate/scripts/measure_times.py` on sample transcripts and a sample git repo, and checks that its output names no project or path. Run it after changing that script. The measured times also sit in the Estimates section of the ai-rules library and in ai-modernize's `modernize-audit/SKILL.md`, so update both when they change.
 

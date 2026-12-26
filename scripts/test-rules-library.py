@@ -20,6 +20,9 @@ Checks:
 - On-demand sections render as skills with valid frontmatter, and the index lists each one.
 - `status` finds sections in those skills, sees a stale or missing index and a section installed in both
   places, measures the file without comments, and offers to move only the sections the user didn't pin.
+- stage.py moves, merges, pins, keeps, removes and writes sections, keeps the user's own text and line
+  endings, backs up what it replaces, refuses to write when a check fails or the file changed, and puts
+  every file back when a write fails.
 - `status` reports current, edited, upgrade, edited-upgrade, kept, newer, unknown,
   retired, duplicate, unmanaged and legacy blocks correctly, using a copy of the library with a
   fake newer version that adds a module and an option.
@@ -27,9 +30,9 @@ Checks:
 Exits 1 and lists every problem when a check fails. Standard library only.
 """
 
-import importlib.util
 import itertools
 import json
+import os
 import re
 import shutil
 import sys
@@ -40,9 +43,10 @@ ROOT = Path(__file__).resolve().parent.parent
 SKILL = ROOT / "plugins" / "ai-rules" / "skills" / "rules-setup"
 SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
 
-spec = importlib.util.spec_from_file_location("rules", SKILL / "scripts" / "rules.py")
-rules = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(rules)
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(SKILL / "scripts"))
+import rules  # noqa: E402
+import stage  # noqa: E402
 
 problems = []
 
@@ -254,8 +258,10 @@ def check_on_demand(catalog):
             pass
 
     with tempfile.TemporaryDirectory() as tmp:
+        os.environ["CLAUDE_CONFIG_DIR"] = str(Path(tmp) / ".claude")
         for config, name in ((Path(tmp) / ".claude", ".claude/skills"), (Path(tmp) / "proj", "proj/.claude/skills")):
             config.mkdir()
+            project = config.name == "proj"
             target = config / "CLAUDE.md"
             skills = rules.skills_folder(target)
             if skills != (Path(tmp) / name).resolve():
@@ -270,16 +276,19 @@ def check_on_demand(catalog):
             if [b["state"] for b in st["blocks"]] != ["current", "current"] or st["blocks"][1].get("load") != "always":
                 problem(f"on-demand: load=always must not count as an edit or an option: {st['blocks']}")
 
-            (skills / "ai-rules-estimates").mkdir(parents=True)
-            skill = skills / "ai-rules-estimates" / "SKILL.md"
-            skill.write_text(rules.render_skill(catalog, "estimates", None, ["calibration"]), encoding="utf-8")
+            folder = "ai-rules-project-estimates" if project else "ai-rules-estimates"
+            (skills / folder).mkdir(parents=True)
+            skill = skills / folder / "SKILL.md"
+            skill.write_text(rules.render_skill(catalog, "estimates", None, ["calibration"], project=project), encoding="utf-8")
             if not any("installed twice" in p for p in rules.status(catalog, target)["problems"]):
                 problem("on-demand: a section in CLAUDE.md and in a skill must be a problem")
             target.write_text(own + pinned, encoding="utf-8")
             st = rules.status(catalog, target)
             if st["index"] != {"state": "missing"} or st["problems"] or "estimates" in st["available"]:
                 problem(f"on-demand: expected a missing index, got {st['index']} {st['problems']}")
-            index = rules.render_index(catalog, ["estimates"])
+            index = rules.render_index(catalog, ["estimates"], project)
+            if f"(`{folder}`)" not in index:
+                problem(f"index: must name {folder}")
             target.write_text(own + index + "\n" + pinned, encoding="utf-8", newline="")
             st = rules.status(catalog, target)
             block = next(b for b in st["blocks"] if b["id"] == "estimates")
@@ -305,6 +314,153 @@ def check_on_demand(catalog):
         dropped = {d["id"]: d["moved_to"] for d in block["dropped_modules"]}
         if block["state"] != "upgrade" or dropped != {"scheduled-tasks": "t3-scheduling", "snooze": "t3-scheduling", "examples": None}:
             problem(f"dropped modules: got {block['state']} {dropped}")
+
+
+def check_stage(catalog):
+    """Upgrade a file like a real one: old versions, edits, own text, on-demand sections still in CLAUDE.md."""
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp).resolve()
+        os.environ["CLAUDE_CONFIG_DIR"] = str(tmp / ".claude")
+        (tmp / ".claude").mkdir()
+        old = lambda sid, version, **o: full_block(catalog, sid, version, **o)
+        ownership = old("code-ownership", "1.2.0").replace("## Code Ownership\n", "## Code Ownership\n\nMy own ownership note.\n", 1)
+        estimates = old("estimates", "1.1.0").replace("## Estimates\n", "## Estimates\n\nMy own estimate note.\n", 1)
+        phases = old("t3-phase-threads", "1.3.1").replace("as if it were a subagent", "as if it were MY subagent")
+        reply = old("reply-format", "2.3.0", timezone="US Eastern").replace("The user scans replies", "The user scans replies at night")
+        own_top = "# Mine\n\nHeading underline\n=======\n\n"
+        own_end = '## My end\n\nSee "Endings without ACTIONS NEEDED" there.\n'
+        source = own_top + "\n".join([ownership, reply, estimates, phases, old("plain-wording", "1.0.0")]) + "\n" + own_end
+        for config in (tmp / ".claude", tmp / "proj"):
+            config.mkdir(exist_ok=True)
+            label = f"stage {config.name}"
+            project = config.name == "proj"
+            target = config / "CLAUDE.md"
+            target.write_bytes(source.replace("\n", "\r\n" if project else "\n").encode())
+            skills = rules.skills_folder(target)
+            s = stage.Stage.start(target, tmp / f"out-{config.name}")
+            prepared = {i["id"]: i for i in s.prepare({}, {"desktop": "yes"})}
+            how = {i: v["how"] for i, v in prepared.items()}
+            edits = prepared["code-ownership"]["your_edits"], prepared["t3-phase-threads"]["your_edits"]
+            if edits[0] != ["{+My own ownership note.+}"] or len(edits[1]) != 1 or "{+MY+}" not in edits[1][0]:
+                problem(f"{label}: your_edits must show only the user's words: {edits}")
+            if how != {"code-ownership": "merge", "reply-format": "rewritten", "t3-phase-threads": "conflicts"}:
+                problem(f"{label}: prepare: got {how}")
+            if s.check()["changed"] or s.check()["added"]:
+                problem(f"{label}: prepare must not change the stage")
+            conflicted = (s.dir / "work" / "t3-phase-threads" / "merged.md").read_text(encoding="utf-8")
+            try:
+                s.put("t3-phase-threads", body=conflicted)
+                problem(f"{label}: put must refuse conflict markers")
+            except rules.RulesError:
+                pass
+            s.move([b["id"] for b in s.status()["movable"]])
+            s.put("code-ownership", body=stage.read(s.dir / "work" / "code-ownership" / "merged.md"))
+            s.put("reply-format", options={"desktop": "yes"})
+            s.put("t3-scheduling", options={"timezone": "US Eastern", "auto-settle": "no"})
+            s.keep("t3-phase-threads")
+            report = s.check()
+            if report["problems"] or report["your_own_text_changed"]:
+                problem(f"{label}: check: {report['problems']} {report['your_own_text_changed']}")
+            if [m["heading"] for m in report["outdated_mentions"]] != ["Endings without ACTIONS NEEDED"]:
+                problem(f"{label}: outdated mentions: {report['outdated_mentions']}")
+            if target.read_bytes() != source.replace("\n", "\r\n" if project else "\n").encode() or skills.exists():
+                problem(f"{label}: nothing real may change before apply")
+
+            # A write that fails halfway puts everything back.
+            real_replace, calls = os.replace, []
+
+            def failing(a, b):
+                calls.append(b)
+                if len(calls) == 3:
+                    raise OSError("disk full")
+                real_replace(a, b)
+            os.replace = failing
+            try:
+                s.apply()
+                problem(f"{label}: apply must fail when a write fails")
+            except rules.RulesError:
+                pass
+            finally:
+                os.replace = real_replace
+            if target.read_bytes() != source.replace("\n", "\r\n" if project else "\n").encode() or list(skills.glob("*")):
+                problem(f"{label}: a failed apply must put every file back")
+
+            for f in (tmp / ".claude" / "backups" / "ai-rules").glob("*"):
+                f.unlink()
+            done = s.apply()
+            if s.dir.exists():
+                problem(f"{label}: apply must delete the stage")
+            raw = target.read_bytes()
+            text = raw.decode().replace("\r\n", "\n")
+            if project != (b"\r\n" in raw) or (project and raw.count(b"\n") != raw.count(b"\r\n")):
+                problem(f"{label}: line endings changed")
+            if not text.startswith("# Mine\n") or not text.endswith(own_end) or "My own ownership note." not in text:
+                problem(f"{label}: the user's own text or edits are gone")
+            if len(done["backups"]) != 1 or Path(done["backups"][0]).read_bytes() != source.replace("\n", "\r\n" if project else "\n").encode():
+                problem(f"{label}: backup: {done['backups']}")
+            result = rules.status(catalog, target)
+            states = {b["id"]: b["state"] for b in result["blocks"]}
+            if states != {"code-ownership": "edited", "reply-format": "current", "plain-wording": "current",
+                          "estimates": "edited", "t3-phase-threads": "kept", "t3-scheduling": "current"}:
+                problem(f"{label}: states: {states}")
+            prefix = "ai-rules-project-" if project else "ai-rules-"
+            if {p.name for p in skills.iterdir()} != {prefix + i for i in ("estimates", "t3-phase-threads", "t3-scheduling")}:
+                problem(f"{label}: skills: {[p.name for p in skills.iterdir()]}")
+            if result["problems"] or result["index"]["state"] != "current" or result["movable"]:
+                problem(f"{label}: result: {result['problems']} {result['index']}")
+
+            # Pin one, remove one, and refuse a file that changed in the meantime.
+            s = stage.Stage.start(target, tmp / f"out2-{config.name}")
+            if s.check()["changed"] or s.apply()["written"]:
+                problem(f"{label}: an untouched stage must write nothing")
+            s.pin(["estimates"])
+            s.remove(["t3-scheduling", "t3-phase-threads"])
+            target.write_bytes(raw + b"one more line")
+            try:
+                s.apply()
+                problem(f"{label}: apply must refuse a file that changed after start")
+            except rules.RulesError:
+                pass
+            target.write_bytes(raw)
+            s.apply()
+            result = rules.status(catalog, target)
+            pinned = next(b for b in result["blocks"] if b["id"] == "estimates")
+            if list(skills.iterdir()) or result["index"] or result["problems"] or pinned.get("load") != "always" or result["movable"]:
+                problem(f"{label}: pin and remove: {result['index']} {result['problems']} {pinned}")
+            if "My own estimate note." not in stage.read(target):
+                problem(f"{label}: pin lost an edit")
+
+        # A project skill with the user's name, from ai-rules 2.7.0, gets its own name.
+        proj = tmp / "proj2"
+        (proj / ".claude" / "skills" / "ai-rules-estimates").mkdir(parents=True)
+        (proj / "CLAUDE.md").write_text(rules.render_index(catalog, ["estimates"]), encoding="utf-8")
+        (proj / ".claude" / "skills" / "ai-rules-estimates" / "SKILL.md").write_text(
+            rules.render_skill(catalog, "estimates", None, ["calibration"]), encoding="utf-8")
+        s = stage.Stage.start(proj / "CLAUDE.md", tmp / "out-rename")
+        renames = [b.get("rename_to") for b in s.status()["blocks"]]
+        s.move(["estimates"])
+        s.apply()
+        names = [p.name for p in (proj / ".claude" / "skills").iterdir()]
+        if renames != ["ai-rules-project-estimates"] or names != ["ai-rules-project-estimates"]:
+            problem(f"rename: got {renames} {names}")
+
+        # A CLAUDE.md that is a symlink, such as into a dotfiles repo, stays one.
+        dots = tmp / "dotfiles"
+        dots.mkdir()
+        (dots / "CLAUDE.md").write_text("# Mine\n", encoding="utf-8")
+        link = tmp / ".claude" / "CLAUDE.md"
+        link.unlink()
+        try:
+            link.symlink_to(dots / "CLAUDE.md")
+        except OSError:
+            return
+        s = stage.Stage.start(link, tmp / "out-link")
+        s.put("plain-wording")
+        s.put("estimates")
+        s.apply()
+        if s.project or not link.is_symlink() or "## Plain wording" not in stage.read(dots / "CLAUDE.md") \
+                or not (tmp / ".claude" / "skills" / "ai-rules-estimates" / "SKILL.md").exists():
+            problem("symlink: the user's CLAUDE.md must stay a symlink and count as the user's file")
 
 
 def check_status():
@@ -409,6 +565,7 @@ def main():
     check_renders(catalog)
     check_size(catalog)
     check_on_demand(catalog)
+    check_stage(catalog)
     check_status()
     if problems:
         print(f"{len(problems)} problem(s):")

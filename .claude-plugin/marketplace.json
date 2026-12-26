@@ -6,7 +6,7 @@
   },
   "metadata": {
     "description": "Plugins for prompt writing, git and project workflows, code audits and release checks. All 18 run in Claude Code, and 12 also run in Codex and Cursor.",
-    "version": "3.32.0",
+    "version": "3.32.1",
     "pluginRoot": "./plugins"
   },
   "plugins": [
@@ -199,7 +199,7 @@
       "name": "ai-rules",
       "source": "./plugins/ai-rules",
       "description": "Adds, upgrades and removes versioned sections of standing instructions in CLAUDE.md through a wizard: code ownership, public and private repos, steps Claude does for the user, reply format, plain wording, messages to other people, PR and commit hygiene, estimates, personal data, Claude in Chrome, iOS simulators, local checks, how much to check, performance changes, conclusions from checks and T3 Code rules. You pick the sections, modules and settings, and upgrades merge new versions into sections you edited. Also audits your CLAUDE.md files, going further than /doctor prompt-audit, for rules that restate Claude Code's own behavior, belong in a setting or hook, sit in the wrong file, or cost context for little gain, and cleans up their structure. Measures how long your own Claude Code tasks take, so the estimates section fits your work",
-      "version": "2.7.0",
+      "version": "2.7.1",
       "keywords": [
         "ai",
         "claude-md",

@@ -35,7 +35,7 @@ Say what the times mean: from the prompt to the finished commit, with the repo's
 
 ### Step 3: Offer to update the Estimates section
 
-Look for `<!-- ai-rules:begin id=estimates` in `~/.claude/skills/ai-rules-estimates/SKILL.md` and `.claude/skills/ai-rules-estimates/SKILL.md`, where current versions of `/rules-setup` put it, and in `~/.claude/CLAUDE.md` and `./CLAUDE.md`. Continue only when a block is at version 1.1.0 or later and has the calibration table. Otherwise tell the user to run `/rules-setup` to add or upgrade Estimates, then to run this command again, and stop.
+Look for `<!-- ai-rules:begin id=estimates` in `~/.claude/skills/ai-rules-estimates/SKILL.md` and `.claude/skills/ai-rules-project-estimates/SKILL.md`, where current versions of `/rules-setup` put it, and in `~/.claude/CLAUDE.md` and `./CLAUDE.md`. Continue only when a block is at version 1.1.0 or later and has the calibration table. Otherwise tell the user to run `/rules-setup` to add or upgrade Estimates, then to run this command again, and stop.
 
 Ask with AskUserQuestion: "Put these times in the Estimates section of `<path>`?" with "Yes, update it" and "No, only show them". When more than one file has the section, name each file as an option.
 
