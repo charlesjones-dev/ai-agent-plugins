@@ -6,7 +6,7 @@ script by following the same rules by hand, so keep the two in step: the
 rendering rules here are the ones SKILL.md describes under "Rendering".
 
     python3 rules.py render <section-id> [--version X] [--modules a,b] [--set key=value ...]
-                            [--markers | --skill] [--keep-loaded]
+                            [--markers | --skill [--project]] [--keep-loaded]
     python3 rules.py index <path-to-CLAUDE.md> [--sections a,b]
     python3 rules.py status <path-to-CLAUDE.md>
     python3 rules.py hash <section-id> <version>
@@ -17,7 +17,9 @@ An option whose `since` is later than the rendered version doesn't exist in that
 version, so it is left out.
 A section with "load": "on-demand" in the catalog is installed as a small skill
 next to the CLAUDE.md, in skills/ai-rules-<id>/SKILL.md, so Claude loads it only
-for the work it covers. `render --skill` prints that whole file. `render
+for the work it covers. In a project the folder is skills/ai-rules-project-<id>,
+because Claude Code prefers a personal skill over a project skill with the same
+name. `render --skill` prints that whole file. `render
 --markers --keep-loaded` prints the block for a user who wants such a section
 in CLAUDE.md anyway.
 `index` prints the block for CLAUDE.md that says when to load each installed
@@ -25,7 +27,9 @@ on-demand section. --sections names them before their files exist.
 `status` prints JSON that describes each managed block in the CLAUDE.md and in
 those skills, the index, the size against the catalog's budget, each library
 section that sits in the file without markers, each retired section, and each
-legacy /workflow-rules marker.
+legacy /workflow-rules marker. It also lists the user's own lines that quote a
+heading the library no longer has.
+stage.py changes files: it stages, checks and writes them.
 `hash` prints the sha256 that catalog.json records for a released version file.
 """
 
@@ -48,6 +52,7 @@ ATTR = re.compile(r'([a-z][a-z0-9-]*)=(?:"([^"]*)"|(\S+))')
 LEGACY = re.compile(r"<!--\s*workflow-rules:id=([a-z0-9-]+)\s*-->")
 
 SKILL_PREFIX = "ai-rules-"
+PROJECT_PREFIX = "ai-rules-project-"
 INDEX_ID = "on-demand-rules"
 INDEX_HEADING = "## Rules to load when they apply"
 # Attributes in a begin marker that aren't options.
@@ -200,24 +205,29 @@ def heading_text(sec):
     return sec["heading"].lstrip("#").strip()
 
 
-def skill_name(sid):
-    return SKILL_PREFIX + sid
+def skill_name(sid, project=False):
+    return (PROJECT_PREFIX if project else SKILL_PREFIX) + sid
 
 
-def render_skill(catalog, sid, version=None, modules=(), options=None):
+def skill_header(sec, project=False):
+    """The frontmatter of an on-demand section's SKILL.md. It needs none of the section's options."""
+    owner = "This project's" if project else "The user's"
+    return (f"---\nname: {skill_name(sec['id'], project)}\n"
+            f'description: "{owner} standing rules: {heading_text(sec)}. Load {sec["when"]}."\n'
+            f"user-invocable: false\n---\n\n")
+
+
+def render_skill(catalog, sid, version=None, modules=(), options=None, project=False):
     """The whole SKILL.md for an on-demand section."""
     sec = section(catalog, sid)
     if not on_demand(sec):
         raise RulesError(f"{sid} isn't an on-demand section, so it belongs in CLAUDE.md")
-    block = render(catalog, sid, version, modules, options, markers=True)
-    return (f"---\nname: {skill_name(sid)}\n"
-            f'description: "The user\'s standing rules: {heading_text(sec)}. Load {sec["when"]}."\n'
-            f"user-invocable: false\n---\n\n{block}")
+    return skill_header(sec, project) + render(catalog, sid, version, modules, options, markers=True)
 
 
-def render_index(catalog, ids):
+def render_index(catalog, ids, project=False):
     """The block in CLAUDE.md that says when to load each on-demand section. Empty without any."""
-    lines = [f"- **{heading_text(sec)}** (`{skill_name(sec['id'])}`): {sec['when']}."
+    lines = [f"- **{heading_text(sec)}** (`{skill_name(sec['id'], project)}`): {sec['when']}."
              for sec in catalog["sections"] if sec["id"] in ids and on_demand(sec)]
     if not lines:
         return ""
@@ -225,7 +235,7 @@ def render_index(catalog, ids):
         f"<!-- ai-rules:begin id={INDEX_ID} v=1.0.0 -->",
         INDEX_HEADING,
         "",
-        "Each skill below holds the user's standing rules for one kind of work. "
+        f"Each skill below holds {'this project' if project else 'the user'}'s standing rules for one kind of work. "
         "Load the skill at the time given, and load it again after the conversation is compacted.",
         "",
         *lines,
@@ -271,13 +281,37 @@ def fenced_lines(lines):
     return result
 
 
+def config_folder():
+    return Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude").expanduser().resolve()
+
+
+def is_project(path):
+    """False for the user's own CLAUDE.md, and True for every other one.
+
+    The file itself can be a symlink, such as one into a dotfiles repo. Its folder decides.
+    """
+    return Path(os.path.abspath(path)).parent.resolve() != config_folder()
+
+
 def skills_folder(path):
     """The skills folder that Claude Code loads together with this CLAUDE.md."""
-    folder = Path(path).resolve().parent
-    config = os.environ.get("CLAUDE_CONFIG_DIR")
-    if folder.name == ".claude" or (config and folder == Path(config).expanduser().resolve()):
+    folder = Path(os.path.abspath(path)).parent.resolve()
+    if folder.name == ".claude" or folder == config_folder():
         return folder / "skills"
     return folder / ".claude" / "skills"
+
+
+def dropped_headings(catalog):
+    """Headings that some released version has and no current version has."""
+    headings = lambda text: {m.group(1).strip() for m in re.finditer(r"^#{2,4} ([^{}\n]+)$", text, re.M)}
+    now, before = set(), set()
+    for sec in catalog["sections"]:
+        for v in sec["versions"]:
+            found = headings(read_template(sec["id"], v["version"]))
+            before |= found
+            if v["version"] == sec["current"]:
+                now |= found
+    return before - now
 
 
 def read_lines(path):
@@ -390,13 +424,16 @@ def scan_blocks(catalog, lines, fenced, seen, problems, where=""):
                 block["dropped_modules"] = [
                     {"id": m["id"], "moved_to": m.get("moved_to")} for m in sec.get("modules", [])
                     if m["id"] in block["modules"] and not has(m, sec["current"])]
+        if sid in by_id:
+            block["title"] = by_id[sid]["title"]
         blocks.append(block)
         i = j + 1
     return blocks, managed_lines
 
 
-def status(catalog, path, skills=None):
+def status(catalog, path, skills=None, project=None):
     text, lines = read_lines(path)
+    project = is_project(path) if project is None else project
     seen, problems = {}, []
     retired_sections = {r["id"]: r for r in catalog.get("retired", [])}
     by_id = {s["id"]: s for s in catalog["sections"]}
@@ -417,8 +454,11 @@ def status(catalog, path, skills=None):
             problems.append(f"{skill}: has no ai-rules markers")
         for block in found:
             block["file"] = str(skill)
+            # A project skill from ai-rules 2.7.0 has the user's name, so a personal one can hide it.
+            if skill.parent.name != skill_name(block["id"], project):
+                block["rename_to"] = skill_name(block["id"], project)
             loaded_on_demand.append(block)
-    wanted = render_index(catalog, {b["id"] for b in loaded_on_demand})
+    wanted = render_index(catalog, {b["id"] for b in loaded_on_demand}, project)
     if index:
         same = normalize("\n".join(wanted.split("\n")[1:-2])) == normalize(index.pop("body"))
         index["state"] = "current" if wanted and same else "outdated"
@@ -479,17 +519,23 @@ def status(catalog, path, skills=None):
                and b["state"] not in ("duplicate", "broken", "newer")]
     blocks += loaded_on_demand
 
+    gone = {f'"{h}"': h for h in dropped_headings(catalog)}
+    outdated_mentions = [{"line": n + 1, "heading": h, "text": line.strip()} for n, line in enumerate(lines)
+                         if n not in managed_lines and n not in fenced for quoted, h in gone.items() if quoted in line]
+
     installed = {b["id"] for b in blocks}
     available = [s["id"] for s in catalog["sections"]
                  if s["id"] not in installed and s["id"] not in {u["id"] for u in unmanaged}]
     return {
         "file": str(path),
         "line_endings": "crlf" if "\r\n" in text else "lf",
+        "project": project,
         "skills_folder": str(skills),
         "size": size,
         "blocks": blocks,
         "index": index,
         "movable": movable,
+        "outdated_mentions": outdated_mentions,
         "unmanaged": unmanaged,
         "retired": retired,
         "legacy": legacy,
@@ -520,6 +566,7 @@ def main(argv=None):
     form.add_argument("--markers", action="store_true")
     form.add_argument("--skill", action="store_true")
     r.add_argument("--keep-loaded", action="store_true")
+    r.add_argument("--project", action="store_true")
     x = sub.add_parser("index")
     x.add_argument("path")
     x.add_argument("--sections")
@@ -540,7 +587,8 @@ def main(argv=None):
             modules = [m for m in args.modules.split(",") if m]
             options = parse_sets(args.sets)
             if args.skill:
-                sys.stdout.write(render_skill(catalog, args.section, args.version, modules, options))
+                sys.stdout.write(render_skill(catalog, args.section, args.version, modules, options,
+                                              args.project))
             else:
                 sys.stdout.write(render(catalog, args.section, args.version, modules, options,
                                         args.markers, args.keep_loaded))
@@ -553,7 +601,7 @@ def main(argv=None):
             else:
                 ids = {b["id"] for b in status(catalog, args.path, args.skills_folder)["blocks"]
                        if b["file"] != str(args.path)}
-            sys.stdout.write(render_index(catalog, ids))
+            sys.stdout.write(render_index(catalog, ids, is_project(args.path)))
         elif args.cmd == "status":
             print(json.dumps(status(catalog, args.path, args.skills_folder), indent=2, ensure_ascii=False))
         elif args.cmd == "hash":

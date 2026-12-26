@@ -17,7 +17,8 @@ Run `/rules-setup` and answer the questions. It takes no arguments.
 - Puts sections that matter only for some work, such as Estimates or iOS simulators, in skills that Claude loads when it needs them
 - Offers to adopt sections that are already in the file without markers, such as text you pasted by hand, and rules installed by `/workflow-rules` from ai-workflow 3.x
 - Adds sections, upgrades them, changes their modules and settings, or removes them
-- Shows a diff before every write, backs up the file to `~/.claude/backups/ai-rules/`, and scans again afterwards to check the result
+- Works on a copy, shows a preview, and writes everything in one step after your yes. It backs up each file to `~/.claude/backups/ai-rules/`, checks the result, and puts every file back if a write fails
+- Finds lines of your own that name a part of the library that no longer exists, and offers to correct them
 - Writes nothing when everything is current, so you can run it as often as you like
 
 #### Usage
@@ -95,7 +96,7 @@ The wizard asks about one group at a time, and every section is a separate choic
 Everything in CLAUDE.md loads in every session. So the library has two load modes:
 
 - **Always:** the section sits in CLAUDE.md.
-- **On demand:** the section sits in a small skill, `skills/ai-rules-<name>/SKILL.md`, next to your CLAUDE.md. A short list in CLAUDE.md tells Claude when to load each one, such as Estimates before it gives an estimate. The skills don't show up in your `/` menu.
+- **On demand:** the section sits in a small skill, `skills/ai-rules-<name>/SKILL.md`, next to your CLAUDE.md. In a project it's `.claude/skills/ai-rules-project-<name>/SKILL.md`, because Claude Code prefers a personal skill over a project skill with the same name. A short list in CLAUDE.md tells Claude when to load each one, such as Estimates before it gives an estimate. The skills don't show up in your `/` menu.
 
 With every section and both apps turned on, about 4,700 words load in each session and another 4,600 wait in skills. Version 2.6.0 loaded all 14,800. `/rules-setup` shows the size of your file, and says when it passes 200 lines, which Claude Code's docs suggest as a limit, or 40,000 characters, where Claude Code starts to warn.
 
@@ -183,7 +184,8 @@ Text outside the markers is yours, and the wizard doesn't change it. You can als
 Every released version of a section stays in the library. On an upgrade, the wizard renders the version you installed with your choices and compares it with your file:
 
 - **No edits:** it shows the version notes and replaces the section.
-- **You edited it:** it shows your edits and asks whether to merge the new version into your text (with `git merge-file`), take the new version, or keep your text. If you keep your text, it doesn't ask again until a later version comes out. When the merge has conflicts, it offers to combine the two sides: the new text, with your own dates, names and examples put back. After every merge, it checks for a part that the merge copied twice.
+- **You edited it:** it combines your edits with the new version, and asks once for all such sections. You can also decide for each one, take the new version, or keep your text. If you keep your text, it doesn't ask again until a later version comes out.
+- **Most of the text is new:** a merge would bring the old text back. So it takes the new version, lists the details of yours that would be gone, such as accounts and rules you added, and asks which to add back.
 
 When a section leaves the library, the wizard shows it as retired, with the reason, and offers to remove it from your file. It finds the section with or without markers. ai-rules 2.0.0 retired T3 Code thread titles, because T3 Code's thread rows can show the project name now.
 
@@ -211,12 +213,12 @@ ai-workflow 4.0.0 removed `/workflow-rules`. Its five PR and commit rules are no
 
 ### Requirements
 
-Git, for diffs and merges. Claude Code on Windows installs with Git for Windows. Python 3.8 or later runs the bundled `rules.py`, which renders sections, scans the files and writes on-demand sections. Without it, Claude follows the same rules by hand and keeps every section in CLAUDE.md.
+Git, for diffs and merges. Claude Code on Windows installs with Git for Windows. Python 3.8 or later runs the bundled `rules.py`, which reads and renders sections, and `stage.py`, which changes and writes the files. Without it, Claude follows the same rules by hand and keeps every section in CLAUDE.md.
 
 ## Plugin details
 
 - **Name:** AI-Rules Plugin
-- **Version:** 2.7.0
+- **Version:** 2.7.1
 - **Skills:** `/rules-setup`, `/rules-cleanup`, `/rules-calibrate`
 - **License:** MIT
 - **Author:** Charles Jones

@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.32.1] - 2026-12-25
+
+Fixes and a shorter `/rules-setup`, from a full upgrade of a real CLAUDE.md with 11 outdated sections.
+
+### Changed
+
+#### AI-Rules Plugin (v2.7.0 → v2.7.1)
+
+- **`/rules-setup`** — updates everything in one pass: one preview and one yes for moves and upgrades together, and one question for all the sections you edited. It lists the details of yours that a rewritten section would drop, and asks which to add back.
+
+### Fixed
+
+#### AI-Rules Plugin (v2.7.0 → v2.7.1)
+
+- **On-demand sections in a project** — a personal skill with the same name hid the project's version. Project skills now start with `ai-rules-project-`. `/rules-setup` renames the old ones.
+- **`/rules-setup`** — a failed write could leave some files updated and others not. It now writes in one step, and puts every file back if something fails.
+- **`/rules-setup`** — treated a CLAUDE.md that is a symlink, such as into a dotfiles repo, as a project file.
+- **`/rules-setup`** — finds your own lines that name a part of the library that no longer exists, and offers to correct them.
+
 ## [3.32.0] - 2026-12-25
 
 ai-rules puts about two thirds fewer words into every session, and lets Claude write its replies its own way. Run `/rules-setup` to upgrade your CLAUDE.md. Until you do, nothing changes.
@@ -2361,7 +2380,8 @@ New plugin for Swift / iOS / macOS development whose primary job is to catch rel
 
 - README.md, CLAUDE.md, individual plugin READMEs, and MIT license
 
-[Unreleased]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.32.0...HEAD
+[Unreleased]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.32.1...HEAD
+[3.32.1]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.32.0...v3.32.1
 [3.32.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.31.0...v3.32.0
 [3.31.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.30.0...v3.31.0
 [3.30.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.29.0...v3.30.0

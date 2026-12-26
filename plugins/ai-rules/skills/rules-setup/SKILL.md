@@ -11,7 +11,9 @@ You manage sections of standing instructions in a CLAUDE.md file. Each section c
 A section has one of two **load modes**, set by `load` in the catalog:
 
 - **Always** (no `load` value): the block sits in CLAUDE.md, so every session pays for it.
-- **On demand** (`"load": "on-demand"`): the block sits in a small skill of its own, `skills/ai-rules-<id>/SKILL.md`, next to the CLAUDE.md. Claude loads it only for the work that `when` names. One block in CLAUDE.md, the **index** (`id=on-demand-rules`), lists these skills and says when to load each one. `rules.py index` writes it. Never edit it by hand.
+- **On demand** (`"load": "on-demand"`): the block sits in a small skill of its own next to the CLAUDE.md, `skills/ai-rules-<id>/SKILL.md` for the user file and `.claude/skills/ai-rules-project-<id>/SKILL.md` in a project. Claude loads it only for the work that `when` names. One block in CLAUDE.md (`id=on-demand-rules`) lists these skills and says when to load each one. The script writes it.
+
+**Two scripts do the file work.** `rules.py` reads and renders. `stage.py` changes a copy, the **stage**, and writes it in one step at the end. Never move, merge, write or back up these files with your own shell commands, and never edit a block, a marker or the list by hand.
 
 ## Instructions
 
@@ -31,8 +33,8 @@ Every question has 2 to 4 options, and one call holds up to 4 questions. The use
 ### Step 1: Find the tools
 
 1. **The library.** `${CLAUDE_SKILL_DIR}/library/catalog.json` lists every section, its current version, every released version with a one-line note, its modules and its options. Each released version of a section is a template at `${CLAUDE_SKILL_DIR}/library/<section-id>/<version>.md`.
-2. **Python.** Try `python3 --version`, then `python --version`, then `py -3 --version`. Use the first that prints `Python 3.8` or later. On Windows, `python` can be a stub that opens the Microsoft Store and prints nothing, so skip any command that doesn't print a version. If Python is found, use `${CLAUDE_SKILL_DIR}/scripts/rules.py` for rendering and status. If not, work in **manual mode**: follow [Rendering](#rendering) and [Status by hand](#status-by-hand) yourself. In manual mode, put every section in CLAUDE.md, change nothing in `skills/ai-rules-*`, and tell the user that on-demand sections need Python.
-3. **Git.** Check `git --version`. You use `git diff --no-index` for previews and `git merge-file` for upgrades of edited sections. Claude Code on Windows installs with Git for Windows, so git is normally there. Without git, compare and merge the text yourself, and show the diff as plain text.
+2. **Python.** Try `python3 --version`, then `python --version`, then `py -3 --version`. Use the first that prints `Python 3.8` or later. On Windows, `python` can be a stub that opens the Microsoft Store and prints nothing, so skip any command that doesn't print a version. Below, `<rules>` is `<python> "${CLAUDE_SKILL_DIR}/scripts/rules.py"`, and `<stage>` is the same for `stage.py`. Without Python, follow [references/manual-mode.md](references/manual-mode.md) in place of both scripts.
+3. **Git.** `stage.py` uses `git merge-file`. Claude Code on Windows installs with Git for Windows, so git is normally there. Without it, say that upgrades of edited sections need git.
 4. **A scratch folder.** Use your scratchpad directory if you have one. Otherwise make a temporary folder (`mktemp -d` in Bash, `New-Item -ItemType Directory (Join-Path $env:TEMP "rules-setup-<timestamp>")` in PowerShell). Write every intermediate file there, never next to the target file.
 
 ### Step 2: Pick the target file
@@ -49,31 +51,26 @@ Resolve the home folder with the first of these that returns a path: `echo "$HOM
 
 If the file doesn't exist, ask "No CLAUDE.md at `<path>`. Create it?" with "Yes, create it" and "Cancel". On yes, treat it as empty.
 
-### Step 3: Scan the file
+### Step 3: Make the stage and scan it
 
-Run `<python> "${CLAUDE_SKILL_DIR}/scripts/rules.py" status "<path>"`, or follow [Status by hand](#status-by-hand). It also reads the on-demand skills in `skills_folder`, which is `~/.claude/skills` for the user file and `.claude/skills` in the project for a project file. The JSON has:
+Run `<stage> start "<path>" --out "<scratch>/stage"`. It copies the CLAUDE.md and its ai-rules skills to the stage and prints a scan as JSON. If it refuses, show its message and stop. The JSON has:
 
-- `size`: the lines, words and characters of CLAUDE.md that load in every session, without HTML comments. `library_words` is the part that ai-rules manages, and `on_demand_words` is what sits in skills instead. `limits` holds the budget, and `over` names each limit the file is past.
-- `movable`: on-demand sections that still sit in CLAUDE.md, with their words. A block with `load="always"` isn't listed, because the user chose to keep it there.
-- `index`: the state of the list in CLAUDE.md. `current` is right, `outdated` doesn't match the installed skills, and `missing` means that skills exist without a list. It is empty when there are no on-demand sections.
-- `blocks`: each installed section, with the `file` it sits in, its `words` and its `state`:
-  - `current`: matches the library's current version.
-  - `edited`: the user changed the text. It is on the current version.
-  - `upgrade`: a newer version exists, and the text is unchanged.
-  - `edited-upgrade`: a newer version exists, and the user changed the text.
-  - `kept`: the user chose to keep their text over the newest version. The block won't be offered for upgrade again until a later version comes out.
-  - `newer`: the file was written by a newer version of this plugin. Leave the block alone, and tell the user to run `/plugin marketplace update ai-agent-plugins` and update ai-rules on this machine.
-  - `retired`: the section was removed from the library. `reason` says why. [Step 4](#step-4-offer-to-adopt-or-remove-existing-text) offers to remove it.
-  - `unknown`: the library has no section with this ID, for the same reason as `newer`, or because the section was removed before the library kept a retired list. Offer only Remove for it.
-  - `duplicate` or `broken`: a marker problem.
-- For upgradable blocks, `changes` (the notes for each version after the installed one), `new_modules` (modules added since then), `new_options` (options added since then that the block has no value for) and `dropped_modules` (modules the block has on that the current version no longer has, with `moved_to` when another section took them over).
-- `unmanaged`: library sections whose heading is in the file without markers, such as sections pasted by hand, with the lines each one covers (`line` to `end_line`).
-- `retired`: headings of sections removed from the library that sit in the file without markers, with the lines each one covers and the `reason`.
-- `legacy`: markers left by `/workflow-rules`, the ai-workflow skill this one replaces. Retired rules carry their replacement.
-- `available`: sections not in the file at all.
-- `problems`: marker errors.
+- `size`: the lines, words and characters that load in every session, without HTML comments, the words that ai-rules manages, and each limit the file is `over`.
+- `blocks`: each installed section, with its version, file, words and `state`: `current`, `edited` (current version, changed by the user), `upgrade`, `edited-upgrade`, `kept` (the user chose to skip this version), `newer` (written by a newer plugin: leave it alone, and tell the user to update ai-rules on this machine), `retired`, `unknown` (offer only Remove), and `duplicate` or `broken`. A block with `rename_to` is a project skill that a personal skill of the same name would hide. [Update everything](#update-everything) gives it its own name.
+- For blocks that can upgrade: `changes`, `new_modules`, `new_options`, and `dropped_modules` with `moved_to` when another section took them over.
+- `movable`: on-demand sections that still sit in CLAUDE.md. A block with `load="always"` isn't listed, because the user keeps it there on purpose.
+- `outdated_mentions`: the user's own lines that quote a heading the library no longer has.
+- `unmanaged`, `retired` and `legacy`: text in the file without markers, sections that left the library, and rules from `/workflow-rules`.
+- `available`: sections not installed. `problems`: marker errors.
 
-Show the user a short status table: each section's title, installed version, current version, state and load mode, plus a line for unmanaged sections, retired sections and legacy rules. Under it, say in one or two lines what the file costs: its lines, words and characters, how many of the words ai-rules manages, and how many load only on demand. Claude Code's docs suggest under 200 lines for each file, and Claude Code warns about a file from 40,000 characters on in a 200K context window. When `over` isn't empty, say which limit the file is past. When the user's own text is the larger part, suggest `/rules-cleanup`. If `problems` is not empty, list them and stop. Tell the user to fix the markers by hand, or to delete the broken block, then run `/rules-setup` again. Never guess where a broken block ends.
+Then tell the user, in this order and nothing more:
+
+1. One line on the size: lines, words and characters, and how many of those words ai-rules manages. Claude Code's docs suggest under 200 lines, and Claude Code warns from 40,000 characters in a 200K context window. When the user's own text is the larger part, suggest `/rules-cleanup`.
+2. A table of only the sections that need something: title, installed and current version, and what would happen, such as "upgrade", "upgrade, you edited it" or "move to a skill". Say how many others are up to date. Don't list them.
+
+If `problems` is not empty, list them and stop. Tell the user to fix the markers by hand, or to delete the broken block, then run `/rules-setup` again. Never guess where a broken block ends.
+
+If the target is a project file, and the user's own CLAUDE.md has the same sections, say in one line that both load in this project.
 
 ### Step 4: Offer to adopt or remove existing text
 
@@ -81,108 +78,114 @@ If any block is `retired`, or `retired` is not empty, ask first:
 
 - Question: "These sections were removed from the library. Remove them from this file?" (multi-select)
   - Header: "Retired"
-  - Options: one per section, with its title from the catalog's `retired` list as the label (recommended) and its `reason` as the description. Split as in [AskUserQuestion limits](#askuserquestion-limits).
+  - Options: one per section, with its title as the label (recommended) and its `reason` as the description. Split as in [AskUserQuestion limits](#askuserquestion-limits).
 
-Remove each section the user picks: a block from its begin marker through its end marker, and unmarked text from `line` through `end_line`. Collapse the blank lines around the gap to one. Leave each section the user didn't pick exactly as it is. Then [Preview and write](#preview-and-write), and scan again.
+Remove a picked block with `<stage> remove`. Remove unmarked text from the stage's `CLAUDE.md`, from `line` through `end_line`.
 
-If `unmanaged` or `legacy` is not empty, ask before the main menu:
+If `unmanaged` or `legacy` is not empty, ask "<N> sections in this file match the library but have no markers. Bring them under management so they can be upgraded later?" (Header: "Adopt") with "Yes, adopt them (recommended)" and "Not now". On yes, run [Adopt](#adopt).
 
-- Question: "<N> sections in this file match the library but have no markers. Bring them under management so they can be upgraded later?"
-  - Header: "Adopt"
-  - Options: "Yes, adopt them (recommended)" / "Not now"
-
-On yes, run [Adopt](#adopt), then scan again before the menu.
-
-If `movable` is not empty, and the target isn't in manual mode, ask before the main menu:
-
-- Question: "<N> sections in this file matter only for some work. Move them to skills that Claude loads when it needs them? That takes <words> words out of every session."
-  - Header: "On demand"
-  - Options: "Move all <N> (recommended)" / "Pick sections" / "Keep them in CLAUDE.md" / "Not now"
-
-Then run [Move sections](#move-sections). For each section the user keeps in CLAUDE.md, add `load="always"` to its begin marker, so the question doesn't come up again. "Not now" changes nothing.
-
-If `index` is `outdated` or `missing`, fix it with the next write, and tell the user.
+These changes stay on the stage. They're written together with the rest.
 
 ### Step 5: Main menu
 
 Build the options from the scan, in this order, and leave out any that has nothing to act on:
 
-- "Upgrade <N> sections (recommended)": blocks in state `upgrade` or `edited-upgrade`
+- "Update everything (recommended)": a block can upgrade, `movable` is not empty, or a block has `rename_to`. In its description, give both counts, such as "Upgrade 11 sections, and move 9 to skills that load only when needed".
 - "Add sections": something is in `available`
-- "Change modules or options": at least one block is `current`, `edited`, `upgrade`, `edited-upgrade` or `kept`
-- "Remove sections": at least one block exists
+- "Change or remove sections": at least one block exists
 - "Done": always, as the last option
-
-A question holds 4 options, and "Done" must be one of them. When all four actions apply, which happens whenever "Upgrade" and "Add" both do, show one option "Change or remove sections" in place of "Change modules or options" and "Remove sections". The menu is then "Upgrade <N> sections (recommended)", "Add sections", "Change or remove sections" and "Done". If the user picks "Change or remove sections", ask "Change or remove?" (Header: "Sections") with "Change modules or options" and "Remove sections", then run that flow.
 
 If only "Done" would be left, say "Everything is current. Nothing to change." and stop.
 
-Ask "What would you like to do?" (Header: "Rules setup"). After a flow finishes and the file is written, show the menu again from a fresh scan, until the user picks "Done".
+Ask "What would you like to do?" (Header: "Rules setup"). For "Change or remove sections", ask which of the two, then run that flow. Each flow ends with [Preview and write](#preview-and-write). After a write, make a new stage, and show the menu again only when something is left to update. Otherwise finish.
+
+### Update everything
+
+The user should answer as few questions as possible: one call before the merge, one after it, and the final yes.
+
+**1. Before the merge.** Ask, in one call, only what applies:
+
+- When `movable` is not empty: "<N> sections matter only for some work. Move them to skills that Claude loads when it needs them? That takes <words> words out of every session." (Header: "On demand") with "Move all <N> (recommended)", "Pick sections", "Keep them in CLAUDE.md" and "Not now".
+- For each option in `new_options`: use the value another installed section stores for the same option. If none stores one, ask for it as in [Choose modules and options](#choose-modules-and-options).
+- For each `dropped_modules` entry whose `moved_to` section isn't installed: "Add the <title> section, so this file keeps the rules that leave <old section>?" (recommended: yes). Copy the modules and options that both sections share. Don't ask about those.
+- For each new module: whether to turn it on. Recommend the catalog default, unless the user's edited text already makes the choice.
+
+Then run `<stage> move <stage folder> --all`, or the picked ones, and `<stage> pin` for each section the user keeps in CLAUDE.md. "Not now" does neither. In a project, run `git check-ignore -q .claude/skills` first. If Git ignores that folder, teammates get the list without the skills. Say so, and recommend keeping the sections in CLAUDE.md.
+
+**2. Work out each upgrade.** Run `<stage> prepare <stage folder> --set <option>=<value> ...`. It changes nothing. `your_edits` shows only what the user changed: `{+their words+}` and `[-library words they took out-]`. Everything else on such a line is library text, so never call it theirs. For each section, `how` says what to do:
+
+- `new`: the user didn't edit it. Take the new text. Don't ask.
+- `merge`: the user's edits and the new text merge cleanly, in `merged.md`.
+- `conflicts`: both sides touched the same lines. Resolve them in `merged.md` as in [Conflicts](#conflicts).
+- `rewritten`: most of the old text is gone, so a merge would bring it back, whatever the version number says. Take the new text, and add the user's own details to it.
+
+**3. Show and ask.** Tell the user briefly:
+
+- What changes, one line per section, from their version straight to the newest. Put sections that share the same small change on one line.
+- For `merge` and `conflicts`: what they had changed in each section, in a few words, and the combined text of each conflict, with their details in bold.
+- For each `rewritten` section: the details of theirs that the new text doesn't have, in groups, such as accounts, tools, names, dates and rules of their own. List every rule or exception they wrote. Losing one silently is the worst thing this wizard can do.
+
+Then ask, in one call:
+
+- For all `merge` and `conflicts` sections together: "You edited <N> sections that combine with the new version. How should I apply it?" with "Combine all <N> (recommended)", "Ask for each one", "Use the new version" and "Keep my text". Ask about a contradiction on its own.
+- For each `rewritten` section that has such details: "<Title> is mostly new. Which of your details should I add back?" (multi-select), with one option per group, "(recommended)" on the ones that change what Claude does, and "None of them" as the last option. Say in the question that typing "keep my text" skips the upgrade.
+
+**4. Put the answers on the stage.** Use `<stage> put <stage folder> <id> --set ...` for the library's text. For a combined text, write the finished section to a file in the scratch folder, and pass it with `--body`. `put` keeps the stored modules and options. Use `<stage> keep` for "Keep my text", and `put` for each section added in step 1.
+
+**5. Outdated mentions.** Run `<stage> check`. For each entry in `outdated_mentions`, prepare a corrected line. This is the user's own text, so ask: "These lines of yours name parts that no longer exist. Correct them?", with the old and the new line. On yes, change only those lines in the stage's `CLAUDE.md`.
+
+Then [Preview and write](#preview-and-write).
+
+### Conflicts
+
+`merged.md` marks each conflict with the user's side, the installed version after `|||||||`, and the new side after `=======`.
+
+- The user's own details are what their side has and the installed version doesn't: dates, names, paths, accounts, examples and rules they wrote. Take the new side, put those back, and leave out a line that the user had deleted and the new side still has unchanged.
+- Where the two sides contradict each other, don't combine. Ask "Keep mine" / "Use the new text", and show both. A line that one side deleted and the other side changed is a contradiction too.
+- Check the whole text afterwards, also after a clean merge. A merge can keep the same part twice when each side added it in a different place. Keep the new copy, with the user's details in it.
+- `put` refuses text that still has conflict markers.
 
 ### Add
 
 1. Ask which sections to add, with one multi-select question per catalog group (`groups` in the catalog, used as the header), listing only sections in `available`. Each option's label is the section title, and its description is the section `summary`. Every section is a separate choice, so never add a whole group because the user picked one section in it. In the questions for the `t3-agents` and `t3` groups, say that these sections need T3 Code.
-2. If a picked section has `requires` that are neither installed nor picked, such as Messages to other people, which needs Plain wording, ask whether to add the required section too. Recommend yes.
+2. If a picked section has `requires` that are neither installed nor picked, ask whether to add the required section too. Recommend yes.
 3. Run [Choose modules and options](#choose-modules-and-options) for the picked sections.
-4. If a picked section is on-demand, say in one line that it goes into a skill, and that the user can keep it in CLAUDE.md instead through Change. Don't ask.
-5. Render each section at its current version: `render <id> --modules a,b --set key=value ... --markers` for a block in CLAUDE.md, and `--skill` in place of `--markers` for an on-demand section. `--skill` prints the whole SKILL.md.
-6. Place each block as described in [Building the new file](#building-the-new-file), then [Preview and write](#preview-and-write).
-
-### Upgrade
-
-1. If more than one block can upgrade, ask "Upgrade all <N> sections (recommended)" / "Pick sections". With "Pick sections", ask a multi-select question of those blocks.
-2. For each block, show its version notes from `changes`, one line per version, such as `reply-format 1.0.0 → 1.1.0: Adds a rule for long-running PR watches.`
-3. If `new_modules` is not empty, ask whether to turn each one on. Recommend the catalog default, unless the user's edited text already makes the choice. For example, recommend Reply format's Auto-settle off when the user's text says that Claude never settles a thread. For each option in `new_options`, use the value another installed section already stores for the same option, such as `t3`. If no section stores one, ask for it as in [Choose modules and options](#choose-modules-and-options). Leave out a new module whose `requires` option is off.
-   For each entry in `dropped_modules` with a `moved_to` section that isn't installed, offer to add that section, with the same modules on and the shared options copied over, and recommend yes. Otherwise the upgrade would drop rules that the user had on. Name dropped modules without a `moved_to` in the version notes.
-4. For a block in state `upgrade`, render the current version with the stored modules and options plus the new choices, and replace the whole block, markers included. Keep the block in the file it sits in, and keep `load="always"` with `--keep-loaded`. For a block in a skill, replace the whole SKILL.md with the `--skill` output.
-5. For a block in state `edited-upgrade`, go to [Edited sections](#edited-sections).
-6. Then [Preview and write](#preview-and-write).
+4. Run `<stage> put <stage folder> <id> --modules a,b --set key=value ...` for each. An on-demand section goes into a skill. Say so in one line, and add `--keep-loaded` only when the user asks for it in CLAUDE.md.
+5. [Preview and write](#preview-and-write).
 
 ### Change modules or options
 
 1. Ask which installed sections to change (multi-select, grouped as in Add).
-2. Ask the questions from [Choose modules and options](#choose-modules-and-options) again, with the stored values as the recommended answers.
-3. If a shared option changed, such as `t3`, `desktop` or `clicks`, also change it in every other installed section that stores it, even one the user didn't pick, so the sections don't contradict each other. Tell the user which sections this adds.
-4. If nothing changed for a section, skip it.
-5. A change always renders the section at the library's current version. If the block is on an older version, tell the user that the change also upgrades it, and show the version notes.
-6. If the block's state is `current` or `upgrade`, replace it with the new rendering. If it is `edited`, `edited-upgrade` or `kept`, go to [Edited sections](#edited-sections), with the new choices as "theirs".
-7. Then [Preview and write](#preview-and-write).
-
-The same flow moves an on-demand section between CLAUDE.md and its skill. When an installed section is on-demand, ask where it should load: "When needed (recommended)" / "In every session". Then run [Move sections](#move-sections).
-
-### Move sections
-
-- **To a skill:** take the block out of CLAUDE.md, and put it in `<skills_folder>/ai-rules-<id>/SKILL.md` under the frontmatter that `render <id> --skill` prints. Move the text exactly as it is, with the user's edits and its installed version. Drop `load="always"`. Upgrade it in the same run only if the user asked for the upgrade.
-- **To CLAUDE.md:** put the block back in catalog order with `load="always"` in its begin marker, and delete its skill folder.
-- Never overwrite a skill folder that has no ai-rules markers. Stop, and tell the user its path.
-- In a project, run `git check-ignore -q .claude/skills` first. If Git ignores that folder, a teammate who clones the project gets the index without the skills. Say so, and recommend keeping the sections in CLAUDE.md.
+2. Ask the questions from [Choose modules and options](#choose-modules-and-options) again, with the stored values as the recommended answers. For an on-demand section, also ask where it should load: "When needed (recommended)" (`<stage> move`) or "In every session" (`<stage> pin`).
+3. If a shared option changed, such as `t3`, `desktop` or `clicks`, also change it in every other installed section that stores it, so the sections don't contradict each other. Tell the user which sections this adds.
+4. A change always uses the library's current version. If the block is on an older version, say that the change also upgrades it. If the user edited the block, treat it as in [Update everything](#update-everything), steps 2 to 4. For an edited block that is already current, write the block's text to a file, apply the new choice to it, and pass it with `--body`.
+5. Run `<stage> put` for each section that changed, then [Preview and write](#preview-and-write).
 
 ### Remove
 
-1. Ask which installed sections to remove (multi-select, grouped as in Add). Ask about `retired` and `unknown` blocks in a question of their own, because they belong to no group, and a group's question can already hold 4 sections.
-2. If a remaining section `requires` one being removed, warn the user and ask whether to remove both or keep the required one.
-   If Reply format is being removed, also re-render each remaining section that stores `reply-format="yes"` with that option set to no, as in [Change modules or options](#change-modules-or-options), so its text no longer points to parts of that section.
-3. Delete each block from its begin marker through its end marker. Collapse the blank lines around the gap to one. For a section in a skill, delete its `ai-rules-<id>` folder, after a check that it holds nothing but the SKILL.md.
-4. Then [Preview and write](#preview-and-write).
+1. Ask which installed sections to remove (multi-select, grouped as in Add). Ask about `retired` and `unknown` blocks in a question of their own.
+2. If a remaining section `requires` one being removed, warn the user and ask whether to remove both or keep the required one. If Reply format is being removed, also set `reply-format` to no with `<stage> put` in each remaining section that stores it.
+3. Run `<stage> remove <stage folder> <id> ...`, then [Preview and write](#preview-and-write).
 
 ### Adopt
 
 For each entry in `unmanaged`:
 
-1. Take the text from `line` through `end_line` in the scan. That runs from the heading up to the next `#` or `##` heading, the next marker or the end of the file, and it ignores headings inside fenced code blocks, such as the sample replies in Reply format. In manual mode, find the same range yourself, and skip lines inside ``` or ~~~ fences.
+1. Take the text from `line` through `end_line` in the scan. That runs from the heading up to the next `#` or `##` heading, the next marker or the end of the file, and it ignores headings inside fenced code blocks, such as the sample replies in Reply format.
 2. Work out which modules the text has, from the subsection headings and content each module adds in the current template, and which option values it uses, such as the time zone it names.
-3. Render the current version with those choices, and show `git diff --no-index` between the rendering and the user's text.
+3. Render the current version with those choices (`<rules> render <id> --modules a,b --set key=value ...`), and tell the user in a few words how their text differs.
 4. Ask:
    - Question: "How should I adopt <section title>?"
    - Options:
-     - "Keep my text (recommended)": wrap the user's text, exactly as it is, in markers for the current version with the modules and options you found. It will show as `edited`, and later upgrades merge new versions into it.
-     - "Use the library text": replace it with the rendering, in markers.
+     - "Keep my text (recommended)": their text goes under management exactly as it is. It shows as `edited`, and later upgrades combine new versions with it.
+     - "Use the library text": the library's text replaces it.
      - "Skip": leave it as it is.
+5. For the first two answers, write the user's text to a file, and take those lines out of the stage's `CLAUDE.md`. Then run `<stage> put <stage folder> <id> --modules a,b --set key=value ...`, with `--body <file>` for their own text.
 
 For `legacy` markers from `/workflow-rules`:
 
 1. Retired rules: ask a multi-select question "These rules were retired from /workflow-rules. Remove them?", with each rule's replacement as its description. Recommend removing all of them. If the user keeps one, leave its block and markers untouched.
-2. Library rules (not retired): their IDs are the modules of the `pr-hygiene` section. Build one `pr-hygiene` block at the position of the first legacy rule. Use the `## PR and Commit Hygiene` heading, then each rule block's text in its current order, with its `<!-- workflow-rules:id=... -->` and `<!-- /workflow-rules:id=... -->` lines removed. The begin marker gets the current version, and `modules` lists the IDs found. If the text matches the rendering, it shows as `current`. Otherwise it shows as `edited`.
+2. Library rules (not retired): their IDs are the modules of the `pr-hygiene` section. Write one body file: the `## PR and Commit Hygiene` heading, then each rule's text in its current order, without its `<!-- workflow-rules:id=... -->` and `<!-- /workflow-rules:id=... -->` lines. Take those rules out of the stage's `CLAUDE.md`, and run `<stage> put <stage folder> pr-hygiene --modules <the IDs found> --body <file>`.
 3. Delete the old `## PR and Commit Hygiene` heading. Also delete any other heading the move left with nothing under it, such as `## Scope Discipline` or `## Communication Style` from older versions.
 
 Then [Preview and write](#preview-and-write) once for everything adopted.
@@ -257,84 +260,18 @@ Set the rest from the answers:
 - Write a folder the way the user types it, with `~` for the home folder and forward slashes. Join several folders with "and", such as `~/code/worktrees and ~/.t3/worktrees`.
 - Before the preview, tell the user in one or two sentences what the section will say: which repos Claude treats as its own, and which as someone else's.
 
-### Edited sections
-
-Use this when a block's text differs from what its stored version and choices render, and a new rendering must replace it.
-
-1. In the scratch folder, write three files:
-   - `base.md`: the block's installed version rendered with its stored modules and options.
-   - `mine.md`: the block's current text, between the markers.
-   - `new.md`: the new rendering, at the new version and with the new choices.
-2. Show the user's edits in a few lines (`git diff --no-index base.md mine.md`), and the version notes.
-3. Ask:
-   - Question: "You edited <section title>. How should I apply the new version?"
-   - Options:
-     - "Merge it into my text (recommended)": run `git merge-file -p --diff3 mine.md base.md new.md` and use its output. `--diff3` shows the installed version's text in each conflict too, between `|||||||` and `=======`. Exit code 0 means a clean merge, and 1 to 127 is the number of conflicts. Any other exit code, such as 255 for a missing file, is an error: don't use the output, report the error and stop.
-     - "Use the new version": replace the text with `new.md`. The user's edits are lost, but the backup keeps them.
-     - "Keep my text": leave the text as it is. On an upgrade, keep `v=` at the installed version and add `skip="<current version>"` to the begin marker. On a change, ask again, because keeping the text would ignore the new choices.
-   When the new version is a major one, such as Reply format 3.0.0, most of the text is new and a merge would bring the old text back. Recommend "Use the new version" instead. First list the user's own details that it would drop, and ask which ones to add back.
-4. If the merge has conflicts, resolve each one. A conflict can span many lines, so "Keep mine" can drop new rules, and "Use the new text" can drop the user's own details. The user's own details are what the user's side has and the installed version's side doesn't, such as dates, names, paths, examples and rules the user wrote. Text that the user's side shares with the installed version is old library text, which the new version may have replaced on purpose. A line that the installed version has and the user's side doesn't is a line the user deleted. Prepare a combined text first: take the new side, put back the user's own details, and leave out each line the user deleted that the new side still has unchanged. Where the two sides contradict each other, don't combine that part. Ask about it on its own. A line one side deleted and the other side changed is such a contradiction.
-   - Show each conflict with the user's side and the new side, and the combined text. Ask "Combine them (recommended)" / "Keep mine" / "Use the new text", and let the user type the text through "Other".
-   - A conflict that is only a contradiction has no combined text. Leave out "Combine them", and ask "Keep mine" / "Use the new text", with "Other". When one side deleted a line that the other side changed, also show the installed version's line, so the user can see what was deleted.
-   - When a section has more than 3 conflicts that can be combined, first ask "Combine all <N> (recommended)" / "Pick for each conflict". Show the combined text of each one before you ask. Still ask about each contradiction on its own.
-   - Never write conflict markers (`<<<<<<<`, `|||||||`, `=======`, `>>>>>>>`) into the target file.
-5. Check the merged text, also after a clean merge. The user's text and the new version can each add the same part at a different place. `git merge-file` then keeps both copies, and it can still exit 0.
-   - Look for a heading that appears twice, and for a line that appears more than once. Skip blank lines and lines inside fenced code blocks. Skip a line that `mine.md` or `new.md` already repeats.
-   - For each repeat, keep the copy from `new.md`, and move only the user's own details (what `mine.md` has and `base.md` doesn't) from the other copy into it. Ask the user instead when the two copies contradict each other, or when the user chose "Keep mine" or typed the text for that part in step 4. Otherwise delete the other copy, and tell the user what you removed.
-   - Check that every date, name, path and example that `mine.md` has and `base.md` doesn't is still in the merged text, unless the user chose "Use the new text" or typed the text for it in step 4. Don't check or put back text that `mine.md` shares with `base.md`, because the new version may have changed it on purpose.
-6. The merged block gets a begin marker with the new version and choices. It will show as `edited`, which is correct.
-
-### Building the new file
-
-- Change only the blocks the flow touches, plus the adopted text and legacy markers in Adopt. Keep every other line of the file exactly as it is.
-- Place a new block in catalog order among the managed blocks: just before the first managed block whose section comes later in the catalog. If there is none, place it just after the last managed block. If the file has no managed blocks, place it at the end of the file.
-- Leave exactly one blank line between a block and the text around it.
-- When a run adds, moves or removes an on-demand section, write the index again: `index "<path>" --sections <every on-demand section that will be installed>`. It replaces the old index block, or goes just before the first managed block. With no on-demand sections left, remove the block.
-- A begin marker looks like this, with modules in catalog order and options in catalog order:
-
-  ```markdown
-  <!-- ai-rules:begin id=reply-format v=3.0.0 modules="panels,auto-settle" t3="yes" timezone="US Eastern" clicks="yes" desktop="no" -->
-  ## Reply format
-  ...
-  <!-- ai-rules:end id=reply-format -->
-  ```
-
-  `rules.py render --markers` writes this form. The section's `##` heading is inside the markers. Everything outside the markers belongs to the user.
-
 ### Preview and write
 
-1. Write the whole proposed file to `<scratch>/proposed.md`, and each new or changed skill to `<scratch>/skills/ai-rules-<id>/SKILL.md`.
-2. Show `git diff --no-index -- "<target>" "<scratch>/proposed.md"`. If the diff is long, show the summary (`--stat`) and the hunks for sections you rendered, and say that unchanged library text is left out. Do the same for each skill that changes, and list every file that will be added, changed or deleted. Say what CLAUDE.md costs before and after, from `status` on both.
+1. Run `<stage> check <stage folder>`. If `problems` is not empty, fix them on the stage, or stop. If `your_own_text_changed` lists anything but adopted text, corrections and removals that the user approved, undo it.
+2. Show the user, in a few lines: the size before and after, what happens to each section, their own details that were kept or added back, and the files that will be added, changed and deleted. Show the diff of their own lines. Say that library text is left out, and give the path of the full diff (`diff`).
 3. Ask "Write these changes to `<target>`?" with "Yes, write them" and "Cancel". When skills change too, say so in the question.
-4. On yes, back up the current file first: copy it to `<home>/.claude/backups/ai-rules/<name>-<YYYYMMDD-HHMMSS>.md`, where `<name>` is `user-CLAUDE` for the user file and `<project folder>-CLAUDE` for a project file. Back up each skill that will be changed or deleted to the same folder, as `<name>-ai-rules-<id>-<YYYYMMDD-HHMMSS>.md`. Create the folder if needed. Skip a backup only when the file didn't exist.
-5. Write the skills first, then the target, then delete the skill folders that a move or a removal left behind. If a write fails, stop, and say which files changed.
-6. Scan again. Each block you touched must now show `current`, or `edited` when the user kept or merged edits, or `kept`. The `index` must be `current` or empty, and `problems` must be empty. If not, say what is wrong, and tell the user where the backup is.
-7. Report in one or two sentences: the target, what was added, upgraded, changed, moved, adopted or removed, the size before and after, and the backup path. If the user copies this CLAUDE.md to another machine, tell them to copy the `ai-rules-*` folders in `skills_folder` with it. Then mention that the sections load in every new Claude Code session that reads this file, and that `/rules-setup` shows new versions after `/plugin marketplace update ai-agent-plugins`.
-
-## Rendering
-
-Rendering turns a template into section text. `rules.py render` does this. In manual mode, follow these rules exactly, so that the result matches what the script would produce:
-
-1. Templates use Mustache-style tags. `{{#name}}...{{/name}}` keeps its content when `name` is on. `{{^name}}...{{/name}}` keeps its content when `name` is off. `{{name}}` is replaced by the option's value. Sections can nest.
-2. A name is **on** when it is a module in the block's `modules` list, or an option whose value is `yes` or any other text. An option with the value `no`, `false`, `off` or `0`, or an empty value, is off.
-3. A module whose `requires` lists an option that is off is treated as off, even if the user picked it.
-4. A line that holds nothing but one section tag (`{{#x}}`, `{{^x}}` or `{{/x}}`) is removed along with its line break.
-5. After that, strip trailing spaces from every line, reduce every run of two or more blank lines to one, and remove blank lines at the start and end. The result ends with one line break.
-
-## Status by hand
-
-Without Python, work out each block's state yourself:
-
-1. Find each `<!-- ai-rules:begin ... -->` line and its `<!-- ai-rules:end id=<same id> -->` line. Read `id`, `v`, `modules`, any `skip` and the option attributes.
-2. Render the block's installed version with its stored modules and options. A module or option whose `since` in the catalog is later than the installed version doesn't exist in that version, so the block has no value for it.
-3. Compare the rendering with the text between the markers, ignoring line endings, trailing spaces and blank lines. If git is available, use `git diff --no-index --ignore-all-space --ignore-blank-lines --ignore-cr-at-eol`. Any remaining difference means edited.
-4. A block whose `id` is in the catalog's `retired` list is `retired`. For any other block, compare `v` with the section's `current` in the catalog to decide between `current`, `edited`, `upgrade`, `edited-upgrade`, `kept` (a `skip` at or above `current`) and `newer` (`v` above `current`).
-5. Look for library headings (`heading` in the catalog's sections and in its `retired` list) outside markers, and for `<!-- workflow-rules:id=... -->` markers. Ignore anything inside fenced code blocks, including markers.
+4. On yes, run `<stage> apply <stage folder>`. It checks everything again, backs up each file it replaces to `~/.claude/backups/ai-rules/`, writes the skills and then the CLAUDE.md, scans the result, and deletes the stage. If anything fails, it puts every file back and says why. Then tell the user that nothing changed. Don't try to finish the write by hand.
+5. Report in two or three sentences: what was updated, added, moved or removed, the size before and after, and where the backups are. Mention that new Claude Code sessions use it. If the user copies this CLAUDE.md to another machine, tell them to copy the `ai-rules-*` folders in `skills_folder` with it. Say once that `/rules-setup` shows new versions after `/plugin marketplace update ai-agent-plugins`.
 
 ## Rules
 
-- Never write the target file without showing the diff and getting a yes.
-- Never change text outside the markers, except in Adopt and when removing a block.
+- Never write the target file without a preview and a yes, and write it only with `stage.py apply`.
+- Never change text outside the markers, except in Adopt, for retired text and for a corrected mention, each after a yes.
 - Never put an `@` import in the index or in place of a section. An import loads in every session, so it saves nothing.
 - Never edit or remove a block in state `newer`.
 - Never invent sections, modules or options that aren't in the catalog. The library is the only source of what can be installed.
