@@ -59,6 +59,7 @@ A comment that explains code which exists to get around a problem:
 - `// copy the array or it gets mutated`
 - `// call it twice or the state doesn't update`
 - `// workaround for…`, `// hack:`, `// IMPORTANT: do not remove`
+- `// legacy rows have no type`, `// for backward compatibility`, `// old clients still send this`
 
 Not every guard a comment calls a hack is a workaround. Code that handles a dependency's documented behavior (a parser that throws on bad input, an API that paginates) or invalid input is the function's contract. Judge its comment like any other: delete it if the code says enough, or rewrite it to state the behavior, without the "hack" label.
 
@@ -67,7 +68,7 @@ Comment-form suppressions are workarounds too: `// eslint-disable-next-line`, `/
 - If the project doesn't run that linter or rule, the suppression is dead (see Delete).
 - If the rule protects correctness or safety (`no-floating-promises`, `react-hooks/exhaustive-deps`, a type error), change the code, not the rule.
 - If it's a style rule the team doesn't follow, the fix may be turning the rule off in config instead of suppressing it file by file. Ask.
-- A suppression that stays names its reason on the same line. Prefer `@ts-expect-error` to `@ts-ignore`, since it fails once the error is gone.
+- A suppression that stays names its reason on the same line, unless the project's own rules ask for it bare. Prefer `@ts-expect-error` to `@ts-ignore`, since it fails once the error is gone.
 
 Investigate each one as step 4 of the skill describes. The outcome is one of three: fix the cause, delete the workaround with its comment because the cause is gone, or keep it with a comment that names the cause.
 

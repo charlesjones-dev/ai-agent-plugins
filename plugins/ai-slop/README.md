@@ -1,6 +1,17 @@
 # AI-Slop plugin
 
-Audits a codebase's user-facing copy, layouts and metadata for AI-written tells and factual errors, reviews a web, iOS or Android screen for AI-generated design, rewrites text to remove AI writing patterns, prunes code comments that narrate the code or excuse a workaround and tests that can't catch a bug, and rebuilds a feature an agent just wrote as a simpler second version. It runs in Claude Code, Codex and Cursor.
+Audits a codebase's user-facing copy, layouts and metadata for AI-written tells and factual errors, reviews a web, iOS or Android screen for AI-generated design, rewrites text to remove AI writing patterns, prunes code comments that narrate the code or excuse a workaround and tests that can't catch a bug, and rebuilds a feature an agent just wrote as a simpler second version. For an app that agents built over months, it finds features that were never fully connected, code that nothing uses, rules kept in two places, and fallbacks that hide a failure. It runs in Claude Code, Codex and Cursor.
+
+## Cleaning up an older codebase
+
+These skills work well one after another on an app that grew quickly. Each one reports first and changes nothing until you approve. Give each its own pull request:
+
+1. `/slop-dead-code all`, so every later step has less to read
+2. `/slop-comments all`
+3. `/slop-wiring all`, for the features that don't do what they show
+4. `/slop-copies all`
+5. `/slop-fallbacks all`
+6. `/slop-tests all`
 
 ## Available skills
 
@@ -72,7 +83,10 @@ Agents copy what's already in a codebase, so a comment that narrates the code or
 3. Keeps only tooling directives, legal headers, public API contracts, reasons a reader can't see in the code (a spec, a vendor bug, a measured trade-off), surprises, dense notation and TODOs that link an issue
 4. Turns rules written as comments ("must be called after init", "keep in sync with X") into a type, assertion, test, lint rule or CODEOWNERS entry, then deletes the comment
 5. Investigates each workaround, including lint and type suppressions: reads its git history, names the cause, and checks whether the cause still exists. Each one is planned as a fix at the cause (sized, with the tests that cover it), a deletion because the cause is gone, or a keep with a comment that names the cause and when it can go. It never deletes a workaround's comment and leaves the workaround
-6. Ends with a batched plan and numbered questions, and changes nothing until you answer
+6. Reports the bugs and unused code it came across on the way, apart from the plan
+7. Ends with a batched plan and numbered questions, and changes nothing until you answer
+
+A bundled script gives every comment an ID, checks that each one got a verdict, makes the comment-only edits, and then compares every changed file with its old version with the comments taken out, to show that no code changed. It needs Python 3.8 or later and knows JavaScript, TypeScript, Vue, Svelte, Astro, HTML, CSS, Python, Go, Rust, Swift, Kotlin, Java, C#, C, C++, PHP, Ruby, shell, SQL and more. Without Python, the skill works without those checks.
 
 After you answer, it applies the batches in order and runs the typecheck, lint and tests between them. A cause fix that breaks tests is reverted and reported. It then offers a short comment rule for `AGENTS.md`, `CLAUDE.md` or a Cursor rule, so agents stop writing new ones.
 
@@ -180,10 +194,106 @@ The agent also runs the skill when you ask it to unslop, polish or redesign a sc
 /slop-design app/src/main/java/com/example/feature/settings/SettingsScreen.kt --fix
 ```
 
+### `/slop-wiring`
+
+Finds features that look finished but aren't connected. An agent builds one layer at a time, and each layer looks right: the form has the field, the page says "Saved", and the route never reads the value.
+
+It looks for fields the server drops, options it refuses, values you can't clear, buttons and links that do nothing, settings with no effect, numbers that are hardcoded, success messages shown after a failure, and promises in the copy with no code behind them.
+
+#### How it works
+
+1. Maps the layers: screens, client code, routes, validators, storage, background jobs and config
+2. Lists everything a user can enter, click or read in the scope
+3. Compares the lists of allowed values with a bundled script, then traces each value from the screen to storage and back, for create and for update
+4. Tries to disprove each break: another name, a middleware, a database default, another client
+5. Reports each one with `file:line` on both sides, what the user loses, and a recommendation to connect it, remove it or say on the screen that it isn't available
+6. After you answer, writes a test that fails because of the break, then fixes it
+
+`--fix` applies only small fixes with a clear intent. It never removes a feature or changes a permission rule. The kinds of break are in [`wiring-rules.md`](skills/slop-wiring/wiring-rules.md).
+
+#### Usage
+
+```
+/slop-wiring
+/slop-wiring the profile page
+/slop-wiring all
+/slop-wiring src/settings/ --fix
+```
+
+### `/slop-dead-code`
+
+Finds code that nothing uses: files, components, functions, methods, API routes, props, CSS, settings, packages and one-time scripts, including code that only other dead code uses.
+
+#### How it works
+
+1. Learns the entry points, the framework's conventions and who calls the code from outside the repository
+2. Collects leads with a bundled script that reads the repository and changes nothing, plus the project's own dead-code tool when it has one
+3. Checks each lead for hidden callers, such as auto-imports, strings, decorators and config, and reads its git history
+4. Separates code that was replaced from features that were built and never connected, which are your decision
+5. After you answer, deletes in batches, runs the checks and the build after each one, and looks again for code that only the deleted code used
+
+It never drops a database table or column. `--fix` deletes only high-confidence findings. The rules are in [`dead-rules.md`](skills/slop-dead-code/dead-rules.md).
+
+#### Usage
+
+```
+/slop-dead-code
+/slop-dead-code src/components/
+/slop-dead-code all
+/slop-dead-code all --fix
+```
+
+### `/slop-copies`
+
+Finds one rule kept in several places: allowed values, plan limits, prices, status names, validation patterns, permission checks, types and styles that must change together. It reports the copies that already disagree as bugs.
+
+#### How it works
+
+1. Compares lists, constants, functions and blocks across the repository with a bundled script
+2. Decides for each group whether it's one rule or a coincidence. Code that looks alike and changes for different reasons stays apart
+3. Finds out which copy is right, from the database, the types, the docs and the git history, and asks when the evidence doesn't say
+4. Plans one source for each rule, or a test that compares the copies where the code can't share one
+
+`--fix` adds comparison tests and merges copies that agree. It leaves every disagreement to you. The rules are in [`copy-rules.md`](skills/slop-copies/copy-rules.md).
+
+#### Usage
+
+```
+/slop-copies
+/slop-copies src/billing/
+/slop-copies all
+/slop-copies all --fix
+```
+
+### `/slop-fallbacks`
+
+Finds code that hides a failure or supports something that no longer exists: swallowed errors, success reported after a failure, unknown values that grant access, invented defaults, branches for old data, and timers that stand in for a missing signal.
+
+#### How it works
+
+1. Lists quiet error handlers, short timers and old-data code with a bundled script
+2. For each one, works out what can fail, who finds out, and what the callers do with the value that takes its place. Most fallbacks are right, and it says so
+3. Checks whether old data or old clients still exist before it calls a branch obsolete. A count on a real database needs your yes, and returns totals only
+4. Lists everything that depended on the old value before it plans a change, because removing a fallback can break the code after it
+5. After you answer, tests each change by making the call fail
+
+`--fix` never touches sign-in, permissions, money, encryption or stored data. The rules are in [`fallback-rules.md`](skills/slop-fallbacks/fallback-rules.md).
+
+#### Usage
+
+```
+/slop-fallbacks
+/slop-fallbacks src/billing/
+/slop-fallbacks all
+/slop-fallbacks "server/**/*.ts" --fix
+```
+
+The agent also runs these four skills when you ask for what they do, such as "find dead code" or "find swallowed errors".
+
 ### Related plugins
 
 - `/improve-audit` ([ai-improve](../ai-improve/)) reports test coverage gaps and plans the tests that are missing. `/slop-tests` removes and repairs the tests that are there.
-- `/modernize-audit` ([ai-modernize](../ai-modernize/)) covers the rest of the code: anti-patterns and technical debt left by older AI-generated code.
+- `/modernize-audit` ([ai-modernize](../ai-modernize/)) scores a whole codebase across twelve categories of technical debt. The skills here go deep on one kind of problem and fix it.
 - `/accessibility-audit` ([ai-accessibility](../ai-accessibility/)) runs a full WCAG audit. `/slop-design` checks only the contrast, labels, touch targets and text scaling of the screen it changes.
 
 ## Installation
@@ -207,8 +317,8 @@ Cursor: add this repository as a team marketplace, or copy this folder to `~/.cu
 ## Plugin details
 
 - **Name:** AI-Slop Plugin
-- **Skills:** `/slop-audit`, `/slop-rewrite`, `/slop-comments`, `/slop-tests`, `/slop-rebuild`, `/slop-design`
-- **Version:** 1.6.0
+- **Skills:** `/slop-audit`, `/slop-rewrite`, `/slop-comments`, `/slop-tests`, `/slop-wiring`, `/slop-dead-code`, `/slop-copies`, `/slop-fallbacks`, `/slop-rebuild`, `/slop-design`
+- **Version:** 1.7.0
 - **License:** MIT
 - **Author:** Charles Jones
 

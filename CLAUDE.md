@@ -41,6 +41,8 @@ Each plugin has a Claude Code manifest at `plugins/{plugin-name}/.claude-plugin/
 
 `python3 scripts/test-performance-ci.py` runs ai-performance's `performance-ci/scripts/ci_timings.py` against a fake `gh` and sample GitHub Actions runs, jobs and logs. Run it after changing that script.
 
+`python3 scripts/test-slop-code.py` runs the scripts of ai-slop's code skills (`comments.py`, `refs.py`, `copies.py`, `quiet.py` and the lexer they share, `srclex.py`) on small sample projects. Run it after changing one of them, or one of those skills. The lexer has a copy in each skill's `scripts/` folder, and `/slop-wiring` has a copy of `copies.py`. Edit the copy in `slop-comments` or `slop-copies` first, then copy it to the others.
+
 `python3 scripts/test-legal-audit.py` checks ai-compliance's `/compliance-legal-audit`: the size budgets of `SKILL.md` and each module in `references/`, that `SKILL.md` links every module, and that every `(S: id)` law fact has a dated record in `references/sources.md`. Run it after changing that skill. When a law fact changes, update its record's status and checked date.
 
 `python3 scripts/test-security-audit.py` tests ai-security: the report script `security-audit/scripts/audit_artifact.py` (schemas 1.0 to 1.2, rendering, SARIF export and import, `protect`), `/security-cvp-audit`'s `sandbox.py`, links, tool pre-approvals, the read-only reviewer agent and the eval suite's layout. Run it after any change to that plugin. A released schema never changes: add a new version next to it, and keep old records readable.

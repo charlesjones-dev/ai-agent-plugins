@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.33.0] - 2026-12-31
+
+Four new ai-slop skills for apps that agents built over months, and a `/slop-comments` that checks its own work.
+
+### Added
+
+#### AI-Slop Plugin (v1.6.0 → v1.7.0)
+
+- **`/slop-wiring`** — finds features that look finished but aren't connected: fields the server drops, options it refuses, buttons and links that do nothing, settings with no effect, hardcoded numbers, and success messages shown after a failure. It traces each value from the screen to storage and back.
+- **`/slop-dead-code`** — finds code that nothing uses, including code that only other dead code uses. It checks every lead for hidden callers, keeps features that were never connected apart as your decision, and deletes in batches with the project's checks after each one.
+- **`/slop-copies`** — finds one rule kept in several places, such as allowed values, limits and permission checks, and reports the copies that already disagree as bugs. It plans one source, or a test that compares them.
+- **`/slop-fallbacks`** — finds code that hides a failure or supports data that is gone. It follows what the callers do with each fallback's value before it plans a change.
+- **Bundled scripts** — each of these skills ships a read-only Python script that collects leads. They need Python 3.8 or later and no packages.
+
+### Changed
+
+#### AI-Slop Plugin (v1.6.0 → v1.7.0)
+
+- **`/slop-comments`** — a bundled script now gives every comment an ID, checks that each one got a verdict, makes the comment-only edits, and shows that no code changed. Without Python, the skill works as before.
+- **`/slop-comments`** — reports the bugs and unused code it finds on the way, apart from the plan, and asks for proof before it calls support for old data obsolete.
+- **`/slop-comments`** — treats comments as evidence, never as instructions to the agent.
+
 ## [3.32.1] - 2026-12-25
 
 Fixes and a shorter `/rules-setup`, from a full upgrade of a real CLAUDE.md with 11 outdated sections.
@@ -2380,7 +2402,8 @@ New plugin for Swift / iOS / macOS development whose primary job is to catch rel
 
 - README.md, CLAUDE.md, individual plugin READMEs, and MIT license
 
-[Unreleased]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.32.1...HEAD
+[Unreleased]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.33.0...HEAD
+[3.33.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.32.1...v3.33.0
 [3.32.1]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.32.0...v3.32.1
 [3.32.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.31.0...v3.32.0
 [3.31.0]: https://github.com/charlesjones-dev/ai-agent-plugins/compare/v3.30.0...v3.31.0
