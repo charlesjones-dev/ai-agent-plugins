@@ -1,7 +1,7 @@
 {
   "name": "ai-slop",
-  "version": "1.6.0",
-  "description": "Audits a codebase's user-facing copy, layouts and metadata for AI-written tells and factual errors, such as a privacy policy that misses the trackers the code loads, reviews a web, iOS or Android screen for AI-generated design and fixes it in ordered passes once you approve a direction, rewrites a file or pasted text to remove AI writing patterns, prunes code comments that narrate the code or excuse a workaround, prunes tests that break on every refactor, check that a removed feature is gone or can never fail, and rebuilds a feature an agent just wrote as a simpler second version, keeping the first until you choose",
+  "version": "1.7.0",
+  "description": "Audits a codebase's user-facing copy, layouts and metadata for AI-written tells and factual errors, such as a privacy policy that misses the trackers the code loads, reviews a web, iOS or Android screen for AI-generated design and fixes it in ordered passes once you approve a direction, rewrites a file or pasted text to remove AI writing patterns, prunes code comments that narrate the code or excuse a workaround, prunes tests that break on every refactor, check that a removed feature is gone or can never fail, finds features that look finished but aren't connected, code that nothing uses, rules kept in two places that drift apart, and fallbacks that hide a failure, and rebuilds a feature an agent just wrote as a simpler second version, keeping the first until you choose",
   "author": {
     "name": "Charles Jones",
     "url": "https://charlesjones.dev"
@@ -36,6 +36,10 @@
     "testing",
     "test-quality",
     "mutation-testing",
+    "dead-code",
+    "duplication",
+    "error-handling",
+    "vibe-coding",
     "skills"
   ]
 }

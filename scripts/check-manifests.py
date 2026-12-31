@@ -45,6 +45,9 @@ OPENAI_YAML = "policy:\n  allow_implicit_invocation: false\n"
 # folder, so each skill keeps a copy, and the copies must stay identical.
 SHARED_COPIES = [
     ("plugins/ai-slop/skills/slop-audit/signals.md", "plugins/ai-slop/skills/slop-rewrite/signals.md"),
+    tuple(f"plugins/ai-slop/skills/{s}/scripts/srclex.py"
+          for s in ("slop-comments", "slop-wiring", "slop-dead-code", "slop-copies", "slop-fallbacks")),
+    ("plugins/ai-slop/skills/slop-copies/scripts/copies.py", "plugins/ai-slop/skills/slop-wiring/scripts/copies.py"),
     ("plugins/ai-seo/skills/seo-schema/references/json-ld.md",
      "plugins/ai-seo/skills/seo-fix/references/json-ld.md",
      "plugins/ai-seo/skills/seo-faq/references/json-ld.md"),

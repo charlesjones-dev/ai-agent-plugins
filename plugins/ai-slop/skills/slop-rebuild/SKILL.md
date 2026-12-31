@@ -12,7 +12,7 @@ allowed-tools:
   - Bash(git show *)
   - Bash(git rev-parse *)
   - Bash(git merge-base *)
-  - Bash(git symbolic-ref *)
+  - Bash(git symbolic-ref --short refs/remotes/origin/HEAD)
   - Bash(git ls-files *)
   - Bash(git check-ignore *)
   - Bash(git worktree list *)
