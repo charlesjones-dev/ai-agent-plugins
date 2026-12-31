@@ -107,20 +107,24 @@ def changed_lines(root, base):
 
 
 def out_dir(path, root, create):
-    full = os.path.realpath(path)
-    if full == root or full.startswith(os.path.join(root, "")):
+    full, top = os.path.realpath(path), os.path.realpath(root)
+    try:
+        within = os.path.commonpath([top, full]) == top
+    except ValueError:  # another drive
+        within = False
+    if within:
         try:
             srclex.git(root, "check-ignore", "-q", full)
         except (RuntimeError, OSError):
             die("--out must be outside the repository, or in a folder that .gitignore excludes")
+    marker = os.path.join(full, ".slop-comments")
     if create:
-        marker = os.path.join(full, ".slop-comments")
         if os.path.isdir(full) and os.listdir(full) and not os.path.exists(marker):
             die("%s isn't empty and isn't from an earlier run. Pick a new folder." % path)
         os.makedirs(full, exist_ok=True)
         with open(marker, "w", encoding="utf-8") as f:
             f.write(MARKER + "\n")
-    elif not os.path.exists(os.path.join(full, "comments.jsonl")):
+    elif not os.path.exists(marker) or not os.path.exists(os.path.join(full, "comments.jsonl")):
         die("no comments.jsonl in %s. Run inventory first." % path)
     return full
 
@@ -342,12 +346,14 @@ def cut(text, row):
         if after in ("", "\n", "\r"):
             return left, end, ""
         gap = left < start or after in " \t"
+        near = text[left - 1:left] + text[end:end + 1].strip()
+        joins = len(near) == 2 and (re.match(r"[\w$]{2}", near) or re.match(r"[-+*/&|<>=!?.:%^~]{2}", near))
         while text[end:end + 1] in (" ", "\t"):
             end += 1
         inside = text[left - 1:left] in "([{" or text[end:end + 1] in ")]},;"
         if text[left - 1:left] == "\n" or left == 0:
             return start, end, ""
-        return left, end, " " if gap and not inside else ""
+        return left, end, " " if joins or gap and not inside else ""
     start = text.rfind("\n", 0, start) + 1
     stop = text.find("\n", end)
     end = len(text) if stop < 0 else stop + 1
@@ -382,8 +388,11 @@ def apply(args):
             continue
         edits.setdefault(row["file"], []).append((row, v))
     deleted = rewritten = 0
-    done, refused = [], []
+    done, refused, manual = [], [], []
     for name in sorted(edits):
+        if ext_of(name) not in srclex.SAFE:
+            manual += edits[name]
+            continue
         text = srclex.read_text(root, name)
         if text is None or digest(text) != edits[name][0][0]["sha"]:
             refused.append(name)
@@ -406,13 +415,15 @@ def apply(args):
         done.append((name, new))
     if not args.dry_run:
         for name, new in done:
-            with open(os.path.join(root, name), "w", encoding="utf-8", newline="") as f:
+            with open(srclex.inside(root, name), "w", encoding="utf-8", newline="") as f:
                 f.write(new)
     print(("would delete %d comments and rewrite %d in %d files" if args.dry_run else
            "deleted %d comments and rewrote %d in %d files") % (deleted, rewritten, len(done)))
     for row in by_hand:  # other edits move the line, so give the text too
         print("by hand, the block would be empty: %s %s, near line %d: %s"
               % (row["id"], row["file"], row["line"], re.sub(r"\s+", " ", row["text"])[:80]))
+    for row, v in manual:
+        print("by hand, this language needs a closer look: %s %s:%d %s" % (row["id"], row["file"], row["line"], v["v"]))
     for name in refused:
         print("not changed: " + name + ("" if "(" in name else " (it changed since the inventory)"))
     if refused:
@@ -429,7 +440,7 @@ def verify(args):
         if args.scope and not srclex.in_scope(name, args.scope):
             continue
         new = srclex.read_text(root, name)
-        if ext_of(name) not in srclex.SOURCE or new is None:
+        if ext_of(name) not in srclex.SAFE or new is None:
             other.append(name)
             continue
         try:
@@ -460,7 +471,7 @@ def verify(args):
     for line in different:
         print("code changed: " + line)
     for name in other:
-        print("not compared: " + name)
+        print("not compared, so read its diff: " + name)
     for line in lost:
         print("directive or legal note removed: " + line)
     if different:
@@ -487,6 +498,7 @@ def main():
     p.add_argument("scope", nargs="*")
     p.add_argument("--base", default="HEAD")
     args = parser.parse_args()
+    srclex.utf8_output()
     for ref in [getattr(args, "base", None)]:
         if ref and ref.startswith("-"):
             die("--base must be a commit or branch")

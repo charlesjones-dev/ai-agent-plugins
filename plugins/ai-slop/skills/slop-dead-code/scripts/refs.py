@@ -196,7 +196,7 @@ def definitions(path, ext, code):
         sheet = code
         if ext not in srclex.STYLE:
             sheet = re.sub(r"(?is)(<style\b[^>]*>)(.*?)(?=</style)|[^\n]", lambda m: " " * len(m[1]) + m[2] if m[1] else " ", code)
-        for m in re.finditer(r"\.(-?[A-Za-z_][\w-]*)(?=[^{};\"']*\{)", sheet):
+        for m in re.finditer(r"\.(-?[A-Za-z_][\w-]*)(?=[^{};\"']{0,300}\{)", sheet):
             add("css", m[1], m.start(1), m.end(1))
     return found
 
@@ -302,6 +302,7 @@ def main():
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--limit", type=int, default=400)
     args = parser.parse_args()
+    srclex.utf8_output()
     kinds = [k.strip() for k in args.only.split(",") if k.strip()]
     if set(kinds) - set(KINDS):
         sys.exit("refs.py: --only takes " + ", ".join(KINDS))
@@ -557,7 +558,7 @@ def extras(repo, kinds, defs, report):
                 continue
             scripts = set(re.findall(r"[\w-]+", json.dumps(manifest.get("scripts", {}))))
             for group in ("dependencies", "devDependencies", "optionalDependencies"):
-                for name in manifest.get(group) or {}:
+                for name in manifest[group] if isinstance(manifest.get(group), dict) else ():
                     if name in named or name.split("/")[-1] in scripts or TOOLS.search(name):
                         continue
                     report(1, "package", name, path, text[:max(0, text.find('"%s"' % name))].count("\n") + 1, 1, group)

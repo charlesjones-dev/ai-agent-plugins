@@ -72,7 +72,7 @@ def handlers(code, ext):
 
 def braces(code, start):
     depth, i = 1, start
-    while i < len(code) and depth:
+    while i < min(len(code), start + 4000) and depth:
         depth += (code[i] == "{") - (code[i] == "}")
         i += 1
     return code[start:i - 1]
@@ -84,6 +84,7 @@ def main():
     parser.add_argument("--only", default=",".join(KINDS))
     parser.add_argument("--limit", type=int, default=150)
     args = parser.parse_args()
+    srclex.utf8_output()
     kinds = [k.strip() for k in args.only.split(",") if k.strip()]
     if set(kinds) - set(KINDS):
         sys.exit("quiet.py: --only takes " + ", ".join(KINDS))
@@ -122,7 +123,7 @@ def main():
                 add("logged" if body.strip() and body.strip() not in ("pass", "...") else "empty", offset)
             elif FIXED.match(re.sub(r"\s+", " ", rest)):
                 add("default", offset, " -> " + re.sub(r"\s+", " ", rest)[:50])
-        for m in list(UNKNOWN.finditer(words)) + list(UNKNOWN_LOG.finditer(words)):
+        for m in [m for m in UNKNOWN.finditer(words) if code[m.start():m.start() + 4] == words[m.start():m.start() + 4]] + list(UNKNOWN_LOG.finditer(words)):
             # In a view, a default branch picks a label or a color.
             if ext in srclex.MARKUP | {".jsx", ".tsx"} and not re.match(LOG, m[0]):
                 continue

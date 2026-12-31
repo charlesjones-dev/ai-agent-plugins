@@ -60,7 +60,8 @@ def load(root):
         base = os.path.basename(path)
         if ext not in srclex.SOURCE and ext not in DATA:
             continue
-        if srclex.is_test(path) or srclex.skip_reason(path) or re.search(r"lock|^package\.json$|(?:^|/)(?:i18n|locales?)/", path):
+        if srclex.is_test(path) or srclex.skip_reason(path) or re.search(
+                r"(?:\.lock|-lock\.\w+|\.lockb)$|(?:^|/)(?:package|npm-shrinkwrap)\.json$|(?:^|/)(?:i18n|locales?)/", path):
             continue
         if re.search(r"(?:^|\.)(?:tsconfig|eslint|prettier)|\.schema\.json$|\.min\.|_snapshot\.json$", base):
             continue
@@ -121,7 +122,7 @@ def groups(path, text, strings, code):
     value = lambda m: marks[int(m[1])]  # noqa: E731
 
     if ext in (".vue", ".svelte", ".html", ".htm", ".astro", ".jsx", ".tsx", ".js", ".php"):
-        for m in re.finditer(r"(?is)<select\b.*?</select>", text):
+        for m in re.finditer(r"(?is)<select\b.{0,20000}?</select>", code):
             found = re.findall(r"<option\b[^>]*?\bvalue=[\"']([^\"'{}]+)[\"']", m[0])
             if len(found) > 2:
                 yield m.start(), "options", found
@@ -386,6 +387,7 @@ def main():
         if name == "blocks":
             p.add_argument("--min-lines", type=int, default=12)
     args = parser.parse_args()
+    srclex.utf8_output()
     root = srclex.repo_root()
     try:
         srclex.check_scopes(root, args.scope)

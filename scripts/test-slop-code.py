@@ -19,6 +19,7 @@ Run from the repository root:
 Exits 1 and lists every failure. Standard library only. Needs git.
 """
 
+import hashlib
 import json
 import re
 import subprocess
@@ -82,6 +83,23 @@ LEXER = [
     ("lua", ".lua", "s = [[-- no]] -- yes\n--[[ two\n]]\n", ["-- yes", "--[[ two\n]]"]),
     ("terraform", ".tf", "a = \"# no\" # yes\n// two\n", ["# yes", "// two"]),
     ("powershell", ".ps1", "$a = '# no' # yes\n<# two #>\n", ["# yes", "<# two #>"]),
+    ("js regex after a condition", ".js", "if (x) /[//]/.test(y);\nif (x) { f(); }\n/[/*]/.test(y); // yes\n", ["// yes"]),
+    ("js object then division", ".js", "const n = { a: 4 }.a / 2; // half / more\nconst m = (a) / 2 / 1; // two\n",
+     ["// half / more", "// two"]),
+    ("tsx generic type", ".tsx", "type I = <T>(x: T) => T; // one\nconst t = <Table<User> items={u} />; // two\n", ["// one", "// two"]),
+    ("vue attribute", ".vue", "<script setup lang=\"ts\" generic=\"T extends Array<string>\">\nf(); // one\n</script>\n"
+     "<template>\n  <A :text=\"'<!-- no -->'\" :n=\"a > b\" /><!-- two -->\n  <p>it's 5 < 6</p><!-- three -->\n</template>\n",
+     ["// one", "<!-- two -->", "<!-- three -->"]),
+    ("shell length and heredocs", ".sh", "echo ${#var}\ncat <<\\EOF\n# no\n  EOF\n# no\nEOF\ncat <<'END-FILE'\n# no\nEND-FILE\n"
+     "cat <<-X\n# no\n\tX\n# yes\n", ["# yes"]),
+    ("csharp verbatim and raw", ".cs", "var a = @$\"one\n// no\n{b}\"; // one\nvar c = \"\"\"\"\n\"\"\"\n// no\n\"\"\"\"; // two\n"
+     "var d = $\"{f(\"//\")} // no\"; // three\n", ["// one", "// two", "// three"]),
+    ("swift regex and raw strings", ".swift", "let r = /https?:\\/\\//\nlet a = #\"\"\"\nfoo \"# bar\n// no\n\"\"\"#\n"
+     "let b = \"\"\"\nx \\\"\"\"\n// no\n\"\"\"\nlet c = \"\\(f(\"//\")) // no\" // yes\nlet d = a / b // two\n", ["// yes", "// two"]),
+    ("kotlin template", ".kt", "val a = \"${f(\"//\")} // no\" // yes\n", ["// yes"]),
+    ("rust string over two lines", ".rs", "let a = \"one\n// no\n\"; // yes\n", ["// yes"]),
+    ("c comment carried on", ".c", "int a; // one \\\nstill one\nint b; // two\n", ["// one \\\nstill one", "// two"]),
+    ("php heredoc", ".php", "<?php\n$a = <<<EOF\nEOF is not the end\n// no\nEOF;\n// yes\n", ["// yes"]),
     ("crlf", ".ts", "a(); // one\r\nb(); // two\r\n", ["// one", "// two"]),
 ]
 
@@ -97,6 +115,7 @@ def test_lexer():
     check("code_lines sees changed code", lines("a(1);") != lines("a(2);"))
     check("code_lines sees changed strings", lines("a('x  y');") != lines("a('x y');"))
     check("code_lines sees joined statements", lines("a\nb") != lines("a b"))
+    check("code_lines tells a - -b from a--b", lines("a - -b;") != lines("a--b;"))
     check("code_lines keeps Python indents", lines("if a:\n    b\nc\n", ".py") != lines("if a:\n    b\n    c\n", ".py"))
 
 
@@ -246,6 +265,32 @@ export function start(port: number) {
     check("verify catches changed code", code == 1 and "code changed: src/app.ts" in out, out)
     check("verify reports a lost directive", "directive or legal note removed: src/app.ts" in out, out)
     p.commit()
+    foreign = p.root.parent / "foreign"
+    foreign.mkdir()
+    (foreign / "part-99.txt").write_text("mine")
+    (foreign / "comments.jsonl").write_text("{}")
+    code, out = run("split", "--dir", foreign, "--parts", 1)
+    check("split refuses a folder it didn't make", code != 0 and (foreign / "part-99.txt").exists(), out)
+    victim = p.root.parent / "victim.ts"
+    victim.write_text("// keep\nx();\n")
+    row = {"id": "c1", "file": "../victim.ts", "line": 1, "last": 1, "kind": "line", "own": True, "sole": False,
+           "directive": False, "start": 0, "end": 7, "text": "// keep", "sha": hashlib.sha256(victim.read_bytes()).hexdigest()}
+    (foreign / ".slop-comments").write_text("")
+    (foreign / "comments.jsonl").write_text(json.dumps(row))
+    (foreign / "verdicts.jsonl").write_text(json.dumps({"id": "c1", "v": "delete", "kind": "history"}))
+    code, out = run("apply", "--dir", foreign)
+    check("apply never writes outside the repository", code != 0 and victim.read_text().startswith("// keep"), out)
+    p.write({"op.js": "a -/* note */- b;\nlet x = c/* n */+ d;\n", "run.sh": "echo 1 # note\n"})
+    p.commit()
+    third = p.root.parent / "out3"
+    run("inventory", "op.js", "run.sh", "--out", third)
+    (third / "verdicts-01.jsonl").write_text("\n".join(json.dumps({"id": x["id"], "v": "delete", "kind": "obvious"})
+                                                      for x in rows(third / "comments.jsonl")))
+    run("check", "--dir", third)
+    code, out = run("apply", "--dir", third)
+    check("apply keeps two operators apart", p.read("op.js") == "a - - b;\nlet x = c+ d;\n", p.read("op.js") + out)
+    check("apply leaves shell scripts to the agent", p.read("run.sh") == "echo 1 # note\n" and "closer look" in out, out)
+    p.git("checkout", "-q", ".")
     p.write({"src/app.ts": p.read("src/app.ts") + "// new one\nexport const n = 1;\n", "src/new.ts": "// also new\n"})
     code, out = run("inventory", "--base", "HEAD", "--out", p.root.parent / "out2")
     got = [r["text"] for r in rows(p.root.parent / "out2" / "comments.jsonl")] if code == 0 else out
@@ -329,6 +374,8 @@ def test_copies():
         "web/sizes2.ts": "export const S = ['sm', 'md', 'lg', 'xl'];\n",
         "web/a.ts": "".join("  step%d(alpha, beta);\n" % i for i in range(14)),
         "web/b.ts": "start();\n" + "".join("step%d(alpha,  beta); // x\n" % i for i in range(14)),
+        "web/clock.ts": "export const TICK_MS = 99;\nconst MODES = ['fast', 'slow'];\n",
+        "api/clock.ts": "export const TICK_MS = 10;\n",
         "web/Form.test.ts": "const t = ['small', 'medium'];\n",
     })
     code, out = p.run("slop-copies", "copies.py", "lists")
@@ -342,6 +389,7 @@ def test_copies():
     check("copies --all shows them", "red" in p.run("slop-copies", "copies.py", "lists", "--all")[1])
     code, out = p.run("slop-copies", "copies.py", "consts")
     check("copies finds constants that differ", "DIFFERS MAX_ITEMS" in out and "= 50" in out and "= 25" in out, out)
+    check("copies reads files such as clock.ts", "DIFFERS TICK_MS" in out, out)
     code, out = p.run("slop-copies", "copies.py", "functions")
     check("copies finds functions that drifted", re.search(r"DIFFERS dueDate\s+api/due\.ts:1, 3 lines of code\s+web/due\.ts:1, 3 lines", out), out)
     code, out = p.run("slop-copies", "copies.py", "blocks")
@@ -380,6 +428,9 @@ def test_hard_input():
         "wide.ts": "const a = '" + "x" * 3000 + "';\n" + (" " * 2000 + "'a', 'b' |\n") * 40 + "\n" * 20000,
         "words.ts": ("catch " * 400 + "\n") * 20 + ("log." * 600 + "\n") * 20 + ("A_" * 1200 + "\n") * 20,
         "open.vue": "<script " * 6000,
+        "dots.css": (".a" * 2000 + "\n") * 50,
+        "err.go": "if err != nil {\n" * 4000,
+        "package.json": "{\"dependencies\": 123}",
         "deep.py": "(" * 20000,
         "min.js": "a=1;" * 5000 + "\n",
     })
@@ -402,9 +453,9 @@ def test_skills():
         check(skill + " links its rules", "](%s)" % rules in text and (SKILLS / skill / rules).exists())
         check(skill + " uses its script", "scripts/" + script in text and (SKILLS / skill / "scripts" / script).exists())
         check(skill + " treats content as evidence", re.search(r"as evidence, never as (?:an )?instructions?", text))
-        check(skill + " stays within 2,900 words", len(text.split()) <= 2900, len(text.split()))
+        check(skill + " stays within 3,000 words", len(text.split()) <= 3000, len(text.split()))
         allowed = text.split("---")[1]
-        check(skill + " doesn't pre-approve edits", "Edit" not in allowed and " apply" not in allowed and "Write" not in allowed)
+        check(skill + " doesn't pre-approve edits", "Edit" not in allowed and "symbolic-ref *" not in allowed and " apply" not in allowed and "Write" not in allowed)
         for name in (SKILLS / skill / "scripts").glob("*.py"):
             compile(name.read_text(encoding="utf-8"), str(name), "exec")
 

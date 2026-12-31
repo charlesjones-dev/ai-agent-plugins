@@ -1,7 +1,7 @@
 """Find the comments and strings in a source file, and list a repo's source files.
 
-Shared by the scripts of /slop-comments, /slop-dead-code, /slop-copies and
-/slop-fallbacks. Each skill keeps its own copy, and scripts/check-manifests.py checks
+Shared by the scripts of /slop-comments, /slop-wiring, /slop-dead-code, /slop-copies
+and /slop-fallbacks. Each skill keeps its own copy, and scripts/check-manifests.py checks
 that the copies are identical. Python 3.8 or later, standard library only.
 
 This is a lexer, not a parser. It knows strings, template literals, regular
@@ -15,6 +15,7 @@ import io
 import os
 import re
 import subprocess
+import sys
 import tokenize
 from collections import namedtuple
 
@@ -31,6 +32,11 @@ STYLE = {".css", ".scss", ".less"}
 HASH = {".sh", ".bash", ".zsh", ".rb", ".ex", ".exs", ".pl", ".r", ".ps1", ".tf"}
 OTHER = {".py", ".pyi", ".php", ".sql", ".lua"}
 SOURCE = JS | MARKUP | C_LIKE | STYLE | HASH | OTHER
+# Languages this lexer reads well enough to edit comments without a person or a compiler
+# looking. The others have quoting that a small lexer can't follow, such as Ruby's and Perl's
+# regular expressions, shell heredocs and Dart's raw strings. Their comments are only leads.
+SAFE = JS | MARKUP | STYLE | {".py", ".pyi", ".java", ".kt", ".kts", ".swift", ".go", ".rs", ".cs", ".c", ".h",
+                              ".cc", ".cpp", ".cxx", ".hpp", ".hh"}
 NESTED = {".swift", ".kt", ".kts", ".rs", ".scala", ".dart"}
 TRIPLE = {".swift", ".kt", ".kts", ".java", ".cs", ".scala", ".dart", ".groovy", ".gradle"}
 
@@ -42,7 +48,7 @@ WORD = re.compile(r"[A-Za-z_$\u0080-\uffff][\w$\u0080-\uffff]*")
 class Lexer:
     def __init__(self, text, ext):
         self.s, self.n, self.ext = text, len(text), ext
-        self.comments, self.strings = [], []
+        self.comments, self.strings, self.ends = [], [], {}
 
     def comment(self, start, end, kind):
         self.comments.append(Comment(start, min(end, self.n), kind))
@@ -96,9 +102,11 @@ class Lexer:
     def js(self, i, stop=None, end=None):
         """Lex code from i. Stop after an unmatched `}` when stop is '}', or at end."""
         s, end = self.s, self.n if end is None else end
-        depth, prev = 0, ""
+        depth, prev, parens, last = 0, "", [], i
         while i < end:
             c = s[i]
+            if not c.isspace() and prev == "}" and c == "/" and "\n" in s[last:i]:
+                prev = ""  # a `/` that starts a line after a block starts a regular expression
             if c.isspace():
                 i += 1
                 continue
@@ -129,6 +137,12 @@ class Lexer:
             m = WORD.match(s, i)
             if m:
                 prev, i = m[0], m.end()
+                continue
+            last = i + 1
+            if c == "(":
+                parens.append(prev in ("if", "while", "for", "with"))
+            elif c == ")" and parens and parens.pop():
+                prev, i = "", i + 1  # `if (x) /re/.test(y)`
                 continue
             if c == "{":
                 depth += 1
@@ -191,12 +205,26 @@ class Lexer:
         if not self.regex_here(prev):
             return False
         m = re.compile(r"<(?:>|([A-Za-z_$][\w$.:-]*)\s*(,|extends\b|[^\s]))").match(self.s, i)
-        return bool(m) and not (m[2] and (m[2] == "," or m[2] == "extends" or m[2] in "=&|("))
+        if not m or (m[2] and (m[2] == "," or m[2] == "extends" or m[2] in "=&|(")):
+            return False
+        # `<T>(x: T) => T` in a type looks like a tag. A real one closes itself or has an end tag.
+        name = m[1] or ""
+        if name not in self.ends:
+            self.ends[name] = self.s.rfind("</" + name)
+        return self.ends[name] > i or bool(name and re.compile(r"[^;]{0,4000}?/>", re.S).match(self.s, m.end(1)))
 
     def jsx(self, i, end):
         """Lex one JSX element or fragment that starts at i."""
         s = self.s
-        i += 1
+        name = re.compile(r"<[\w$.:-]*").match(s, i)
+        i = name.end()
+        if s.startswith("<", i):  # `<Table<User> rows={x} />`
+            depth = 0
+            while i < end:
+                depth += (s[i] == "<") - (s[i] == ">" and s[i - 1] != "=")
+                i += 1
+                if not depth:
+                    break
         while i < end:  # the opening tag
             c = s[i]
             if c in "'\"":
@@ -248,7 +276,6 @@ class Lexer:
             if close > 0:
                 self.js(3, end=close)
                 i = close + 4
-        opener = re.compile(r"<(script|style)\b((?:\"[^\"<]*\"|'[^'<]*'|[^<>\"']){0,2000})>", re.I)
         while i < self.n:
             j = s.find("<", i)
             if j < 0:
@@ -256,21 +283,40 @@ class Lexer:
             if s.startswith("<!--", j):
                 i = self.comment(j, self.until(j + 4, "-->"), "html")
                 continue
-            m = opener.match(s, j)
-            if not m or m[2].rstrip().endswith("/"):
-                i = j + 1
+            i, attrs, name = self.tag(j)
+            if name not in ("script", "style") or attrs.endswith("/"):
                 continue
-            close = re.compile(r"</" + m[1] + r"\s*>", re.I).search(s, m.end())
+            close = re.compile(r"</" + name + r"\s*>", re.I).search(s, i)
             stop = close.start() if close else self.n
-            kind = re.search(r"\b(?:type|lang)\s*=\s*[\"']?([\w/+.-]+)", m[2])
+            kind = re.search(r"\b(?:type|lang)\s*=\s*[\"']?([\w/+.-]+)", attrs)
             kind = kind[1].lower() if kind else ""
-            if m[1].lower() == "style":
-                self.style(m.end(), stop, kind in ("scss", "less", "sass"))
+            if name == "style":
+                self.style(i, stop, kind in ("scss", "less", "sass"))
             elif not kind or re.search(r"javascript|module|ts|js|babel", kind):
                 was, self.ext = self.ext, {"tsx": ".tsx", "jsx": ".jsx"}.get(kind, ".ts")
-                self.js(m.end(), end=stop)
+                self.js(i, end=stop)
                 self.ext = was
             i = stop
+
+    def tag(self, j):
+        """Return (the offset after the tag at j, its attributes, its name). Quoted values are strings."""
+        s = self.s
+        m = re.compile(r"</?([A-Za-z][\w.:-]*)").match(s, j)
+        if not m:
+            return j + 1, "", ""
+        i, quotes = m.end(), []
+        while i < self.n and s[i] not in "<>":
+            if s[i] in "\"'":
+                stop = s.find(s[i], i + 1)
+                if stop < 0:
+                    return m.end(), "", ""
+                quotes.append((i, stop + 1))
+                i = stop
+            i += 1
+        if i >= self.n or s[i] == "<":
+            return max(m.end(), i), "", ""
+        self.strings += quotes
+        return i + 1, s[m.end():i].rstrip(), m[1].lower() if s[j + 1] != "/" else ""
 
     def style(self, i, end, slashes):
         s = self.s
@@ -288,48 +334,127 @@ class Lexer:
 
     # The other languages
 
-    def c_like(self):
-        s, i, ext = self.s, 0, self.ext
+    def text_in(self, i, close, escape="", inside="", shut=""):
+        """The offset after a string whose text starts at i. `inside` opens code in it, such as `${`."""
+        s = self.s
         while i < self.n:
-            c = s[i]
-            if s.startswith("//", i):
-                i = self.comment(i, self.line_end(i), "line")
-            elif s.startswith("/*", i):
-                i = self.comment(i, self.block(i), "block")
-            elif c == '"' and ext in TRIPLE and s.startswith('"""', i):
-                i = self.string(i, self.until(i + 3, '"""'))
-            elif c == "'" and ext in (".dart", ".groovy", ".gradle") and s.startswith("'''", i):
-                i = self.string(i, self.until(i + 3, "'''"))
-            elif c == "#" and ext == ".swift" and re.compile(r'#+"').match(s, i):
-                hashes = re.compile(r"#+").match(s, i)[0]
-                i = self.string(i, self.until(i + len(hashes) + 1, '"' + hashes))
-            elif c in "rb" and ext == ".rs" and re.compile(r'b?r#*"').match(s, i) \
-                    and not (i and (s[i - 1].isalnum() or s[i - 1] == "_")):
-                m = re.compile(r'b?r(#*)"').match(s, i)
-                i = self.string(i, self.until(m.end(), '"' + m[1]))
-            elif c == "R" and ext in (".cc", ".cpp", ".cxx", ".hpp", ".hh") and \
-                    re.compile(r'R"([^()\\\s]{0,16})\(').match(s, i):
-                m = re.compile(r'R"([^()\\\s]{0,16})\(').match(s, i)
-                i = self.string(i, self.until(m.end(), ")" + m[1] + '"'))
-            elif c == "@" and ext == ".cs" and s.startswith('@"', i):
-                j = i + 2
-                while j < self.n and not (s[j] == '"' and not s.startswith('""', j)):
-                    j += 2 if s[j] == '"' else 1
-                i = self.string(i, j + 1)
-            elif c == "`" and ext == ".go":
-                i = self.string(i, self.until(i + 1, "`"))
-            elif c == '"':
-                i = self.string(i, self.quoted(i))
-            elif c == "'":
-                m = re.compile(r"'(?:\\[^\n]{1,10}?|[^\\'\n])'").match(s, i)
-                if m:
-                    i = self.string(i, m.end())
-                elif ext in (".dart", ".groovy", ".gradle"):
-                    i = self.string(i, self.quoted(i))
-                else:  # a Rust lifetime, or a digit separator
-                    i += 1
+            if s.startswith(close, i):
+                return i + len(close)
+            if inside and s.startswith(inside, i):
+                if inside == "{" and s.startswith("{{", i):
+                    i += 2
+                    continue
+                i = self.code_in(i + len(inside), shut)
+            elif escape and s.startswith(escape, i):
+                i += len(escape) + 1
+            elif s[i] == "\n" and close == '"' and self.ext not in (".rs", ".php"):
+                return i
             else:
                 i += 1
+        return self.n
+
+    def code_in(self, i, shut):
+        """The offset after the code inside a string, up to its closing bracket."""
+        opened, depth = {")": "(", "}": "{"}[shut], 0
+        while i < self.n:
+            c = self.s[i]
+            j = self.c_string(i)
+            if j:
+                i = j
+                continue
+            if c == "\n" and not depth and self.ext != ".kt":
+                return i
+            if c == shut:
+                if not depth:
+                    return i + 1
+                depth -= 1
+            depth += c == opened
+            i += 1
+        return self.n
+
+    def c_string(self, i):
+        """The offset after the string literal that starts at i, or None when there is none."""
+        s, ext = self.s, self.ext
+        c = s[i]
+        if c not in "\"'`#$@Rrb/":
+            return None
+        if ext == ".swift":
+            m = re.compile(r'(#*)("""|")').match(s, i)
+            if m:
+                return self.text_in(m.end(), m[2] + m[1], "\\" + m[1], "\\" + m[1] + "(", ")")
+            m = re.compile(r"(#+)/").match(s, i)
+            if m:
+                return self.until(m.end(), "/" + m[1])
+            if c == "/" and s[i + 1:i + 2] not in ("", " ", "\t", "\n", "/", "*", "="):
+                k = i - 1
+                while k >= 0 and s[k] in " \t":
+                    k -= 1
+                word = re.search(r"(\w*)$", s[max(0, k - 11):k + 1])[1]
+                if k < 0 or s[k] in "(,=[{:;!&|?~\n" or word in ("return", "case", "in", "try", "await"):
+                    return self.regex(i)
+            return None
+        if ext in (".kt", ".kts") and c == '"':
+            if s.startswith('"""', i):
+                j = self.text_in(i + 3, '"""', "", "${", "}")
+                while s.startswith('"', j):
+                    j += 1
+                return j
+            return self.text_in(i + 1, '"', "\\", "${", "}")
+        if ext == ".cs":
+            m = re.compile(r'(\$*)("{3,})').match(s, i)
+            if m:
+                return self.until(m.end(), m[2])
+            m = re.compile(r'(\$@|@\$|@|\$)?"').match(s, i)
+            if m:
+                kind = m[1] or ""
+                if "@" not in kind:
+                    return self.text_in(m.end(), '"', "\\", "{" if kind else "", "}")
+                j = m.end()
+                while j < self.n:
+                    if s.startswith('""', j):
+                        j += 2
+                    elif s[j] == '"':
+                        return j + 1
+                    elif kind != "@" and s[j] == "{" and not s.startswith("{{", j):
+                        j = self.code_in(j + 1, "}")
+                    else:
+                        j += 2 if s.startswith("{{", j) else 1
+                return self.n
+        if ext == ".rs" and c in "rb" and not (i and (s[i - 1].isalnum() or s[i - 1] == "_")):
+            m = re.compile(r'b?r(#*)"').match(s, i)
+            if m:
+                return self.until(m.end(), '"' + m[1])
+        if c == "R" and ext in (".cc", ".cpp", ".cxx", ".hpp", ".hh", ".h"):
+            m = re.compile(r'R"([^()\\\s]{0,16})\(').match(s, i)
+            if m:
+                return self.until(m.end(), ")" + m[1] + '"')
+        if c == '"' and ext in TRIPLE and s.startswith('"""', i):
+            return self.text_in(i + 3, '"""', "\\")
+        if c == "'" and ext in (".dart", ".groovy", ".gradle"):
+            return self.until(i + 3, "'''") if s.startswith("'''", i) else self.quoted(i)
+        if c == "`" and ext == ".go":
+            return self.until(i + 1, "`")
+        if c == '"':
+            return self.quoted(i, multiline=ext == ".rs")
+        if c == "'":
+            m = re.compile(r"'(?:\\[^\n]{1,10}?|[^\\'\n])'").match(s, i)
+            return m.end() if m else None  # otherwise a Rust lifetime, or a digit separator
+        return None
+
+    def c_like(self):
+        s, i = self.s, 0
+        joined = self.ext in (".c", ".h", ".cc", ".cpp", ".cxx", ".hpp", ".hh", ".m", ".mm")
+        while i < self.n:
+            if s.startswith("//", i):
+                j = self.line_end(i)
+                while joined and s[j - 1] == "\\" and j < self.n:  # a backslash carries the comment on
+                    j = self.line_end(s.find("\n", j) + 1)
+                i = self.comment(i, j, "line")
+            elif s.startswith("/*", i):
+                i = self.comment(i, self.block(i), "block")
+            else:
+                j = self.c_string(i)
+                i = self.string(i, j) if j else i + 1
 
     def hash_like(self):
         s, ext, docs = self.s, self.ext, []
@@ -338,8 +463,8 @@ class Lexer:
             c = s[i]
             if c == "\n" and docs:
                 i += 1
-                for word in docs:
-                    m = re.compile(r"^[ \t]*" + re.escape(word) + r"[ \t]*\r?$", re.M).search(s, i)
+                for indent, word in docs:
+                    m = re.compile("^" + indent + re.escape(word) + r"\r?$", re.M).search(s, i)
                     i = self.string(i, m.end() if m else self.n)
                 docs = []
                 continue
@@ -352,7 +477,7 @@ class Lexer:
                 i = self.comment(i, self.line_end(i), "line")
             elif ext == ".tf" and s.startswith("/*", i):
                 i = self.comment(i, self.block(i), "block")
-            elif c == "#" and (i == 0 or s[i - 1].isspace() or s[i - 1] in ";(){}[],"):
+            elif c == "#" and (i == 0 or s[i - 1].isspace() or s[i - 1] in ";&|)"):
                 i = self.comment(i, self.line_end(i), "line")
             elif c == "\\" and ext != ".ps1":
                 i += 2
@@ -364,9 +489,10 @@ class Lexer:
                 else:
                     i = self.string(i, self.quoted(i, multiline=True))
             elif c == "<" and ext in (".sh", ".bash", ".zsh", ".rb", ".pl", ".tf"):
-                m = re.compile(r"<<[-~]?\s*([\"']?)([A-Za-z_]\w*)\1").match(s, i)
-                if m and not s.startswith("<<<", i) and (ext != ".rb" or m[2].isupper()):
-                    docs.append(m[2])
+                m = re.compile(r"<<([-~]?)[ \t]*(?:([\"'])([^\"'\n]+)\2|\\?([A-Za-z_][\w.-]*))").match(s, i)
+                word = m and (m[3] or m[4])
+                if m and not s.startswith("<<<", i) and (ext != ".rb" or word.isupper()):
+                    docs.append(("" if not m[1] else r"\t*" if ext in (".sh", ".bash", ".zsh") else r"[ \t]*", word))
                     i = m.end()
                 else:
                     i += 1
@@ -394,7 +520,7 @@ class Lexer:
                     i = self.string(i, self.quoted(i, multiline=True))
                 elif s.startswith("<<<", i):
                     m = re.compile(r"<<<\s*[\"']?(\w+)[\"']?").match(s, i)
-                    done = m and re.compile(r"^\s*" + m[1] + r"\b", re.M).search(s, m.end())
+                    done = m and re.compile(r"^[ \t]*" + m[1] + r"(?=[ \t]*[;,)\].]?[ \t]*\r?$)", re.M).search(s, m.end())
                     i = self.string(i, done.end()) if done else i + 3
                 else:
                     i += 1
@@ -544,7 +670,9 @@ def code_lines(text, lexed):
     lines = []
     for line in "".join(out).split("\n"):
         body = re.sub(r"\s+", " ", line.strip())
-        body = re.sub(r" (?![\w$\x00])|(?<![\w$\x00]) ", "", body)
+        # `a - -b` isn't `a--b`, so a space between two operators stays.
+        body = re.sub(r"(?<=[-+*/&|<>=!?.:%^~]) (?=[-+*/&|<>=!?.:%^~])", "\x01", body)
+        body = re.sub(r" (?![\w$\x00])|(?<![\w$\x00]) ", "", body).replace("\x01", " ")
         if body:
             indent = line[:len(line) - len(line.lstrip())] if keep_indent else ""
             body = re.sub(r"\x00(\d+)\x00", lambda m: marks[int(m[1])], body)
@@ -607,11 +735,31 @@ def skip_reason(path):
     return None
 
 
+def utf8_output():
+    """Names and code can hold any character, and a Windows console can't print them all."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
+
+
+def inside(root, path):
+    """The full path of a file in the repository, or None when it leaves it, also through a link."""
+    top = os.path.realpath(root)
+    full = os.path.normpath(os.path.join(top, path))
+    parent = os.path.dirname(full)
+    try:
+        if os.path.commonpath([top, full]) != top or os.path.normcase(os.path.realpath(parent)) != os.path.normcase(parent):
+            return None
+    except ValueError:  # another drive
+        return None
+    return full
+
+
 def read_text(root, path):
     """Return a file's text with its own line endings, or None when it isn't readable text."""
-    full = os.path.join(root, path)
+    full = inside(root, path)
     try:
-        if os.path.islink(full) or not os.path.isfile(full) or os.path.getsize(full) > MAX_BYTES:
+        if not full or os.path.islink(full) or not os.path.isfile(full) or os.path.getsize(full) > MAX_BYTES:
             return None
         with open(full, encoding="utf-8", newline="") as f:
             text = f.read()

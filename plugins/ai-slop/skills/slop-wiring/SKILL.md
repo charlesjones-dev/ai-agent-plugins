@@ -12,7 +12,7 @@ allowed-tools:
   - Bash(git blame *)
   - Bash(git ls-files *)
   - Bash(git merge-base *)
-  - Bash(git symbolic-ref *)
+  - Bash(git symbolic-ref --short refs/remotes/origin/HEAD)
   - Bash(python3 "${CLAUDE_SKILL_DIR}/scripts/copies.py" *)
 ---
 

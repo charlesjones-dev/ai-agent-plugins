@@ -12,7 +12,7 @@ allowed-tools:
   - Bash(git blame *)
   - Bash(git ls-files *)
   - Bash(git merge-base *)
-  - Bash(git symbolic-ref *)
+  - Bash(git symbolic-ref --short refs/remotes/origin/HEAD)
   - Bash(python3 "${CLAUDE_SKILL_DIR}/scripts/refs.py" *)
 ---
 
@@ -71,7 +71,7 @@ Read [dead-rules.md](dead-rules.md). It's the checklist for every step below.
    - **The other kinds** in dead-rules.md: one-time scripts, finished migrations, branches behind a flag that is always on, unused images, test setup that no runner loads, and old copies such as `ButtonV2` next to `Button`.
    - **Lists the project already keeps**, such as a plan or a doc that names dead code. Check them like any other lead.
 
-For the default scope, find the default branch ref. `git symbolic-ref --short refs/remotes/origin/HEAD` prints it as `origin/<default>`; otherwise use `origin/main` or `origin/master`, or the local branch when there's no remote. Take `git merge-base HEAD <ref>` as `<base>`. Run the script on the files from `git diff --name-only <base>`. Then read the removed lines in `git diff <base>` for calls and imports, and check whether anything else still uses what they named. If nothing has changed, say so and ask whether to run on a path or on `all`. In an unattended run, stop there.
+For the default scope, find the default branch ref. `git symbolic-ref --short refs/remotes/origin/HEAD` prints it as `origin/<default>`; otherwise use `origin/main` or `origin/master`, or the local branch when there's no remote. Take `git merge-base HEAD <ref>` as `<base>`. Run the script on the files from `git diff --name-only --diff-filter=d <base>`. Then read the removed lines in `git diff <base>` for calls and imports, and check whether anything else still uses what they named. If nothing has changed, say so and ask whether to run on a path or on `all`. In an unattended run, stop there.
 
 ## 3. Check every lead
 
@@ -154,7 +154,7 @@ Start when the owner answers, or straight after the report with `--fix`.
 - When a check fails because something did use the code, restore it, give it the verdict "keep" and name the caller. Don't change the caller to make the delete work.
 - Remove a package with the project's own package manager, so the lockfile stays right.
 - Prefer one commit or pull request per batch, so one wrong delete can be reverted alone.
-- With `--fix`, delete only high-confidence findings, and only when the checks ran and passed before the first batch. Leave everything else, and every question, in the final report as open.
+- With `--fix`, delete only high-confidence findings with the verdict "delete" or "tests only", never "never connected", and only when the checks ran and passed before the first batch. Leave everything else, and every question, in the final report as open.
 - Don't commit or push unless asked.
 
 ## 7. Stop new ones

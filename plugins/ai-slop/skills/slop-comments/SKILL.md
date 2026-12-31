@@ -12,7 +12,7 @@ allowed-tools:
   - Bash(git blame *)
   - Bash(git ls-files *)
   - Bash(git merge-base *)
-  - Bash(git symbolic-ref *)
+  - Bash(git symbolic-ref --short refs/remotes/origin/HEAD)
   - Bash(python3 "${CLAUDE_SKILL_DIR}/scripts/comments.py" inventory *)
   - Bash(python3 "${CLAUDE_SKILL_DIR}/scripts/comments.py" split *)
   - Bash(python3 "${CLAUDE_SKILL_DIR}/scripts/comments.py" check *)
@@ -183,12 +183,12 @@ Without `--fix`, end your turn after the report.
 
 Start when the owner answers, or straight after the report with `--fix`.
 
-- Apply the batches in order. For batch 1, run `python3 "SKILL_DIR/scripts/comments.py" apply --dir <dir>`, with `--skip <ids>` for the comments the owner wants to keep. It makes only the edits that touch comments: deletes, rewrites, and the new text of a workaround you keep. It refuses a file that changed since the inventory, so it runs once per inventory. A later pass needs a new inventory in a new folder.
-- After batch 1, run `python3 "SKILL_DIR/scripts/comments.py" verify`. It compares every changed file with `HEAD` with the comments taken out, and must report no changed code, apart from empty blocks you removed by hand. Look at each directive or legal note it says is gone.
+- Apply the batches in order. For batch 1, run `python3 "SKILL_DIR/scripts/comments.py" apply --dir <dir>`, with `--skip <ids>` for the comments the owner wants to keep. It makes only the edits that touch comments: deletes, rewrites, and the new text of a workaround you keep. It leaves languages whose quoting it can't follow safely, such as shell, Ruby and PHP, to you, and lists those comments. It refuses a file that changed since the inventory, so it runs once per inventory. A later pass needs a new inventory in a new folder.
+- After batch 1, run `python3 "SKILL_DIR/scripts/comments.py" verify`. If the working tree had uncommitted changes, take `git stash create` before batch 1, which prints a commit and changes nothing, and add `--base <that commit>`. New files that git doesn't track aren't compared, so read their diff yourself. It compares every changed file with `HEAD` with the comments taken out, and must report no changed code, apart from empty blocks you removed by hand. Look at each directive or legal note it says is gone.
 - In every other batch, and in batch 1 when you work without the script, make targeted edits. When you delete a comment, delete its line too, and don't leave a stray blank line or reformat the code around it.
 - Before you remove a workaround, list what depends on the value or the order it produced. Change those places in the same batch.
 - Run the typecheck and lint after batch 1, and the tests after each later batch. If a cause fix breaks tests and the right fix isn't clear, revert that fix, keep the workaround with a comment that names the cause, and report it as open. If the project has no checks, say so in the final report.
-- With `--fix`, apply batch 1, then batches 2 and 3 and the small cause fixes when tests cover the code they change, skipping anything that waits on a question. Leave the rest, and every question, in the final report as open.
+- With `--fix`, apply batch 1, then batches 2 and 3 and the small cause fixes when tests cover the code they change. Skip anything that waits on a question, and every code change in sign-in, permissions, money, encryption or stored data. Leave the rest, and every question, in the final report as open.
 - Don't commit or push unless asked.
 
 ## 7. Stop new ones
