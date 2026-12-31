@@ -19,6 +19,9 @@ apply      makes the edits from DIR/verdicts.jsonl that touch only comments: `de
 verify     compares each changed file with REF (default HEAD) with the comments taken
            out, and lists every file whose code isn't the same.
 
+`apply` leaves some comments to a person or an agent: those in a language whose quoting it
+can't follow, and those that could be part of a string, such as `//` after `https:`.
+
 A verdict is one JSON object on a line, such as {"id": "c12", "v": "delete", "kind": "history"}.
 
 Python 3.8 or later, standard library only. Only `apply` changes files in the repo.
@@ -114,7 +117,7 @@ def out_dir(path, root, create):
         within = False
     if within:
         try:
-            srclex.git(root, "check-ignore", "-q", full)
+            srclex.git(root, "check-ignore", "-q", os.path.join(full, "comments.jsonl"))
         except (RuntimeError, OSError):
             die("--out must be outside the repository, or in a folder that .gitignore excludes")
     marker = os.path.join(full, ".slop-comments")
@@ -365,6 +368,25 @@ def cut(text, row):
     return start, end, ""
 
 
+def doubtful(text, start, end, ext):
+    """True when a comment could be part of a string, an address or a pattern.
+
+    This looks at the characters around it, not at the lexer's result. The lexer can misread
+    unusual quoting, and then `apply` and `verify` would both be wrong in the same way.
+    """
+    before, body = text[text.rfind("\n", 0, start) + 1:start], text[start:end]
+    if not before.strip() and not text[end:end + 1].strip():
+        return False  # the comment starts its own line
+    if before[-1:] in tuple(":\"'`/\\") or text[end:end + 1] in tuple("\"'`/\\") or "://" in before[-12:]:
+        return True
+    if before.strip() and (before.count('"') % 2 or before.count("`") % 2):
+        return True
+    if ext != ".rs" and before.replace("\\'", "").count("'") % 2:
+        return True
+    odd = any(body.count(q) % 2 and (q != "'" or re.search(r"'[\s;,)\]}]*$", body)) for q in "\"`'")
+    return bool(before.strip()) and odd
+
+
 def apply(args):
     root = srclex.repo_root()
     folder = out_dir(args.dir, root, False)
@@ -397,7 +419,13 @@ def apply(args):
         if text is None or digest(text) != edits[name][0][0]["sha"]:
             refused.append(name)
             continue
-        before = srclex.code_lines(text, srclex.lex(text, ext_of(name)))
+        lexed = srclex.lex(text, ext_of(name))
+        unsure = [e for e in edits[name] if lexed.loose or doubtful(text, e[0]["start"], e[0]["end"], ext_of(name))]
+        manual += unsure
+        edits[name] = [e for e in edits[name] if e not in unsure]
+        if not edits[name]:
+            continue
+        before = srclex.code_lines(text, lexed)
         new = text
         for row, v in sorted(edits[name], key=lambda e: -e[0]["start"]):
             if v["v"] == "delete":
@@ -423,7 +451,8 @@ def apply(args):
         print("by hand, the block would be empty: %s %s, near line %d: %s"
               % (row["id"], row["file"], row["line"], re.sub(r"\s+", " ", row["text"])[:80]))
     for row, v in manual:
-        print("by hand, this language needs a closer look: %s %s:%d %s" % (row["id"], row["file"], row["line"], v["v"]))
+        print("by hand, needs a closer look: %s %s, near line %d, %s: %s"
+              % (row["id"], row["file"], row["line"], v["v"], re.sub(r"\s+", " ", row["text"])[:80]))
     for name in refused:
         print("not changed: " + name + ("" if "(" in name else " (it changed since the inventory)"))
     if refused:
@@ -435,7 +464,7 @@ def verify(args):
     srclex.check_scopes(root, args.scope)
     names = [f for f in srclex.git(root, "diff", "--no-ext-diff", "--name-only", "-z", "--no-renames",
                                    args.base, "--").split("\0") if f]
-    different, same, other, lost = [], 0, [], []
+    different, same, other, lost, look = [], 0, [], [], []
     for name in names:
         if args.scope and not srclex.in_scope(name, args.scope):
             continue
@@ -449,13 +478,15 @@ def verify(args):
             other.append(name)
             continue
         a, b = srclex.lex(old, ext_of(name)), srclex.lex(new, ext_of(name))
-        if a.failed or b.failed:
+        if a.failed or b.failed or a.loose or b.loose:
             other.append(name)
             continue
         left, right = srclex.code_lines(old, a), srclex.code_lines(new, b)
         kept = {new[c.start:c.end].strip() for c in b.comments}
         for c in a.comments:
             t = old[c.start:c.end].strip()
+            if t not in kept and doubtful(old, c.start, c.end, ext_of(name)):
+                look.append("%s:%d %s" % (name, srclex.Lines(old)(c.start), re.sub(r"\s+", " ", t)[:100]))
             if DIRECTIVE.search(t) and t not in kept:
                 lost.append("%s:%d %s" % (name, srclex.Lines(old)(c.start), re.sub(r"\s+", " ", t)[:100]))
         if left == right:
@@ -472,6 +503,8 @@ def verify(args):
         print("code changed: " + line)
     for name in other:
         print("not compared, so read its diff: " + name)
+    for line in look:
+        print("removed text that may not be a comment, so look at it: " + line)
     for line in lost:
         print("directive or legal note removed: " + line)
     if different:

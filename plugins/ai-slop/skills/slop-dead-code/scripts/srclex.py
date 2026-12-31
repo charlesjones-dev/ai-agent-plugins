@@ -49,6 +49,7 @@ class Lexer:
     def __init__(self, text, ext):
         self.s, self.n, self.ext = text, len(text), ext
         self.comments, self.strings, self.ends = [], [], {}
+        self.loose = False  # True when this Python can't parse the file, so its comments are only leads
 
     def comment(self, start, end, kind):
         self.comments.append(Comment(start, min(end, self.n), kind))
@@ -84,7 +85,7 @@ class Lexer:
         while j < self.n:
             c = self.s[j]
             if c == "\\":
-                j += 2
+                j += 3 if self.s.startswith("\r\n", j + 1) else 2
             elif c == q:
                 return j + 1
             elif c == "\n" and not multiline:
@@ -102,7 +103,7 @@ class Lexer:
     def js(self, i, stop=None, end=None):
         """Lex code from i. Stop after an unmatched `}` when stop is '}', or at end."""
         s, end = self.s, self.n if end is None else end
-        depth, prev, parens, last = 0, "", [], i
+        depth, prev, parens, last, loop = 0, "", [], i, False
         while i < end:
             c = s[i]
             if not c.isspace() and prev == "}" and c == "/" and "\n" in s[last:i]:
@@ -136,11 +137,18 @@ class Lexer:
                 continue
             m = WORD.match(s, i)
             if m:
-                prev, i = m[0], m.end()
+                loop = m[0] == "for" or (loop and m[0] == "await")
+                # `mod.default / 2`: after a dot, a keyword is only a name
+                prev, i = "x" if prev in (".", "?.") else m[0], m.end()
                 continue
             last = i + 1
+            if c in "+-" and s.startswith(c, i + 1):
+                i += 2  # after `count++` comes an operator, after `++` alone a value
+                prev = "+" if self.regex_here(prev) else ")"
+                continue
             if c == "(":
-                parens.append(prev in ("if", "while", "for", "with"))
+                parens.append(loop or prev in ("if", "while", "for", "with"))
+                loop = False
             elif c == ")" and parens and parens.pop():
                 prev, i = "", i + 1  # `if (x) /re/.test(y)`
                 continue
@@ -210,8 +218,23 @@ class Lexer:
         # `<T>(x: T) => T` in a type looks like a tag. A real one closes itself or has an end tag.
         name = m[1] or ""
         if name not in self.ends:
-            self.ends[name] = self.s.rfind("</" + name)
-        return self.ends[name] > i or bool(name and re.compile(r"[^;]{0,4000}?/>", re.S).match(self.s, m.end(1)))
+            found = [x.start() for x in re.finditer(r"</\s*" + re.escape(name) + r"\s*>", self.s)]
+            self.ends[name] = found[-1] if found else -1
+        return self.ends[name] > i or bool(name) and self.closes_itself(m.end(1))
+
+    def closes_itself(self, i):
+        """True when the tag whose name ends at i ends in `/>`."""
+        depth, stop = 0, min(self.n, i + 20000)
+        while i < stop:
+            c = self.s[i]
+            if c in "\"'`":
+                i = self.quoted(i, multiline=True)
+                continue
+            depth += (c == "{") - (c == "}")
+            if c == ">" and not depth:
+                return self.s[i - 1] == "/"
+            i += 1
+        return False
 
     def jsx(self, i, end):
         """Lex one JSX element or fragment that starts at i."""
@@ -276,10 +299,18 @@ class Lexer:
             if close > 0:
                 self.js(3, end=close)
                 i = close + 4
+        opens = re.compile(r"<|\{\{" if self.ext == ".vue" else r"[<{]" if self.ext in (".svelte", ".astro") else "<")
         while i < self.n:
-            j = s.find("<", i)
-            if j < 0:
+            m = opens.search(s, i)
+            if not m:
                 return
+            j = m.start()
+            if m[0] == "{{":
+                i = self.string(j, self.until(j, "}}"))
+                continue
+            if m[0] == "{":
+                i = self.expression(j)
+                continue
             if s.startswith("<!--", j):
                 i = self.comment(j, self.until(j + 4, "-->"), "html")
                 continue
@@ -298,6 +329,16 @@ class Lexer:
                 self.ext = was
             i = stop
 
+    def expression(self, j):
+        """The offset after a Svelte or Astro `{...}` that starts at j."""
+        block = re.compile(r"\{\s*(?:/\w*\s*\}|[#:@]\w*)").match(self.s, j)
+        if block and block[0].endswith("}"):
+            return block.end()
+        was, self.ext = self.ext, ".tsx" if self.ext == ".astro" else ".ts"
+        i = self.js(block.end() if block else j + 1, "}")
+        self.ext = was
+        return i
+
     def tag(self, j):
         """Return (the offset after the tag at j, its attributes, its name). Quoted values are strings."""
         s = self.s
@@ -312,6 +353,8 @@ class Lexer:
                     return m.end(), "", ""
                 quotes.append((i, stop + 1))
                 i = stop
+            elif s[i] == "{" and self.ext in (".svelte", ".astro"):
+                i = self.expression(i) - 1
             i += 1
         if i >= self.n or s[i] == "<":
             return max(m.end(), i), "", ""
@@ -346,7 +389,7 @@ class Lexer:
                     continue
                 i = self.code_in(i + len(inside), shut)
             elif escape and s.startswith(escape, i):
-                i += len(escape) + 1
+                i += len(escape) + (2 if s.startswith("\r\n", i + len(escape)) else 1)
             elif s[i] == "\n" and close == '"' and self.ext not in (".rs", ".php"):
                 return i
             else:
@@ -362,8 +405,9 @@ class Lexer:
             if j:
                 i = j
                 continue
-            if c == "\n" and not depth and self.ext != ".kt":
-                return i
+            if self.s.startswith("//", i) or self.s.startswith("/*", i):
+                i = self.line_end(i) if self.s[i + 1] == "/" else self.block(i)
+                continue
             if c == shut:
                 if not depth:
                     return i + 1
@@ -376,7 +420,7 @@ class Lexer:
         """The offset after the string literal that starts at i, or None when there is none."""
         s, ext = self.s, self.ext
         c = s[i]
-        if c not in "\"'`#$@Rrb/":
+        if c not in "\"'`#$@Rrbc/":
             return None
         if ext == ".swift":
             m = re.compile(r'(#*)("""|")').match(s, i)
@@ -390,9 +434,13 @@ class Lexer:
                 while k >= 0 and s[k] in " \t":
                     k -= 1
                 word = re.search(r"(\w*)$", s[max(0, k - 11):k + 1])[1]
-                if k < 0 or s[k] in "(,=[{:;!&|?~\n" or word in ("return", "case", "in", "try", "await"):
+                if k < 0 or s[k] in "(,=[{:;!&|?~\n" or word in (
+                        "return", "case", "in", "try", "await", "if", "guard", "where", "while", "else", "is", "as"):
                     return self.regex(i)
             return None
+        if ext in (".kt", ".kts") and c == "`":  # a name such as `parses https://example.com`
+            j = s.find("`", i + 1, self.line_end(i))
+            return j + 1 if j > 0 else None
         if ext in (".kt", ".kts") and c == '"':
             if s.startswith('"""', i):
                 j = self.text_in(i + 3, '"""', "", "${", "}")
@@ -420,8 +468,8 @@ class Lexer:
                     else:
                         j += 2 if s.startswith("{{", j) else 1
                 return self.n
-        if ext == ".rs" and c in "rb" and not (i and (s[i - 1].isalnum() or s[i - 1] == "_")):
-            m = re.compile(r'b?r(#*)"').match(s, i)
+        if ext == ".rs" and c in "rbc" and not (i and (s[i - 1].isalnum() or s[i - 1] == "_")):
+            m = re.compile(r'[bc]?r(#*)"').match(s, i)
             if m:
                 return self.until(m.end(), '"' + m[1])
         if c == "R" and ext in (".cc", ".cpp", ".cxx", ".hpp", ".hh", ".h"):
@@ -583,6 +631,7 @@ class Lexer:
 
     def python_loose(self):
         """For a file that this Python can't parse, such as one with newer syntax."""
+        self.loose = True
         s, i = self.s, 0
         while i < self.n:
             if s[i] == "#":

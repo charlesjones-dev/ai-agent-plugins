@@ -99,6 +99,19 @@ LEXER = [
     ("kotlin template", ".kt", "val a = \"${f(\"//\")} // no\" // yes\n", ["// yes"]),
     ("rust string over two lines", ".rs", "let a = \"one\n// no\n\"; // yes\n", ["// yes"]),
     ("c comment carried on", ".c", "int a; // one \\\nstill one\nint b; // two\n", ["// one \\\nstill one", "// two"]),
+    ("js postfix and property", ".js", "const r = n++ / 2; // one / x\nconst q = m.default / 2; // two / y\n"
+     "for await (const x of y) /\"/.test(x); // three\n", ["// one / x", "// two / y", "// three"]),
+    ("js string over a CRLF", ".js", "f(\"a \\\r\nhttps://x.test\"); // yes\r\n", ["// yes"]),
+    ("tsx generic before a tag", ".tsx", "type I = <T>(x: T) => T\nconst m = \"{ x // no\" // one\n"
+     "const c = <Card a={() => { b(); }} d=\"at\n  https://x.test\" /> // two\n", ["// one", "// two"]),
+    ("vue mustache", ".vue", "<template>{{ h.replace(/<!--.*?-->/g, '') }}<!-- yes --></template>\n", ["<!-- yes -->"]),
+    ("svelte", ".svelte", "{#if a > 1}\n<b on:click={() => x > 2} data-a=\"<!-- no -->\">{y /* one */}</b>\n{/if}\n<!-- two -->\n",
+     ["/* one */", "<!-- two -->"]),
+    ("kotlin name", ".kt", "fun `reads https://x.test ok`() {} // yes\n", ["// yes"]),
+    ("swift lines in a template", ".swift", "let s = \"\"\"\n\\(\n  \"\"\"\n  https://x.test\n  \"\"\"\n)\n\"\"\" // one\n"
+     "guard /\"/.firstMatch(in: s) != nil else { return \"https://x.test\" } // two\n", ["// one", "// two"]),
+    ("csharp lines in a template", ".cs", "var s = $@\"a {\n  F(\"https://x.test\")\n} b\"; // yes\n", ["// yes"]),
+    ("rust c string", ".rs", "let s = cr#\"quote \" https://x.test\"#; // yes\n", ["// yes"]),
     ("php heredoc", ".php", "<?php\n$a = <<<EOF\nEOF is not the end\n// no\nEOF;\n// yes\n", ["// yes"]),
     ("crlf", ".ts", "a(); // one\r\nb(); // two\r\n", ["// one", "// two"]),
 ]
@@ -297,6 +310,29 @@ export function start(port: number) {
     check("inventory --base lists only what the diff adds", got == ["// new one", "// also new"], got)
 
 
+def test_doubt():
+    """`apply` must not trust the lexer alone, so it judges each comment from the text around it."""
+    import comments
+    for text, mark, want in [
+        ('open("https://x.test");', "//x.test", True), ('a = "{ x // no', "// no", True), ("s.replace(/<!--.*?-->/g)", "<!--.*?-->", True),
+        ('d["#tag"]', '#tag"]', True), ('<b a="<!-- no -->">', "<!-- no -->", True), ("f(); // it's fine", "// it's fine", False),
+        ("  // see https://x.test", "// see", False), ('f("a"); // see "b"', '// see "b"', False), ("<p>Hi</p><!-- x -->", "<!-- x -->", False),
+        ("a = 'x', // the 'x' value", "// the 'x' value", False), ("g(a /* b */, c)", "/* b */", False),
+    ]:
+        at = text.index(mark)
+        end = len(text) if mark[0] in "/#" and not mark.startswith("/*") else at + len(mark)
+        check("doubtful: " + text, comments.doubtful(text, at, end, ".ts") is want)
+    p = Project({"new.py": "def f(d):\n    return f\"tag: {d[\"#tag\"]}\" if d else ((  # note\n", "a.kt": "val a = 1 // note\n"})
+    out = p.root.parent / "o"
+    p.run("slop-comments", "comments.py", "inventory", "all", "--out", out)
+    (out / "verdicts-01.jsonl").write_text("\n".join(json.dumps({"id": x["id"], "v": "delete", "kind": "obvious"})
+                                                    for x in rows(out / "comments.jsonl")))
+    p.run("slop-comments", "comments.py", "check", "--dir", out)
+    _, text = p.run("slop-comments", "comments.py", "apply", "--dir", out)
+    check("apply leaves Python it can't parse to the agent", p.read("new.py").endswith("# note\n") and "closer look" in text, text)
+    check("apply still edits the rest", p.read("a.kt") == "val a = 1\n", p.read("a.kt"))
+
+
 def test_refs():
     p = Project({
         "package.json": json.dumps({"scripts": {"dev": "vite"}, "dependencies": {"used-lib": "1.0.0", "left-pad": "1.0.0"},
@@ -461,7 +497,7 @@ def test_skills():
 
 
 def main():
-    for test in (test_lexer, test_comments, test_refs, test_copies, test_quiet, test_hard_input, test_skills):
+    for test in (test_lexer, test_comments, test_doubt, test_refs, test_copies, test_quiet, test_hard_input, test_skills):
         try:
             test()
         except Exception as e:  # a crash is a failure of that group, and the others still run
