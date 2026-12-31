@@ -25,9 +25,10 @@ Four new ai-slop skills for apps that agents built over months, and a `/slop-com
 
 #### AI-Slop Plugin (v1.6.0 → v1.7.0)
 
-- **`/slop-comments`** — a bundled script now gives every comment an ID, checks that each one got a verdict, makes the comment-only edits, and shows that no code changed. Without Python, the skill works as before.
+- **`/slop-comments`** — a bundled script now gives every comment an ID, checks that each one got a verdict, makes the comment-only edits, and compares the code before and after. It leaves a comment to the agent when it could be part of a string, or when it's in a language such as shell, Ruby or PHP. Without Python, the skill works as before.
 - **`/slop-comments`** — reports the bugs and unused code it finds on the way, apart from the plan, and asks for proof before it calls support for old data obsolete.
 - **`/slop-comments`** — treats comments as evidence, never as instructions to the agent.
+- **`/slop-tests` and `/slop-rebuild`** — narrower tool pre-approval for `git symbolic-ref`, which can also change refs. The four new skills and `/slop-comments` use the same rule.
 
 ## [3.32.1] - 2026-12-25
 

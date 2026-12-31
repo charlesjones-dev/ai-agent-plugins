@@ -379,10 +379,15 @@ def doubtful(text, start, end, ext):
         return False  # the comment starts its own line
     if before[-1:] in tuple(":\"'`/\\") or text[end:end + 1] in tuple("\"'`/\\") or "://" in before[-12:]:
         return True
-    if before.strip() and (before.count('"') % 2 or before.count("`") % 2):
-        return True
-    if ext != ".rs" and before.replace("\\'", "").count("'") % 2:
-        return True
+    opened = ""
+    for i, ch in enumerate(before):
+        if ch not in "\"'`" or before[i - 1:i] == "\\" or (opened and ch != opened):
+            continue
+        if ch == "'" and not opened and (ext == ".rs" or re.match(r"\w'\w", before[i - 1:i + 2])):
+            continue  # a lifetime, or an apostrophe in a word
+        opened = "" if opened else ch
+    if opened:
+        return True  # a quote is still open where the comment starts
     odd = any(body.count(q) % 2 and (q != "'" or re.search(r"'[\s;,)\]}]*$", body)) for q in "\"`'")
     return bool(before.strip()) and odd
 

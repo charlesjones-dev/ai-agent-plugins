@@ -104,6 +104,13 @@ LEXER = [
     ("js string over a CRLF", ".js", "f(\"a \\\r\nhttps://x.test\"); // yes\r\n", ["// yes"]),
     ("tsx generic before a tag", ".tsx", "type I = <T>(x: T) => T\nconst m = \"{ x // no\" // one\n"
      "const c = <Card a={() => { b(); }} d=\"at\n  https://x.test\" /> // two\n", ["// one", "// two"]),
+    ("tsx self-closing with types", ".tsx", "const a = <Code<Lang>\n  // don't remove\n  b={x.replace(/'/g, '')}\n  s=\"\n"
+     "    // no\n  \"\n/>;\nconst t = <Table<User> />; // yes\n", ["// don't remove", "// yes"]),
+    ("ts non-null", ".ts", "const r = `n=${count! / total} path=/api\n  // no\n`; // one\nreturn count! / total; // two\nif (!/x/.test(y)) z(); // three\n",
+     ["// one", "// two", "// three"]),
+    ("svelte else if", ".svelte", "{#if a}\n{:else if /\"/.test(s)}\n<pre>\n// no\n</pre>\n<!-- yes -->\n{/if}\n", ["<!-- yes -->"]),
+    ("astro void tags", ".astro", "{show && (\n  <div>\n    <img src=\"/a.png\">\n    <!-- one -->\n    <p>Hi</p>\n  </div>\n)}\n"
+     "<!-- two -->\n<script>\n// three\n</script>\n", ["<!-- one -->", "<!-- two -->", "// three"]),
     ("vue mustache", ".vue", "<template>{{ h.replace(/<!--.*?-->/g, '') }}<!-- yes --></template>\n", ["<!-- yes -->"]),
     ("svelte", ".svelte", "{#if a > 1}\n<b on:click={() => x > 2} data-a=\"<!-- no -->\">{y /* one */}</b>\n{/if}\n<!-- two -->\n",
      ["/* one */", "<!-- two -->"]),
@@ -318,6 +325,8 @@ def test_doubt():
         ('d["#tag"]', '#tag"]', True), ('<b a="<!-- no -->">', "<!-- no -->", True), ("f(); // it's fine", "// it's fine", False),
         ("  // see https://x.test", "// see", False), ('f("a"); // see "b"', '// see "b"', False), ("<p>Hi</p><!-- x -->", "<!-- x -->", False),
         ("a = 'x', // the 'x' value", "// the 'x' value", False), ("g(a /* b */, c)", "/* b */", False),
+        ('fail("can\'t"); // later', "// later", False), ("<p>Don't</p><!-- x -->", "<!-- x -->", False),
+        ("if (c == '\"') // quote", "// quote", False), ("s = 'a // no", "// no", True), ("s = `a // no", "// no", True),
     ]:
         at = text.index(mark)
         end = len(text) if mark[0] in "/#" and not mark.startswith("/*") else at + len(mark)
@@ -467,6 +476,7 @@ def test_hard_input():
         "dots.css": (".a" * 2000 + "\n") * 50,
         "err.go": "if err != nil {\n" * 4000,
         "package.json": "{\"dependencies\": 123}",
+        "tags.tsx": "const a = " + "<A b={" * 3000,
         "deep.py": "(" * 20000,
         "min.js": "a=1;" * 5000 + "\n",
     })

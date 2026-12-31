@@ -42,6 +42,7 @@ TRIPLE = {".swift", ".kt", ".kts", ".java", ".cs", ".scala", ".dart", ".groovy",
 
 REGEX_AFTER = {"return", "typeof", "case", "in", "of", "delete", "void", "throw", "new",
                "else", "do", "await", "yield", "instanceof", "default"}
+VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 WORD = re.compile(r"[A-Za-z_$\u0080-\uffff][\w$\u0080-\uffff]*")
 
 
@@ -49,6 +50,8 @@ class Lexer:
     def __init__(self, text, ext):
         self.s, self.n, self.ext = text, len(text), ext
         self.comments, self.strings, self.ends = [], [], {}
+        self.probing = False  # reading ahead, so what it finds doesn't count
+        self.html = False  # Astro: HTML tags without an end tag, and HTML comments, inside JSX
         self.loose = False  # True when this Python can't parse the file, so its comments are only leads
 
     def comment(self, start, end, kind):
@@ -146,6 +149,9 @@ class Lexer:
                 i += 2  # after `count++` comes an operator, after `++` alone a value
                 prev = "+" if self.regex_here(prev) else ")"
                 continue
+            if c == "!" and not s.startswith("=", i + 1) and not self.regex_here(prev):
+                prev, i = ")", i + 1  # TypeScript's `count! / total`
+                continue
             if c == "(":
                 parens.append(loop or prev in ("if", "while", "for", "with"))
                 loop = False
@@ -220,21 +226,41 @@ class Lexer:
         if name not in self.ends:
             found = [x.start() for x in re.finditer(r"</\s*" + re.escape(name) + r"\s*>", self.s)]
             self.ends[name] = found[-1] if found else -1
-        return self.ends[name] > i or bool(name) and self.closes_itself(m.end(1))
+        return self.ends[name] > i or bool(name) and (self.probing or self.closes_itself(m.end(1)))
 
     def closes_itself(self, i):
         """True when the tag whose name ends at i ends in `/>`."""
-        depth, stop = 0, min(self.n, i + 20000)
+        s, stop = self.s, min(self.n, i + 20000)
+        if s.startswith("<", i):
+            i = self.type_arguments(i, stop)
         while i < stop:
-            c = self.s[i]
-            if c in "\"'`":
+            c = s[i]
+            if s.startswith("/*", i):
+                i = self.block(i)
+            elif s.startswith("//", i):
+                i = self.line_end(i)
+            elif c in "\"'":
                 i = self.quoted(i, multiline=True)
-                continue
-            depth += (c == "{") - (c == "}")
-            if c == ">" and not depth:
-                return self.s[i - 1] == "/"
-            i += 1
+            elif c == "{":
+                ahead = Lexer(s, self.ext)
+                ahead.probing, ahead.html = True, self.html
+                # One level is enough: a tag inside a tag's `{}` counts as a tag while probing.
+                i = ahead.js(i + 1, "}")
+            elif c == ">":
+                return s[i - 1] == "/"
+            else:
+                i += 1
         return False
+
+    def type_arguments(self, i, end):
+        """The offset after the `<...>` that starts at i."""
+        depth = 0
+        while i < end:
+            depth += (self.s[i] == "<") - (self.s[i] == ">" and self.s[i - 1] != "=")
+            i += 1
+            if not depth:
+                break
+        return i
 
     def jsx(self, i, end):
         """Lex one JSX element or fragment that starts at i."""
@@ -242,12 +268,7 @@ class Lexer:
         name = re.compile(r"<[\w$.:-]*").match(s, i)
         i = name.end()
         if s.startswith("<", i):  # `<Table<User> rows={x} />`
-            depth = 0
-            while i < end:
-                depth += (s[i] == "<") - (s[i] == ">" and s[i - 1] != "=")
-                i += 1
-                if not depth:
-                    break
+            i = self.type_arguments(i, end)
         while i < end:  # the opening tag
             c = s[i]
             if c in "'\"":
@@ -265,7 +286,12 @@ class Lexer:
                 break
             else:
                 i += 1
+        if self.html and name[0][1:].lower() in VOID:
+            return i
         while i < end:  # the children
+            if self.html and s.startswith("<!--", i):
+                i = self.comment(i, self.until(i + 4, "-->"), "html")
+                continue
             if s.startswith("</", i):
                 return self.until(i, ">")
             if s[i] == "<":
@@ -331,12 +357,13 @@ class Lexer:
 
     def expression(self, j):
         """The offset after a Svelte or Astro `{...}` that starts at j."""
-        block = re.compile(r"\{\s*(?:/\w*\s*\}|[#:@]\w*)").match(self.s, j)
+        block = re.compile(r"\{\s*(?:/\w*\s*\}|[#:@]\w*(?:\s+if\b)?)").match(self.s, j)
         if block and block[0].endswith("}"):
             return block.end()
-        was, self.ext = self.ext, ".tsx" if self.ext == ".astro" else ".ts"
+        self.html = self.ext == ".astro"
+        was, self.ext = self.ext, ".tsx" if self.html else ".ts"
         i = self.js(block.end() if block else j + 1, "}")
-        self.ext = was
+        self.ext, self.html = was, False
         return i
 
     def tag(self, j):

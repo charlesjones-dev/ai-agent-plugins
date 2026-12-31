@@ -86,7 +86,7 @@ Agents copy what's already in a codebase, so a comment that narrates the code or
 6. Reports the bugs and unused code it came across on the way, apart from the plan
 7. Ends with a batched plan and numbered questions, and changes nothing until you answer
 
-A bundled script gives every comment an ID, checks that each one got a verdict, makes the comment-only edits, and then compares every changed file with its old version with the comments taken out, to show that no code changed. It needs Python 3.8 or later and knows JavaScript, TypeScript, Vue, Svelte, Astro, HTML, CSS, Python, Go, Rust, Swift, Kotlin, Java, C#, C, C++, PHP, Ruby, shell, SQL and more. Without Python, the skill works without those checks.
+A bundled script gives every comment an ID, checks that each one got a verdict, makes the comment-only edits, and then compares every changed file with its old version with the comments taken out, to show that no code changed. It needs Python 3.8 or later. It edits JavaScript, TypeScript, Vue, Svelte, Astro, HTML, CSS, Python, Go, Rust, Swift, Kotlin, Java, C#, C and C++. In PHP, Ruby, shell, SQL and some others it only lists the comments, and the agent edits them. The agent also handles a comment that could be part of a string. Without Python, the skill works without those checks.
 
 After you answer, it applies the batches in order and runs the typecheck, lint and tests between them. A cause fix that breaks tests is reverted and reported. It then offers a short comment rule for `AGENTS.md`, `CLAUDE.md` or a Cursor rule, so agents stop writing new ones.
 
